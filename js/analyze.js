@@ -97,8 +97,9 @@ const Analyze = (() => {
   }
 
   // ---------- tempo ----------
-  function bpm(x, rate) {
-    const n = 1024, hop = 256;
+  // Onset strength: how much the spectrum jumps up from one short frame to the next (drum hits, note starts).
+  function onsets(x, rate) {
+    const n = 1024, hop = 128;
     const fps = rate / hop;
     const flux = [];
     let prev = null;
@@ -109,35 +110,96 @@ const Analyze = (() => {
       flux.push(f);
       prev = cur;
     });
-    // Remove the slow trend so only onsets remain.
-    const win = Math.round(fps * 0.5);
-    const env = flux.map((v, i) => {
-      let s = 0, c = 0;
-      for (let j = Math.max(0, i - win); j <= Math.min(flux.length - 1, i + win); j++) { s += flux[j]; c++; }
-      return Math.max(0, v - s / c);
+    // Remove the slow trend so only onsets remain, then soften each peak a little so beats that fall
+    // between frames still line up when the envelope is compared with itself.
+    const half = Math.round(fps * 0.5);
+    const pre = new Float32Array(flux.length + 1);
+    for (let i = 0; i < flux.length; i++) pre[i + 1] = pre[i] + flux[i];
+    const hp = flux.map((v, i) => {
+      const lo = Math.max(0, i - half), hi = Math.min(flux.length, i + half + 1);
+      return Math.max(0, v - (pre[hi] - pre[lo]) / (hi - lo));
     });
-    const ac = (lag) => { let s = 0; for (let i = lag; i < env.length; i++) s += env[i] * env[i - lag]; return s / (env.length - lag); };
-    const minLag = Math.floor((60 * fps) / 200), maxLag = Math.ceil((60 * fps) / 60);
-    const acs = [];
-    for (let lag = minLag; lag <= maxLag + 1; lag++) acs[lag] = ac(lag);
-    let best = { score: -1, lag: 0 };
-    for (let lag = minLag + 1; lag <= maxLag; lag++) {
-      const tempo = (60 * fps) / lag;
-      const prior = Math.exp(-0.5 * (Math.log2(tempo / 120) / 0.9) ** 2); // dance music sits around 120
-      const harm = acs[lag] + 0.5 * (acs[lag * 2] ?? ac(lag * 2));
-      const score = harm * prior;
-      if (score > best.score && acs[lag] >= acs[lag - 1] && acs[lag] >= acs[lag + 1]) best = { score, lag };
-    }
-    if (!best.lag) return null;
-    // Parabolic interpolation for a fractional lag.
-    const [a, b, c] = [acs[best.lag - 1], acs[best.lag], acs[best.lag + 1]];
-    const off = (a - c) / (2 * (a - 2 * b + c) || 1);
-    return Math.round(((60 * fps) / (best.lag + off)) * 10) / 10;
+    const g = [0.06, 0.24, 0.4, 0.24, 0.06];
+    const env = new Float32Array(hp.length);
+    for (let i = 0; i < hp.length; i++) for (let j = -2; j <= 2; j++) if (hp[i + j] !== undefined) env[i] += g[j + 2] * hp[i + j];
+    return { env, fps };
   }
 
-  function fromSamples(samples, rate) {
-    const { x, rate: r } = downsample(samples, rate);
-    return { bpm: bpm(x, r), ...key(x, r) };
+  function autocorr(e, maxLag) {
+    const out = new Float64Array(maxLag + 2);
+    for (let lag = 1; lag <= maxLag + 1 && lag < e.length; lag++) {
+      let t = 0;
+      for (let i = lag; i < e.length; i++) t += e[i] * e[i - lag];
+      out[lag] = t / (e.length - lag);
+    }
+    return out;
+  }
+  const at = (ac, lag) => { const i = Math.floor(lag), f = lag - i; return i + 1 < ac.length ? ac[i] * (1 - f) + ac[i + 1] * f : 0; };
+
+  function bpm(x, rate) {
+    const { env, fps } = onsets(x, rate);
+    const toLag = (b) => (60 * fps) / b;
+
+    // Coarse tempo of one stretch. Scores each candidate by how well the pattern repeats after 1, 2 and 4 beats,
+    // leaning toward the 90-150 range where nearly all dance music lives (avoids half- and double-time answers).
+    function coarse(e) {
+      const ac = autocorr(e, Math.ceil(toLag(60) * 4));
+      let best = null;
+      for (let b = 60; b <= 200; b += 0.5) {
+        const l = toLag(b);
+        const prior = Math.exp(-0.5 * (Math.log2(b / 120) / 0.6) ** 2);
+        const score = (at(ac, l) + 0.5 * at(ac, 2 * l) + 0.25 * at(ac, 4 * l)) * prior;
+        if (!best || score > best.score) best = { bpm: b, score };
+      }
+      return best;
+    }
+
+    // A full track: estimate 20-second stretches separately and keep the tempo most of them agree on,
+    // so intros and breakdowns without drums don't throw it off.
+    const span = Math.round(fps * 20), step = Math.round(fps * 10);
+    const ests = [];
+    if (env.length <= span * 1.5) ests.push(coarse(env));
+    else for (let i = 0; i + span <= env.length; i += step) ests.push(coarse(env.subarray(i, i + span)));
+    const votes = new Map();
+    for (const e of ests) if (e) { const k = Math.round(e.bpm); votes.set(k, (votes.get(k) || 0) + e.score); }
+    if (!votes.size) return null;
+    const top = [...votes.entries()].sort((p, q) => q[1] - p[1])[0][0];
+
+    // Fine tempo: compare the whole envelope with itself 1 to 16 beats later. Long lags pin the tempo down
+    // to a few hundredths of a BPM.
+    const beats = Math.max(4, Math.min(16, Math.floor(env.length / toLag(top - 2) / 2)));
+    const ac = autocorr(env, Math.ceil(toLag(top - 2) * beats) + 1);
+    let best = null;
+    for (let b = top - 1.5; b <= top + 1.5; b += 0.02) {
+      let score = 0;
+      for (let k = 1; k <= beats; k++) score += at(ac, k * toLag(b));
+      if (!best || score > best.score) best = { bpm: b, score };
+    }
+    let tempo = best.bpm;
+    // Produced dance music is almost always a whole-number BPM; snap when close, as Rekordbox shows it.
+    if (Math.abs(tempo - Math.round(tempo)) <= 0.3) tempo = Math.round(tempo);
+    return Math.round(tempo * 10) / 10;
+  }
+
+  // BPM range, as in Rekordbox's analysis settings: a reading outside it is doubled or halved into it
+  // (a 174 drum & bass track can read as 87 otherwise).
+  const RANGES = { '70-140': [70, 140], '80-160': [80, 160], '90-180': [90, 180] };
+  const RANGE_KEY = 'crate.bpmRange.v1';
+  function range() {
+    try { return RANGES[localStorage.getItem(RANGE_KEY)] || RANGES['80-160']; } catch { return RANGES['80-160']; }
+  }
+  function setRange(id) { if (RANGES[id]) localStorage.setItem(RANGE_KEY, id); }
+  function rangeId() { const r = range(); return `${r[0]}-${r[1]}`; }
+  function fold(b, [lo, hi]) {
+    if (!b) return b;
+    while (b < lo && b * 2 <= hi * 1.02) b *= 2;
+    while (b > hi && b / 2 >= lo * 0.98) b /= 2;
+    return Math.round(b * 10) / 10;
+  }
+
+  function fromSamples(samples, rate, r = range()) {
+    const { x, rate: sr } = downsample(samples, rate);
+    return { bpm: fold(bpm(x, sr), r), ...key(x, sr) };
   }
 
   // Browser: decode a preview URL (Deezer previews allow cross-origin reads) and analyze it.
@@ -156,5 +218,5 @@ const Analyze = (() => {
     return fromSamples(mono, audio.sampleRate);
   }
 
-  return { fromSamples, preview };
+  return { fromSamples, preview, range, setRange, rangeId, RANGES };
 })();

@@ -275,6 +275,13 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
 .sheet .cell:focus { background: #101014; border-color: var(--accent-2); outline: none; }
 .sheet .cell.bad { color: var(--warn); }
 .sheet-hint { font-size: 12px; margin-top: 8px; }
+.sheet .tcell { display: flex; align-items: center; gap: 8px; }
+.sheet .tname { min-width: 0; }
+.sheet .play { width: 26px; height: 26px; }
+.sheet .play::before { border-width: 5px 0 5px 8px; margin-left: 2px; }
+.sheet .play[data-state=playing]::before { width: 8px; height: 10px; background: linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px, currentColor 5px); }
+.sheet .play[data-state=loading]::before { width: 12px; height: 12px; }
+.sheet tr.is-playing td { background: var(--panel-2); }
 .btn.danger { color: #ff6b6b; }
 dialog menu .spacer { flex: 1; }
 
@@ -479,3 +486,20 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 
 .site-foot { text-align: center; padding: 18px 16px 90px; }
 .site-foot a { color: var(--muted); }
+
+/* ---------- analyze files ---------- */
+#analyze-dialog { width: min(760px, 96vw); }
+.dropzone { border: 2px dashed var(--line); border-radius: var(--radius); padding: 18px; text-align: center; margin: 12px 0; }
+.dropzone p { margin: 4px 0 10px; }
+.dropzone .filters { justify-content: center; }
+.dropzone.over { border-color: var(--accent); background: var(--panel); }
+.az-opts { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+.az-wrap { max-height: 45vh; overflow: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+.az-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.az-table th, .az-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.az-table th { position: sticky; top: 0; background: var(--panel); font-weight: 600; }
+.az-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.az-table .sub { display: block; font-size: 12px; color: var(--muted); }
+.az-table .az-file { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-table .bad { color: #ff7a7a; }
+@media (max-width: 640px) { .az-table .az-file, .az-table th:first-child { display: none; } }

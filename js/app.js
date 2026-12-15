@@ -547,7 +547,7 @@
   // Columns like Rekordbox's track list. `edit` makes the cell typeable.
   const LIB_COLS = [
     { id: 'num', label: '#', w: 44, fixed: true },
-    { id: 'title', label: 'Track Title', w: 220, fixed: true },
+    { id: 'title', label: 'Track Title', w: 250, fixed: true },
     { id: 'artist', label: 'Artist', w: 180 },
     { id: 'album', label: 'Album', w: 170, edit: 'text' },
     { id: 'genre', label: 'Genre', w: 110, edit: 'text' },
@@ -601,18 +601,19 @@
       case 'num': return order.indexOf(t) + 1;
       case 'title': {
         const ok = t.verified ? `<span class="verified" title="Artists, year and album checked against MusicBrainz (${esc(t.verified.at || '')})">✓</span>` : '';
-        return `<button class="link" data-act="edit">${esc(t.title)}</button>${ok}<span class="sub">${esc(t.artist)}</span>`;
+        return `<div class="tcell"><button class="play" data-act="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>`
+          + `<div class="tname"><button class="link" data-act="edit">${esc(t.title)}</button>${ok}<span class="sub">${esc(t.artist)}</span></div></div>`;
       }
       case 'artist': return `<span${srcNote(t, 'artist')}>${esc(t.artist)}</span>`;
       case 'bpm': {
         const est = t.bpmSource === 'deezer' || t.bpmSource === 'estimate';
-        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ` title="Estimate (${t.bpmSource === 'deezer' ? 'Deezer audio analysis' : 'from the 30-second preview'}). GetSongBPM or a Rekordbox import replaces it."` : srcNote(t, 'bpm')}`)
+        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ` title="Estimate (${t.bpmSource === 'deezer' ? 'Deezer audio analysis' : 'from the 30-second preview'}). Analyze files, a Rekordbox import or GetSongBPM replaces it."` : srcNote(t, 'bpm')}`)
           .replace('class="cell"', `class="cell${est ? ' est' : ''}"`);
       }
       case 'keyname':
       case 'camelot': {
         const est = t.keySource === 'estimate';
-        const tip = est ? ' title="Estimated from the 30-second preview: often right or one step away on the Camelot wheel. Connect GetSongBPM, or import your Rekordbox collection, to replace it."'
+        const tip = est ? ' title="Estimated from the 30-second preview: often right or one step away on the Camelot wheel. Use Analyze files, a Rekordbox import or GetSongBPM to replace it."'
           : t.sources?.key ? ` title="From ${esc(t.sources.key)}"` : '';
         const val = c.id === 'keyname' ? (valid ? Camelot.toName(t.key) : t.key) : (valid ? t.key : '');
         return `<input class="cell${est ? ' est' : ''}${c.id === 'keyname' && t.key && !valid ? ' bad' : ''}" data-field="${c.id === 'keyname' ? 'keyname' : 'key'}" value="${esc(val)}" aria-label="${c.label}"${tip}>`;
@@ -647,6 +648,7 @@
       `<td class="c-${c.id}${c.r ? ' r' : ''}">${cellHtml(c, t, order)}</td>`).join('')}</tr>`).join('');
     $('#col-menu').innerHTML = LIB_COLS.filter((c) => !c.fixed).map((c) =>
       `<label><input type="checkbox" value="${c.id}" ${libCols.includes(c.id) ? 'checked' : ''}> ${c.label}</label>`).join('');
+    syncPlayButtons();
   }
 
   $('#col-menu').addEventListener('change', (e) => {
@@ -700,6 +702,11 @@
     const row = e.target.closest('tr');
     if (!row) return;
     if (e.target.closest('[data-act=edit]')) { openTrackDialog(row.dataset.id); return; }
+    if (e.target.closest('[data-act=play]')) {
+      const t = Store.state.tracks.find((x) => x.id === row.dataset.id);
+      if (t) Player.toggle(t).catch((err) => toast(err.message));
+      return;
+    }
     const star = e.target.closest('[data-rate]');
     if (star) {
       const t = Store.state.tracks.find((x) => x.id === row.dataset.id);
@@ -751,7 +758,7 @@
       }
       if ($('#view-library').classList.contains('active') && (i % 3 === 2 || i === todo.length - 1)) renderLibrary();
     }
-    if (!/GetSongBPM/.test(status.textContent)) status.textContent = `Filled in ${found} of ${todo.length} tracks.${GetSong.enabled ? '' : ' Grey BPM and key values are estimates: connect GetSongBPM in Connect to look them up instead.'}`;
+    if (!/GetSongBPM/.test(status.textContent)) status.textContent = `Filled in ${found} of ${todo.length} tracks.${GetSong.enabled ? '' : ' Grey BPM and key values are estimates from 30-second previews: use Analyze files to read them from your own tracks.'}`;
     filling = false;
     $('#fill-info').disabled = false;
     if ($('#view-library').classList.contains('active')) renderLibrary();
@@ -796,6 +803,100 @@
     download('crate-rekordbox.xml', xml, 'application/xml');
     toast(`Exported ${linked} tracks and ${Store.state.sets.length} sets${skipped ? ` (${skipped} tracks without a file in Rekordbox were left out)` : ''}`);
   });
+
+  // ---------- Analyze your own audio files (BPM and key, like Rekordbox) ----------
+  const azDlg = $('#analyze-dialog');
+  const azQueue = [];
+  let azBusy = false, azDone = 0, azUpdated = 0, azAdded = 0, azFailed = 0;
+  $('#analyze-btn').addEventListener('click', () => {
+    $('#az-range').value = Analyze.rangeId();
+    azDlg.showModal();
+  });
+  $('#az-range').addEventListener('change', (e) => Analyze.setRange(e.target.value));
+  for (const id of ['#az-files', '#az-folder']) {
+    $(id).addEventListener('change', (e) => { queueFiles([...e.target.files]); e.target.value = ''; });
+  }
+  const azDrop = $('#az-drop');
+  azDrop.addEventListener('dragover', (e) => { e.preventDefault(); azDrop.classList.add('over'); });
+  azDrop.addEventListener('dragleave', () => azDrop.classList.remove('over'));
+  azDrop.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    azDrop.classList.remove('over');
+    // Folders: walk them with the entries API; plain files otherwise.
+    const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+    if (!entries.length) { queueFiles([...e.dataTransfer.files]); return; }
+    const files = [];
+    const walk = async (entry) => {
+      if (entry.isFile) { files.push(await new Promise((res, rej) => entry.file(res, rej))); return; }
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const x of batch) await walk(x);
+      }
+    };
+    for (const en of entries) await walk(en);
+    queueFiles(files);
+  });
+
+  function queueFiles(files) {
+    const audio = files.filter(Files.isAudio);
+    if (!audio.length) { $('#az-status').textContent = 'No audio files there.'; return; }
+    $('.az-wrap').hidden = false;
+    for (const file of audio) {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td class="az-file" title="${esc(file.webkitRelativePath || file.name)}">${esc(file.name)}</td><td></td><td class="r"></td><td></td><td class="muted">Waiting</td>`;
+      $('#az-rows').append(row);
+      azQueue.push({ file, row });
+    }
+    runAnalysis();
+  }
+
+  async function runAnalysis() {
+    if (azBusy) return;
+    azBusy = true;
+    const status = $('#az-status');
+    while (azQueue.length) {
+      const { file, row } = azQueue.shift();
+      const cells = row.children;
+      cells[4].textContent = 'Analyzing…';
+      status.textContent = `Analyzing ${file.name} (${azQueue.length} more waiting)`;
+      try {
+        const r = await Files.analyze(file);
+        const name = (k) => (Camelot.parse(k) ? `${Camelot.toName(k)} · ${k}` : '');
+        cells[1].innerHTML = `${esc(r.tags.title)}<span class="sub">${esc(r.tags.artist)}</span>`;
+        cells[2].textContent = r.bpm ?? '';
+        cells[2].title = r.bpmFrom === 'tag' ? `From the file's tags (our analysis: ${r.analyzed.bpm})` : 'Analyzed';
+        cells[3].textContent = name(r.key);
+        cells[3].title = r.keyFrom === 'tag' ? `From the file's tags (our analysis: ${name(r.analyzed.key)})` : 'Analyzed';
+        const existing = Files.match(r.tags, Store.state.tracks);
+        if (existing) {
+          Store.updateTrack(existing.id, Files.patchFor(existing, r, file.name));
+          cells[4].textContent = 'Updated in library';
+          azUpdated++;
+        } else if ($('#az-add').checked) {
+          const t = Store.addTrack({ title: r.tags.title, artist: r.tags.artist, notes: r.tags.notes });
+          Store.updateTrack(t.id, Files.patchFor(t, r, file.name));
+          cells[4].textContent = 'Added to library';
+          azAdded++;
+        } else {
+          cells[4].textContent = 'Not in library';
+        }
+      } catch (err) {
+        console.warn(file.name, err);
+        cells[4].textContent = err.message;
+        cells[4].className = 'bad';
+        azFailed++;
+      }
+      azDone++;
+      if ($('#view-library').classList.contains('active')) renderLibrary();
+    }
+    status.textContent = `Done: ${azDone} files. ${azUpdated} library tracks updated, ${azAdded} added${azFailed ? `, ${azFailed} couldn't be read` : ''}.`;
+    azBusy = false;
+    renderLibrary();
+    // New tracks still get album, year and full credits looked up in the background.
+    if (azAdded) setTimeout(() => autoFill(), 0);
+  }
 
   // track dialog
   const dlg = $('#track-dialog');
@@ -1103,7 +1204,7 @@
       const s = mine ? st.status : 'stopped';
       b.dataset.state = s;
       b.setAttribute('aria-label', s === 'playing' ? 'Pause' : 'Play preview');
-      b.closest(".card, .trow")?.classList.toggle('is-playing', mine && s !== 'stopped');
+      b.closest(".card, .trow, .sheet tr")?.classList.toggle('is-playing', mine && s !== 'stopped');
     });
   }
 

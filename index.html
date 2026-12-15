@@ -91,6 +91,7 @@
         <h1>Collection <span id="lib-total" class="muted"></span></h1>
         <input id="library-search" type="search" placeholder="Search title, artist, album, label…">
         <button id="add-track-btn" class="btn primary">+ Add track</button>
+        <button class="btn primary" id="analyze-btn" title="Work out BPM and key from your own audio files, like Rekordbox's analysis">Analyze files</button>
         <button class="btn" id="fill-info" title="Look up artists, year, album, genre and label (MusicBrainz, Deezer) and estimate BPM and key from the preview, for tracks still missing them">Fill in info</button>
         <details class="menu-pop">
           <summary class="btn">Columns</summary>
@@ -341,6 +342,42 @@
     </form>
   </dialog>
 
+  <dialog id="analyze-dialog">
+    <form method="dialog">
+      <h2>Analyze your files</h2>
+      <p class="muted small">Works like Rekordbox's track analysis: BPM and key are read from the whole song, right here in your browser. Your files are never uploaded. If a file's tags already have a BPM or key (from Beatport or Mixed In Key, for example), those are used as they are.</p>
+      <div class="dropzone" id="az-drop">
+        <p><b>Drop audio files or a whole folder here</b></p>
+        <div class="filters">
+          <label class="btn">Choose files<input type="file" id="az-files" multiple accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff" hidden></label>
+          <label class="btn">Choose folder<input type="file" id="az-folder" webkitdirectory multiple hidden></label>
+        </div>
+        <p class="muted small">MP3, WAV, FLAC, M4A/AAC and OGG. AIFF only decodes in Safari.</p>
+      </div>
+      <div class="az-opts">
+        <label class="field">BPM range
+          <select id="az-range">
+            <option value="70-140">70–140 (hip-hop, R&amp;B, slower)</option>
+            <option value="80-160">80–160 (house, pop, most dance music)</option>
+            <option value="90-180">90–180 (drum &amp; bass, fast pop)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="az-add" checked> Add files that aren't in my library yet</label>
+      </div>
+      <p id="az-status" class="muted small" aria-live="polite"></p>
+      <div class="az-wrap" hidden>
+        <table class="az-table">
+          <thead><tr><th>File</th><th>Track</th><th class="r">BPM</th><th>Key</th><th>Result</th></tr></thead>
+          <tbody id="az-rows"></tbody>
+        </table>
+      </div>
+      <menu>
+        <span class="spacer"></span>
+        <button value="close" class="btn ghost" formnovalidate>Close</button>
+      </menu>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="js/camelot.js"></script>
@@ -348,6 +385,7 @@
   <script src="js/player.js"></script>
   <script src="js/analyze.js"></script>
   <script src="js/getsong.js"></script>
+  <script src="js/files.js"></script>
   <script src="js/metadata.js"></script>
   <script src="js/rekordbox.js"></script>
   <script src="js/catalog.js"></script>
