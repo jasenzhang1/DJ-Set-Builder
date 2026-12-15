@@ -5,11 +5,18 @@ const Store = (() => {
   const GIST_KEY = 'crate.gistId';
   const GIST_FILE = 'crate-library.json';
 
+  // My Tag, as in Rekordbox: your own tags in groups. These are starters; rename or delete any of them.
+  const DEFAULT_TAGS = [
+    { group: 'Situation', tags: ['Opener', 'Warm-up', 'Build-up', 'Peak time', 'Cool-down', 'Closer'] },
+    { group: 'Components', tags: ['Vocal', 'Instrumental', 'Piano', 'Synth', 'Guitar', 'Big drop'] },
+    { group: 'Mood', tags: ['Dark', 'Euphoric', 'Groovy', 'Chill', 'Emotional'] },
+  ];
+
   let state = load();
   const listeners = [];
 
   function blank() {
-    return { version: 1, tracks: [], sets: [], crates: [], follows: [], updatedAt: new Date().toISOString() };
+    return { version: 1, tracks: [], sets: [], crates: [], follows: [], myTags: structuredClone(DEFAULT_TAGS), updatedAt: new Date().toISOString() };
   }
 
   function load() {
@@ -135,6 +142,67 @@ const Store = (() => {
     save();
   }
 
+  // ---- My Tag ----
+  const groups = () => (state.myTags = state.myTags || structuredClone(DEFAULT_TAGS));
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const tagExists = (name) => groups().some((g) => g.tags.some((t) => same(t, name)));
+  function addTag(group, name) {
+    name = name.trim();
+    if (!name || tagExists(name)) return false;
+    let g = groups().find((x) => x.group === group);
+    if (!g) { g = { group, tags: [] }; groups().push(g); }
+    g.tags.push(name);
+    save();
+    return true;
+  }
+  // Renaming or deleting a tag changes it on every track that has it, as Rekordbox does.
+  function renameTag(oldName, name) {
+    name = name.trim();
+    if (!name || (tagExists(name) && !same(name, oldName))) return false;
+    for (const g of groups()) g.tags = g.tags.map((t) => (t === oldName ? name : t));
+    for (const t of state.tracks) if (t.tags?.includes(oldName)) t.tags = t.tags.map((x) => (x === oldName ? name : x));
+    save();
+    return true;
+  }
+  function removeTag(name) {
+    for (const g of groups()) g.tags = g.tags.filter((t) => t !== name);
+    for (const t of state.tracks) if (t.tags?.includes(name)) t.tags = t.tags.filter((x) => x !== name);
+    save();
+  }
+  function addGroup(name) {
+    name = name.trim();
+    if (!name || groups().some((g) => same(g.group, name))) return false;
+    groups().push({ group: name, tags: [] });
+    save();
+    return true;
+  }
+  function renameGroup(oldName, name) {
+    name = name.trim();
+    const g = groups().find((x) => x.group === oldName);
+    if (!g || !name || groups().some((x) => x !== g && same(x.group, name))) return false;
+    g.group = name;
+    save();
+    return true;
+  }
+  function removeGroup(name) {
+    const g = groups().find((x) => x.group === name);
+    if (!g) return;
+    for (const t of state.tracks) if (t.tags?.length) t.tags = t.tags.filter((x) => !g.tags.includes(x));
+    state.myTags = groups().filter((x) => x !== g);
+    save();
+  }
+  // Put a tag on (or take it off) several tracks at once.
+  function setTag(ids, name, on) {
+    const want = new Set(ids);
+    for (const t of state.tracks) {
+      if (!want.has(t.id)) continue;
+      const has = (t.tags || []).includes(name);
+      if (on && !has) t.tags = [...(t.tags || []), name];
+      if (!on && has) t.tags = t.tags.filter((x) => x !== name);
+    }
+    save();
+  }
+
   function replaceAll(data) {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     state = { ...blank(), ...data };
@@ -152,6 +220,11 @@ const Store = (() => {
       if (!state.sets.find((x) => x.id === s.id)) state.sets.push(s);
     }
     for (const a of data.follows || []) if (!isFollowing(a.id)) follows().push(a);
+    for (const g of data.myTags || []) for (const t of g.tags || []) if (!tagExists(t)) {
+      let mine = groups().find((x) => x.group === g.group);
+      if (!mine) { mine = { group: g.group, tags: [] }; groups().push(mine); }
+      mine.tags.push(t);
+    }
     state.crates = state.crates || [];
     for (const c of data.crates || []) {
       if (!state.crates.find((x) => x.id === c.id)) state.crates.push(c);
@@ -213,6 +286,7 @@ const Store = (() => {
   return {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint,
+    groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
     saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, replaceAll, merge, uid, gist,
   };
 })();

@@ -110,6 +110,12 @@
         <button class="btn" id="export-txt">Copy list</button>
       </div>
       <p id="lib-status" class="muted small" aria-live="polite"></p>
+      <div class="lib-tagbar" id="lib-tagbar"></div>
+      <div class="lib-selbar" id="lib-selbar" hidden>
+        <b id="lib-selcount"></b>
+        <button class="btn" id="sel-tag">Tag…</button>
+        <button class="btn ghost" id="sel-clear">Clear selection</button>
+      </div>
 
       <div class="sheet-wrap">
         <table id="library-table" class="sheet">
@@ -142,6 +148,7 @@
             <option value="anthem">Anthem (open hot)</option>
           </select>
         </label>
+        <label class="field">Only tracks tagged <select id="set-tag"><option value="">Any tag</option></select></label>
         <label class="check"><input type="checkbox" id="set-owned"> Only tracks in Rekordbox</label>
         <button id="build-set" class="btn primary">⚡ Build set</button>
       </div>
@@ -306,7 +313,10 @@
         <label class="field">Key or Camelot <input name="key" placeholder="Am or 8A"></label>
         <label class="field">Energy (1–10) <input name="energy" type="number" min="1" max="10"></label>
         <label class="field">Rating (0–5) <input name="rating" type="number" min="0" max="5"></label>
-        <label class="field wide">Tags (comma separated) <input name="tags"></label>
+        <div class="field wide">My Tags
+          <input type="hidden" name="tags">
+          <div id="tdlg-tags" class="tag-picker"></div>
+        </div>
         <label class="field wide">Notes <textarea name="notes" rows="2" placeholder="Mix in on the breakdown, vocal clash with…"></textarea></label>
         <label class="check"><input type="checkbox" name="owned"> In my Rekordbox collection</label>
       </div>
@@ -376,6 +386,21 @@
         <span class="spacer"></span>
         <button value="close" class="btn ghost" formnovalidate>Close</button>
       </menu>
+    </form>
+  </dialog>
+
+  <div id="tag-pop" class="tag-pop" hidden></div>
+
+  <dialog id="tags-dialog">
+    <form method="dialog">
+      <h2>My Tags</h2>
+      <p class="muted small">Your own tags, grouped like Rekordbox's My Tag. Rename a tag by editing its name; renaming or deleting changes it on every track that has it.</p>
+      <div id="tags-groups"></div>
+      <div class="filters">
+        <input id="new-group" placeholder="New group, e.g. Crowd">
+        <button type="button" class="btn" id="add-group">Add group</button>
+      </div>
+      <menu><span class="spacer"></span><button value="close" class="btn primary">Done</button></menu>
     </form>
   </dialog>
 

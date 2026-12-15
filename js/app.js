@@ -60,7 +60,7 @@
       Feed.markSeen();
       updateFeedBadge();
     }
-    if (name === 'builder') renderSavedSets();
+    if (name === 'builder') { renderSavedSets(); fillSetTagSelect(); }
     if (name === 'sync') { $('#gist-id').value = Store.gist.id; $('#gist-token').value = Store.gist.token; }
     location.hash = name;
   }
@@ -566,6 +566,7 @@
   // ---------- library (Rekordbox-style spreadsheet) ----------
   // Columns like Rekordbox's track list. `edit` makes the cell typeable.
   const LIB_COLS = [
+    { id: 'sel', label: '', w: 34, fixed: true },
     { id: 'num', label: '#', w: 44, fixed: true },
     { id: 'title', label: 'Track Title', w: 250, fixed: true },
     { id: 'artist', label: 'Artist', w: 180 },
@@ -580,14 +581,14 @@
     { id: 'label', label: 'Label', w: 140, edit: 'text' },
     { id: 'remixer', label: 'Remixer', w: 120, edit: 'text' },
     { id: 'notes', label: 'Comments', w: 180, edit: 'text' },
-    { id: 'tags', label: 'My Tag', w: 130 },
+    { id: 'tags', label: 'My Tag', w: 200 },
     { id: 'role', label: 'Role', w: 80 },
     { id: 'playCount', label: 'Play Count', w: 76, r: true },
     { id: 'added', label: 'Date Added', w: 96 },
     { id: 'owned', label: 'In RB', w: 56 },
   ];
   const COLS_KEY = 'crate.libCols.v1';
-  const DEFAULT_COLS = ['num', 'title', 'artist', 'album', 'genre', 'bpm', 'keyname', 'camelot', 'time', 'year', 'rating'];
+  const DEFAULT_COLS = ['num', 'title', 'artist', 'album', 'genre', 'bpm', 'keyname', 'camelot', 'time', 'year', 'rating', 'tags'];
   let libCols = (() => { try { return JSON.parse(localStorage.getItem(COLS_KEY)) || DEFAULT_COLS; } catch { return DEFAULT_COLS; } })();
   const visibleCols = () => LIB_COLS.filter((c) => c.fixed || libCols.includes(c.id));
   const fmtDur = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}` : '');
@@ -595,7 +596,8 @@
 
   function filteredLibrary() {
     const q = libFilter.q.toLowerCase();
-    let list = Store.state.tracks.filter((t) => !q
+    let list = Store.state.tracks.filter((t) => [...libTags].every((g) => (t.tags || []).includes(g)));
+    list = list.filter((t) => !q
       || `${t.title} ${t.artist} ${t.album || ''} ${t.genre || ''} ${t.label || ''} ${(t.tags || []).join(' ')}`.toLowerCase().includes(q));
     const str = (f) => (a, b) => String(a[f] || '~').localeCompare(String(b[f] || '~'));
     const n = (f) => (a, b) => (a[f] ?? 1e9) - (b[f] ?? 1e9);
@@ -641,7 +643,8 @@
       case 'time': return fmtDur(t.duration);
       case 'year': return input('year', t.year, ` inputmode="numeric"${srcNote(t, 'year')}`);
       case 'rating': return `<span class="stars" data-act="rate">${[1, 2, 3, 4, 5].map((i) => `<button data-rate="${i}" class="${i <= (t.rating || 0) ? 'on' : ''}" aria-label="${i} stars">★</button>`).join('')}</span>`;
-      case 'tags': return esc((t.tags || []).join(', '));
+      case 'sel': return `<input type="checkbox" data-sel ${libSel.has(t.id) ? 'checked' : ''} aria-label="Select ${esc(t.title)}">`;
+      case 'tags': return `<button class="tag-cell" data-act="tags" title="Tap to tag">${(t.tags || []).map((g) => `<span class="tagchip">${esc(g)}</span>`).join('') || '<span class="muted">+ tag</span>'}</button>`;
       case 'role': return `<span class="badge ${esc(t.role)}">${ROLE_LABEL[t.role] || ''}</span>`;
       case 'playCount': return t.playCount || '';
       case 'added': return t.addedAt ? new Date(t.addedAt).toLocaleDateString() : '';
@@ -662,14 +665,182 @@
     table.querySelector('colgroup').innerHTML = cols.map((c) => `<col class="c-${c.id}" style="width:${c.w}px">`).join('');
     table.querySelector('thead').innerHTML = `<tr>${cols.map((c) => {
       const on = c.id === libFilter.col || (c.id === 'num' && libFilter.col === 'added');
+      if (c.id === 'sel') return `<th class="c-sel"><input type="checkbox" id="sel-all" aria-label="Select all shown" ${list.length && list.every((t) => libSel.has(t.id)) ? 'checked' : ''}></th>`;
       return `<th data-sort="${c.id}" class="c-${c.id}${c.r ? ' r' : ''}${on ? ' sorted' : ''}" data-dir="${on ? (libFilter.dir > 0 ? '▲' : '▼') : ''}">${c.label}</th>`;
     }).join('')}</tr>`;
-    table.querySelector('tbody').innerHTML = list.map((t) => `<tr data-id="${t.id}">${cols.map((c) =>
+    table.querySelector('tbody').innerHTML = list.map((t) => `<tr data-id="${t.id}"${libSel.has(t.id) ? ' class="selected"' : ''}>${cols.map((c) =>
       `<td class="c-${c.id}${c.r ? ' r' : ''}">${cellHtml(c, t, order)}</td>`).join('')}</tr>`).join('');
     $('#col-menu').innerHTML = LIB_COLS.filter((c) => !c.fixed).map((c) =>
       `<label><input type="checkbox" value="${c.id}" ${libCols.includes(c.id) ? 'checked' : ''}> ${c.label}</label>`).join('');
+    renderTagBar();
+    renderSelBar();
     syncPlayButtons();
   }
+
+  // ---------- My Tags ----------
+  const libSel = new Set();   // selected track ids
+  const libTags = new Set();  // tag filter (tracks must have all of them)
+  const allTagNames = () => {
+    const grouped = Store.groups().flatMap((g) => g.tags);
+    const loose = [...new Set(Store.state.tracks.flatMap((t) => t.tags || []))].filter((t) => !grouped.includes(t));
+    return { grouped, loose };
+  };
+  function renderTagBar() {
+    const counts = new Map();
+    for (const t of Store.state.tracks) for (const g of t.tags || []) counts.set(g, (counts.get(g) || 0) + 1);
+    for (const g of [...libTags]) if (!counts.has(g)) libTags.delete(g);
+    const { grouped, loose } = allTagNames();
+    const used = [...grouped, ...loose].filter((g) => counts.has(g));
+    $('#lib-tagbar').innerHTML = (used.length ? `<span class="muted small">Filter by tag:</span>` : '')
+      + used.map((g) => `<button class="chip${libTags.has(g) ? ' active' : ''}" data-tagfilter="${esc(g)}">${esc(g)} <span class="muted">${counts.get(g)}</span></button>`).join('')
+      + `<button class="chip ghost" id="manage-tags">Manage tags…</button>`;
+  }
+  function renderSelBar() {
+    for (const id of [...libSel]) if (!Store.state.tracks.some((t) => t.id === id)) libSel.delete(id);
+    $('#lib-selbar').hidden = !libSel.size;
+    $('#lib-selcount').textContent = `${libSel.size} selected`;
+  }
+  $('#lib-tagbar').addEventListener('click', (e) => {
+    if (e.target.closest('#manage-tags')) { openTagsDialog(); return; }
+    const b = e.target.closest('[data-tagfilter]');
+    if (!b) return;
+    const g = b.dataset.tagfilter;
+    libTags.has(g) ? libTags.delete(g) : libTags.add(g);
+    renderLibrary();
+  });
+  $('#library-table').addEventListener('change', (e) => {
+    if (e.target.id === 'sel-all') {
+      for (const t of filteredLibrary()) e.target.checked ? libSel.add(t.id) : libSel.delete(t.id);
+      renderLibrary();
+    } else if (e.target.matches('[data-sel]')) {
+      const id = e.target.closest('tr').dataset.id;
+      e.target.checked ? libSel.add(id) : libSel.delete(id);
+      e.target.closest('tr').classList.toggle('selected', e.target.checked);
+      renderSelBar();
+    }
+  });
+  $('#sel-clear').addEventListener('click', () => { libSel.clear(); renderLibrary(); });
+  $('#sel-tag').addEventListener('click', (e) => openTagPop([...libSel], e.currentTarget));
+
+  // The tag picker: tap a tag to put it on the track(s), tap again to take it off. Partly-tagged selections show a dash.
+  const pop = $('#tag-pop');
+  let popIds = [];
+  function openTagPop(ids, anchor) {
+    popIds = ids;
+    renderTagPop();
+    pop.hidden = false;
+    const r = anchor.getBoundingClientRect();
+    const w = Math.min(340, window.innerWidth - 16);
+    pop.style.width = `${w}px`;
+    pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+    const below = r.bottom + 6 + pop.offsetHeight < window.innerHeight;
+    pop.style.top = `${below ? r.bottom + 6 : Math.max(8, r.top - pop.offsetHeight - 6)}px`;
+    pop.querySelector('input')?.focus({ preventScroll: true });
+  }
+  function closeTagPop() { if (!pop.hidden) { pop.hidden = true; renderLibrary(); } }
+  function renderTagPop() {
+    const tracks = Store.state.tracks.filter((t) => popIds.includes(t.id));
+    const state = (g) => { const n = tracks.filter((t) => (t.tags || []).includes(g)).length; return n === 0 ? '' : n === tracks.length ? 'on' : 'some'; };
+    const chips = (list) => list.map((g) => `<button type="button" class="chip ${state(g)}" data-poptag="${esc(g)}">${state(g) === 'some' ? '– ' : state(g) === 'on' ? '✓ ' : ''}${esc(g)}</button>`).join('');
+    const { loose } = allTagNames();
+    const groups = Store.groups();
+    pop.innerHTML = `<div class="tag-pop-head"><b>${tracks.length === 1 ? esc(tracks[0].title) : `${tracks.length} tracks`}</b><button type="button" class="btn ghost small" data-popclose>✕</button></div>`
+      + groups.map((g) => `<div class="tag-group"><div class="muted small">${esc(g.group)}</div><div class="filters">${chips(g.tags)}</div></div>`).join('')
+      + (loose.length ? `<div class="tag-group"><div class="muted small">Other</div><div class="filters">${chips(loose)}</div></div>` : '')
+      + `<form class="tag-new"><input placeholder="New tag" aria-label="New tag"><select aria-label="Group">${groups.map((g) => `<option>${esc(g.group)}</option>`).join('')}</select><button class="btn">Add</button></form>`;
+  }
+  pop.addEventListener('click', (e) => {
+    if (e.target.closest('[data-popclose]')) { closeTagPop(); return; }
+    const b = e.target.closest('[data-poptag]');
+    if (!b) return;
+    const g = b.dataset.poptag;
+    Store.setTag(popIds, g, !b.classList.contains('on'));
+    renderTagPop();
+  });
+  pop.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = e.target.querySelector('input').value.trim();
+    if (!name) return;
+    const group = e.target.querySelector('select').value || 'My tags';
+    if (!Store.addTag(group, name) && !allTagNames().grouped.some((t) => t.toLowerCase() === name.toLowerCase())) { toast('That tag already exists'); return; }
+    const real = allTagNames().grouped.find((t) => t.toLowerCase() === name.toLowerCase()) || name;
+    Store.setTag(popIds, real, true);
+    renderTagPop();
+    pop.querySelector('input').focus();
+  });
+  document.addEventListener('mousedown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-act=tags], #sel-tag')) closeTagPop(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) closeTagPop(); });
+
+  // Manage tags: rename, delete, add tags and groups.
+  const tagsDlg = $('#tags-dialog');
+  function renderTagsDialog() {
+    $('#tags-groups').innerHTML = Store.groups().map((g) => `
+      <fieldset class="tag-groupbox" data-group="${esc(g.group)}">
+        <legend><input class="group-name" value="${esc(g.group)}" aria-label="Group name"> <button type="button" class="btn ghost small danger" data-delgroup>Delete group</button></legend>
+        <div class="filters">${g.tags.map((t) => `<span class="tag-edit"><input value="${esc(t)}" data-tagname="${esc(t)}" size="${Math.max(4, t.length)}" aria-label="Tag name"><button type="button" data-deltag="${esc(t)}" aria-label="Delete ${esc(t)}">×</button></span>`).join('')}
+          <form class="tag-add"><input placeholder="+ tag" aria-label="New tag in ${esc(g.group)}"></form></div>
+      </fieldset>`).join('');
+  }
+  function openTagsDialog() { closeTagPop(); renderTagsDialog(); tagsDlg.showModal(); }
+  tagsDlg.addEventListener('close', () => renderLibrary());
+  $('#tags-groups').addEventListener('change', (e) => {
+    const box = e.target.closest('[data-group]');
+    if (e.target.matches('.group-name')) {
+      if (!Store.renameGroup(box.dataset.group, e.target.value)) toast('Give the group a new, unused name');
+    } else if (e.target.dataset.tagname !== undefined) {
+      if (!Store.renameTag(e.target.dataset.tagname, e.target.value)) toast('That name is empty or already used');
+    }
+    renderTagsDialog();
+  });
+  $('#tags-groups').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-deltag]');
+    if (del) {
+      const n = Store.state.tracks.filter((t) => (t.tags || []).includes(del.dataset.deltag)).length;
+      if (n && !confirm(`Delete “${del.dataset.deltag}”? It comes off ${n} track${n > 1 ? 's' : ''}.`)) return;
+      Store.removeTag(del.dataset.deltag);
+      renderTagsDialog();
+      return;
+    }
+    if (e.target.closest('[data-delgroup]')) {
+      const g = e.target.closest('[data-group]').dataset.group;
+      if (!confirm(`Delete the group “${g}” and all its tags? They come off every track.`)) return;
+      Store.removeGroup(g);
+      renderTagsDialog();
+    }
+  });
+  $('#tags-groups').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = e.target.querySelector('input');
+    if (!Store.addTag(e.target.closest('[data-group]').dataset.group, input.value)) { toast('That tag is empty or already exists'); return; }
+    renderTagsDialog();
+    const box = [...$('#tags-groups').querySelectorAll('.tag-add input')].find((x) => x.getAttribute('aria-label').endsWith(e.target.closest('[data-group]').dataset.group));
+    box?.focus();
+  });
+  $('#add-group').addEventListener('click', () => {
+    if (!Store.addGroup($('#new-group').value)) { toast('Give the group a new, unused name'); return; }
+    $('#new-group').value = '';
+    renderTagsDialog();
+  });
+
+  // Track dialog: the same tags as tappable chips.
+  function renderDialogTags() {
+    const input = form.elements.tags;
+    const on = new Set(input.value.split(',').map((s) => s.trim()).filter(Boolean));
+    const { loose } = allTagNames();
+    const extra = [...on].filter((t) => !allTagNames().grouped.includes(t) && !loose.includes(t));
+    const chips = (list) => list.map((g) => `<button type="button" class="chip ${on.has(g) ? 'on' : ''}" data-dtag="${esc(g)}">${on.has(g) ? '✓ ' : ''}${esc(g)}</button>`).join('');
+    $('#tdlg-tags').innerHTML = Store.groups().map((g) => `<div class="tag-group"><span class="muted small">${esc(g.group)}</span><div class="filters">${chips(g.tags)}</div></div>`).join('')
+      + ([...loose, ...extra].length ? `<div class="tag-group"><span class="muted small">Other</span><div class="filters">${chips([...loose, ...extra])}</div></div>` : '');
+  }
+  $('#tdlg-tags').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dtag]');
+    if (!b) return;
+    const input = form.elements.tags;
+    const on = new Set(input.value.split(',').map((s) => s.trim()).filter(Boolean));
+    on.has(b.dataset.dtag) ? on.delete(b.dataset.dtag) : on.add(b.dataset.dtag);
+    input.value = [...on].join(', ');
+    renderDialogTags();
+  });
 
   $('#col-menu').addEventListener('change', (e) => {
     const box = e.target;
@@ -722,6 +893,13 @@
     const row = e.target.closest('tr');
     if (!row) return;
     if (e.target.closest('[data-act=edit]')) { openTrackDialog(row.dataset.id); return; }
+    const tagBtn = e.target.closest('[data-act=tags]');
+    if (tagBtn) {
+      // Tagging a selected row tags the whole selection.
+      const ids = libSel.has(row.dataset.id) ? [...libSel] : [row.dataset.id];
+      openTagPop(ids, tagBtn);
+      return;
+    }
     if (e.target.closest('[data-act=play]')) {
       const t = Store.state.tracks.find((x) => x.id === row.dataset.id);
       if (t) Player.toggle(t).catch((err) => toast(err.message));
@@ -737,7 +915,7 @@
   });
   $('#library-table thead').addEventListener('click', (e) => {
     const th = e.target.closest('th');
-    if (!th) return;
+    if (!th || !th.dataset.sort) return;
     const col = th.dataset.sort === 'num' ? 'added' : th.dataset.sort;
     if (libFilter.col === col) libFilter.dir *= -1;
     else { libFilter.col = col; libFilter.dir = col === 'added' ? -1 : 1; }
@@ -935,6 +1113,7 @@
         else el.value = Array.isArray(v) ? v.join(', ') : (v ?? '');
       }
     }
+    renderDialogTags();
     $('#track-delete').hidden = !id;
     dlg.returnValue = '';
     dlg.showModal();
@@ -1019,6 +1198,13 @@
     return s;
   }
 
+  function fillSetTagSelect() {
+    const sel = $('#set-tag'), cur = sel.value;
+    const used = new Set(Store.state.tracks.flatMap((t) => t.tags || []));
+    sel.innerHTML = '<option value="">Any tag</option>' + [...used].sort().map((t) => `<option>${esc(t)}</option>`).join('');
+    sel.value = used.has(cur) ? cur : '';
+  }
+
   function buildSet() {
     const len = Math.max(3, Number($('#set-length').value) || 16);
     const every = Math.max(1, Number($('#set-every').value) || 3);
@@ -1026,7 +1212,8 @@
     const startAnthem = $('#set-start').value === 'anthem';
     const ownedOnly = $('#set-owned').checked;
 
-    const pool = Store.state.tracks.filter((t) => !ownedOnly || t.owned);
+    const onlyTag = $('#set-tag').value;
+    const pool = Store.state.tracks.filter((t) => (!ownedOnly || t.owned) && (!onlyTag || (t.tags || []).includes(onlyTag)));
     const anthems = pool.filter((t) => t.role === 'anthem');
     const groovers = pool.filter((t) => t.role !== 'anthem');
     if (!pool.length) { toast('Your library has no tracks to use'); return; }
@@ -1040,6 +1227,10 @@
       let cands = (wantAnthem ? anthems : groovers).filter((t) => !used.has(t.id));
       if (!cands.length) { cands = pool.filter((t) => !used.has(t.id)); short++; }
       if (!cands.length) break;
+      // My Tags steer the ends of the set: open with an Opener / Warm-up track and close on a Closer if you have them.
+      const want = i === 0 ? ['Opener', 'Warm-up'] : i === n - 1 && n > 2 ? ['Closer', 'Cool-down'] : null;
+      const fit = want && pool.filter((t) => !used.has(t.id) && want.some((w) => (t.tags || []).includes(w)));
+      if (fit?.length) cands = fit;
       const prev = out[out.length - 1];
       const target = energyTarget(i, n);
       let best;
