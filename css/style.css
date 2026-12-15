@@ -556,3 +556,13 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .badge.rel-ep { background: rgba(56, 225, 198, 0.18); }
 .badge.rel-single { background: var(--panel-2); }
 .badge.rel-compile { background: rgba(255, 200, 80, 0.15); }
+
+/* ---------- duplicates ---------- */
+#find-dupes.warn { border-color: #ffb44d; color: #ffb44d; }
+#dupes-dialog { width: min(680px, 96vw); }
+.dupe-group { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; margin-bottom: 10px; }
+.dupe-head { margin-bottom: 6px; }
+.dupe-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 6px; border-radius: 8px; cursor: pointer; }
+.dupe-row:has(input:checked) { background: rgba(255, 61, 127, 0.1); }
+.dupe-row .sub { display: block; margin-top: 2px; }
+.dupe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }

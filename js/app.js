@@ -162,6 +162,11 @@
     if (!btn) return;
     const t = drop.tracks[Number(btn.dataset.idx)];
     const existing = Store.findByFingerprint(t);
+    if (existing && !Store.exactSame(t, existing)) {
+      // Another release of the same song is saved: say where, and don't remove that copy from here.
+      toast(`Already in your library as ${whereIs(existing)}. Remove it in Library if you want it gone.`);
+      return;
+    }
     if (existing) {
       Store.removeTrack(existing.id);
       toast(`Removed “${t.title}”`);
@@ -562,6 +567,10 @@
     const sv = e.target.closest('.tsave');
     if (sv) {
       const existing = Store.findByFingerprint(t);
+      if (existing && !Store.exactSame(t, existing)) {
+        toast(`Already in your library as ${whereIs(existing)}. Remove it in Library if you want it gone.`);
+        return true;
+      }
       if (existing) { Store.removeTrack(existing.id); toast(`Removed “${t.title}”`); }
       else saveToLibrary(t);
       sv.classList.toggle('saved', !existing);
@@ -788,8 +797,73 @@
       `<label><input type="checkbox" value="${c.id}" ${libCols.includes(c.id) ? 'checked' : ''}> ${c.label}</label>`).join('');
     renderTagBar();
     renderSelBar();
+    updateDupeButton();
     syncPlayButtons();
   }
+
+  // ---------- duplicates ----------
+  const dupDlg = $('#dupes-dialog');
+  let dupGroups = [];
+  function updateDupeButton() {
+    const n = Store.duplicateGroups().length;
+    $('#find-dupes').textContent = n ? `Duplicates (${n})` : 'Find duplicates';
+    $('#find-dupes').classList.toggle('warn', n > 0);
+  }
+  function renderDupes() {
+    dupGroups = Store.duplicateGroups();
+    const n = dupGroups.length;
+    $('#dupes-sum').textContent = n
+      ? `${n} song${n > 1 ? 's are' : ' is'} in your library more than once. For each, pick the copy to keep (the best one is picked for you). Merging moves tags, rating, play count, notes and set positions onto the kept copy, then removes the others.`
+      : 'No duplicates in your library.';
+    $('#dupes-all').hidden = n < 2;
+    $('#dupes-all').textContent = `Merge all ${n}`;
+    const fact = (t) => [t.album && esc(t.album), t.year, t.duration && fmtDur(t.duration), t.bpm && `${t.bpm} BPM`, t.key && esc(t.key)].filter(Boolean).join(' · ');
+    $('#dupes-list').innerHTML = dupGroups.map((g, gi) => `
+      <section class="dupe-group" data-g="${gi}">
+        <div class="dupe-head"><b>${esc(g[0].title)}</b> <span class="muted">${esc(g[0].artist)} · ${g.length} copies</span></div>
+        ${g.map((t, i) => `<label class="dupe-row">
+          <input type="radio" name="keep${gi}" value="${t.id}" ${i === 0 ? 'checked' : ''}>
+          <span><b>${esc(t.title)}</b> <span class="muted">${esc(t.artist)}</span>
+            <span class="sub muted small">${fact(t) || 'no details'}</span>
+            <span class="sub small">${t.owned ? '<span class="badge">In Rekordbox</span> ' : ''}${(t.tags || []).map((x) => `<span class="tagchip">${esc(x)}</span>`).join(' ')}${t.rating ? ` ${'★'.repeat(t.rating)}` : ''}${t.playCount ? ` · ${t.playCount} plays` : ''}
+            · added ${t.addedAt ? new Date(t.addedAt).toLocaleDateString() : '?'}${Store.state.sets.some((s) => s.trackIds.includes(t.id)) ? ' · in a set' : ''}</span></span>
+        </label>`).join('')}
+        <div class="dupe-actions">
+          <button type="button" class="btn small primary" data-merge="${gi}">Keep the marked copy, remove the other${g.length > 2 ? 's' : ''}</button>
+          <button type="button" class="btn small ghost" data-notdupe="${gi}">Not duplicates</button>
+        </div>
+      </section>`).join('');
+  }
+  const keepOf = (gi) => dupDlg.querySelector(`input[name="keep${gi}"]:checked`)?.value;
+  $('#find-dupes').addEventListener('click', () => { renderDupes(); dupDlg.showModal(); });
+  $('#dupes-list').addEventListener('click', (e) => {
+    const m = e.target.closest('[data-merge]');
+    if (m) {
+      const g = dupGroups[Number(m.dataset.merge)];
+      const keep = keepOf(m.dataset.merge);
+      const n = Store.mergeTracks(keep, g.map((t) => t.id));
+      toast(`Merged: removed ${n} cop${n > 1 ? 'ies' : 'y'} of “${g[0].title}”`);
+      renderDupes();
+      renderLibrary();
+      return;
+    }
+    const nd = e.target.closest('[data-notdupe]');
+    if (nd) {
+      Store.markNotDuplicates(dupGroups[Number(nd.dataset.notdupe)].map((t) => t.id));
+      toast('Got it: those won’t be flagged again');
+      renderDupes();
+      renderLibrary();
+    }
+  });
+  $('#dupes-all').addEventListener('click', () => {
+    const removed = dupGroups.reduce((s, g) => s + g.length - 1, 0);
+    if (!confirm(`Merge all ${dupGroups.length} songs? ${removed} extra cop${removed > 1 ? 'ies' : 'y'} will be removed; tags, ratings, plays and set positions move to the copy marked to keep.`)) return;
+    let n = 0;
+    dupGroups.forEach((g, gi) => { n += Store.mergeTracks(keepOf(gi), g.map((t) => t.id)); });
+    toast(`Merged ${dupGroups.length} songs, removed ${n} extra copies`);
+    renderDupes();
+    renderLibrary();
+  });
 
   // ---------- My Tags ----------
   const libSel = new Set();   // selected track ids
@@ -1038,7 +1112,11 @@
   $('#library-search').addEventListener('input', (e) => { libFilter.q = e.target.value; renderLibrary(); });
 
   // Save a track from Discover or search, then look up its facts in the background.
+  // The library never takes the same song twice (single vs. album version, "(Original Mix)", a remaster…).
+  const whereIs = (x) => `“${x.title}” by ${x.artist}${x.album ? ` (from ${x.album})` : ''}`;
   function saveToLibrary(t) {
+    const dupe = Store.findByFingerprint(t);
+    if (dupe) { toast(`Already in your library as ${whereIs(dupe)}`); return dupe; }
     const saved = Store.addTrack({ ...t, sources: { ...(t.sources || {}), ...(t.album ? { album: 'Deezer' } : {}) } });
     toast(`Saved “${t.title}” to library`);
     setTimeout(() => autoFill(), 0);
@@ -1181,7 +1259,8 @@
         cells[2].title = r.bpmFrom === 'tag' ? `From the file's tags (our analysis: ${r.analyzed.bpm})` : 'Analyzed';
         cells[3].textContent = name(r.key);
         cells[3].title = r.keyFrom === 'tag' ? `From the file's tags (our analysis: ${name(r.analyzed.key)})` : 'Analyzed';
-        const existing = Files.match(r.tags, Store.state.tracks);
+        const existing = Files.match(r.tags, Store.state.tracks)
+          || Store.findByFingerprint({ title: r.tags.title, artist: r.tags.artist, duration: r.duration });
         if (existing) {
           Store.updateTrack(existing.id, Files.patchFor(existing, r, file.name));
           cells[4].textContent = 'Updated in library';
@@ -1270,8 +1349,9 @@
       Store.updateTrack(editingId, { ...data, sources });
     }
     else {
-      if (Store.findByFingerprint(data)) toast('That track is already in your library');
-      Store.addTrack(data);
+      const dupe = Store.findByFingerprint(data);
+      if (dupe) toast(`Not added: it's already in your library as ${whereIs(dupe)}`);
+      else Store.addTrack(data);
     }
     renderLibrary();
     renderDiscover();

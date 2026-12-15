@@ -93,6 +93,7 @@
         <input id="library-search" type="search" placeholder="Search title, artist, album, label…">
         <button id="add-track-btn" class="btn primary">+ Add track</button>
         <button class="btn primary" id="analyze-btn" title="Work out BPM and key from your own audio files, like Rekordbox's analysis">Analyze files</button>
+        <button class="btn" id="find-dupes" title="Find songs that are in your library more than once (single and album versions, Original Mix, remasters) and merge them">Find duplicates</button>
         <button class="btn" id="fill-info" title="Look up artists, year, album, genre and label (MusicBrainz, Deezer) and estimate BPM and key from the preview, for tracks still missing them">Fill in info</button>
         <details class="menu-pop">
           <summary class="btn">Columns</summary>
@@ -385,6 +386,19 @@
       <menu>
         <span class="spacer"></span>
         <button value="close" class="btn ghost" formnovalidate>Close</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dupes-dialog">
+    <form method="dialog">
+      <h2>Duplicates</h2>
+      <p id="dupes-sum" class="muted small"></p>
+      <div id="dupes-list"></div>
+      <menu>
+        <button type="button" class="btn" id="dupes-all" hidden>Merge all</button>
+        <span class="spacer"></span>
+        <button value="close" class="btn ghost">Close</button>
       </menu>
     </form>
   </dialog>

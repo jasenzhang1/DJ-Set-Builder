@@ -47,11 +47,109 @@ const Store = (() => {
     return `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
   }
 
-  // Same recording: matching Deezer id, ISRC or YouTube video, else same artist + title.
+  // ---- Same song? ----
+  // The same song often exists as a single, on an album, on a compilation, as "(Original Mix)" or "- Single Version".
+  // Those count as one song. Remixes, VIPs, live, acoustic, instrumental and sped-up versions are different songs.
+  const VERSION_WORDS = /\b(original|extended|club|radio|album|single|main|clean|explicit|dirty|remaster(ed)?( \d{4})?|\d{4} remaster(ed)?|mono|stereo|version|mix|edit)\b/g;
+  const plain = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  function titleKey(title) {
+    let t = plain(title).replace(/\s+[-–—]\s+/g, ' (').replace(/[\[\]]/g, (c) => (c === '[' ? '(' : ')'));
+    // Drop featured artists and brackets that only name a version ("(Original Mix)", "(Album Version)").
+    t = t.replace(/\((feat|ft|featuring|with)\.?\s[^)]*\)?/g, ' ').replace(/\b(feat|ft|featuring)\.?\s.*$/, ' ');
+    t = t.replace(/\(([^)]*)\)?/g, (m, inner) => (inner.replace(VERSION_WORDS, '').replace(/[^a-z0-9]+/g, '') ? ` ${inner} ` : ' '));
+    return t.replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  const mainArtist = (a) => plain(a).split(/,|&|\+|\bx\b|×|\band\b|\bwith\b|\bvs\.?\s|\bfeat\.?\s|\bft\.?\s|\bfeaturing\b/)[0].replace(/[^a-z0-9]+/g, ' ').trim();
+  const songKey = (t) => `${mainArtist(t.artist)}|${titleKey(t.title)}`;
+  // Different lengths (more than 8 seconds apart) mean different edits, e.g. a radio edit and an extended mix.
+  const closeLength = (a, b) => !a.duration || !b.duration || Math.abs(a.duration - b.duration) <= 8;
+  const exactSame = (a, b) => !!((a.deezerId && a.deezerId === b.deezerId) || (a.isrc && a.isrc === b.isrc) || (a.ytId && a.ytId === b.ytId)
+    || (fingerprint(a) === fingerprint(b) && closeLength(a, b)));
+  const notDupe = (a, b) => (state.notDupes || []).includes([a.id, b.id].sort().join('~'));
+  function sameSong(a, b) {
+    if (!a || !b || a === b) return false;
+    if (a.id && b.id && notDupe(a, b)) return false;
+    if (exactSame(a, b)) return true;
+    const ka = songKey(a);
+    return !!titleKey(a.title) && ka === songKey(b) && closeLength(a, b);
+  }
+
+  // Find the library copy of a song: the exact recording first, then the same song in another release.
   function findByFingerprint(t) {
-    const fp = fingerprint(t);
-    return state.tracks.find((x) => (t.deezerId && x.deezerId === t.deezerId) || (t.isrc && x.isrc === t.isrc)
-      || (t.ytId && x.ytId === t.ytId) || fingerprint(x) === fp);
+    return state.tracks.find((x) => exactSame(t, x)) || state.tracks.find((x) => x !== t && sameSong(t, x));
+  }
+
+  // Groups of library tracks that look like the same song.
+  function duplicateGroups() {
+    const parent = new Map(state.tracks.map((t) => [t.id, t.id]));
+    const find = (i) => (parent.get(i) === i ? i : (parent.set(i, find(parent.get(i))), parent.get(i)));
+    const buckets = new Map();
+    const add = (k, t) => { if (!k) return; if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(t); };
+    for (const t of state.tracks) {
+      add(`s:${songKey(t)}`, t);
+      if (t.isrc) add(`i:${t.isrc}`, t);
+      if (t.deezerId) add(`d:${t.deezerId}`, t);
+      if (t.ytId) add(`y:${t.ytId}`, t);
+    }
+    for (const list of buckets.values()) {
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        if (sameSong(list[i], list[j])) parent.set(find(list[i].id), find(list[j].id));
+      }
+    }
+    const groups = new Map();
+    for (const t of state.tracks) { const r = find(t.id); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(t); }
+    return [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort((a, b) => keepScore(b) - keepScore(a)));
+  }
+  // Which copy to keep by default: the one in Rekordbox, with your edits, tags and plays, verified, then the oldest.
+  function keepScore(t) {
+    return (t.owned ? 50 : 0) + (t.location ? 20 : 0) + (t.tags?.length || 0) * 5 + (t.rating || 0) * 3 + (t.playCount ? 10 : 0)
+      + (t.verified ? 8 : 0) + (t.notes ? 4 : 0) + (t.keySource === 'manual' || t.keySource === 'rekordbox' || t.keySource === 'analyzed' ? 6 : 0)
+      + (t.album ? 1 : 0) - new Date(t.addedAt || 0).getTime() / 1e13;
+  }
+
+  // Fold duplicates into one track. Nothing you added is lost: tags are combined, the best rating and the play
+  // counts carry over, blanks are filled from the other copies, and sets point to the kept track.
+  function mergeTracks(keepId, removeIds) {
+    const keep = state.tracks.find((t) => t.id === keepId);
+    const gone = state.tracks.filter((t) => removeIds.includes(t.id) && t.id !== keepId);
+    if (!keep || !gone.length) return 0;
+    for (const t of gone) {
+      keep.tags = [...new Set([...(keep.tags || []), ...(t.tags || [])])];
+      keep.rating = Math.max(keep.rating || 0, t.rating || 0);
+      keep.playCount = (keep.playCount || 0) + (t.playCount || 0);
+      keep.owned = keep.owned || t.owned;
+      if (t.notes && !(keep.notes || '').includes(t.notes)) keep.notes = keep.notes ? `${keep.notes} · ${t.notes}` : t.notes;
+      for (const f of ['album', 'year', 'genre', 'label', 'remixer', 'isrc', 'deezerId', 'mbid', 'location', 'file', 'ytId', 'energy', 'source', 'duration', 'rbId']) {
+        if ((keep[f] === undefined || keep[f] === null || keep[f] === '') && t[f]) keep[f] = t[f];
+      }
+      // BPM and key: a value you typed, from Rekordbox or from your file beats an estimate.
+      const rank = (src) => ({ manual: 5, rekordbox: 4, analyzed: 3, file: 3, getsongbpm: 2, deezer: 1, estimate: 0 }[src] ?? 1);
+      if (t.bpm && (!keep.bpm || rank(t.bpmSource) > rank(keep.bpmSource))) { keep.bpm = t.bpm; keep.bpmSource = t.bpmSource; }
+      if (t.key && (!keep.key || rank(t.keySource) > rank(keep.keySource))) { keep.key = t.key; keep.keySource = t.keySource; }
+      if (t.role && t.role !== 'other' && (!keep.role || keep.role === 'other')) keep.role = t.role;
+      if (!keep.verified && t.verified) keep.verified = t.verified;
+      keep.sources = { ...(t.sources || {}), ...(keep.sources || {}) };
+      if ((t.addedAt || '') < (keep.addedAt || '9')) keep.addedAt = t.addedAt;
+    }
+    const ids = new Set(gone.map((t) => t.id));
+    for (const set of state.sets) {
+      const seen = new Set();
+      // Point the set at the kept track; if the set had both copies, keep the first position only.
+      set.trackIds = set.trackIds.map((id) => (ids.has(id) ? keepId : id)).filter((id) => !seen.has(id) && seen.add(id));
+    }
+    state.tracks = state.tracks.filter((t) => !ids.has(t.id));
+    save();
+    return gone.length;
+  }
+
+  // "These aren't duplicates": remember the pairs so they aren't flagged again.
+  function markNotDuplicates(ids) {
+    state.notDupes = state.notDupes || [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const k = [ids[i], ids[j]].sort().join('~');
+      if (!state.notDupes.includes(k)) state.notDupes.push(k);
+    }
+    save();
   }
 
   function addTrack(t) {
@@ -225,6 +323,7 @@ const Store = (() => {
       if (!mine) { mine = { group: g.group, tags: [] }; groups().push(mine); }
       mine.tags.push(t);
     }
+    state.notDupes = [...new Set([...(state.notDupes || []), ...(data.notDupes || [])])];
     state.crates = state.crates || [];
     for (const c of data.crates || []) {
       if (!state.crates.find((x) => x.id === c.id)) state.crates.push(c);
@@ -285,7 +384,7 @@ const Store = (() => {
 
   return {
     get state() { return state; },
-    onChange, addTrack, updateTrack, removeTrack, findByFingerprint,
+    onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
     saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, replaceAll, merge, uid, gist,
   };
