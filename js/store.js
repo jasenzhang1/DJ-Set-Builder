@@ -9,7 +9,7 @@ const Store = (() => {
   const listeners = [];
 
   function blank() {
-    return { version: 1, tracks: [], sets: [], updatedAt: new Date().toISOString() };
+    return { version: 1, tracks: [], sets: [], crates: [], updatedAt: new Date().toISOString() };
   }
 
   function load() {
@@ -94,6 +94,19 @@ const Store = (() => {
     save();
   }
 
+  // Crates the user generated (from a prompt). Kept with the library so backups and Gist sync carry them.
+  function saveCrate(crate) {
+    state.crates = state.crates || [];
+    const idx = state.crates.findIndex((c) => c.id === crate.id);
+    if (idx >= 0) state.crates[idx] = crate; else state.crates.unshift(crate);
+    save();
+  }
+
+  function removeCrate(id) {
+    state.crates = (state.crates || []).filter((c) => c.id !== id);
+    save();
+  }
+
   function replaceAll(data) {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     state = { ...blank(), ...data };
@@ -109,6 +122,10 @@ const Store = (() => {
     }
     for (const s of data.sets || []) {
       if (!state.sets.find((x) => x.id === s.id)) state.sets.push(s);
+    }
+    state.crates = state.crates || [];
+    for (const c of data.crates || []) {
+      if (!state.crates.find((x) => x.id === c.id)) state.crates.push(c);
     }
     save();
     return added;
@@ -167,6 +184,6 @@ const Store = (() => {
   return {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint,
-    saveSet, removeSet, replaceAll, merge, uid, gist,
+    saveSet, removeSet, saveCrate, removeCrate, replaceAll, merge, uid, gist,
   };
 })();

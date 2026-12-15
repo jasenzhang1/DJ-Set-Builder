@@ -14,7 +14,16 @@ There's no build step and no server. It runs on GitHub Pages.
 - **Connect**: optionally play through **YouTube** (your own free YouTube Data API key; the video starts about 30% in, near the first chorus) or **Spotify** (log in with your own Spotify developer app's Client ID: full tracks if you're logged in to Spotify, otherwise 30-second clips). With Spotify connected you can also copy your whole library to a private "Crate Library" playlist.
 - **Backup & sync**: the library lives in your browser's localStorage. Download or restore a JSON backup, or sync to a **private GitHub Gist** with a token that has only the `gist` scope, so the same library opens on any computer.
 
-## Adding new crates
+## Making your own crates
+
+Press **+ New crate** in Discover and type what it should be about, like "songs from 2015" or "melodic bass like ILLENIUM".
+
+- **With an Anthropic API key** (paste it in Connect): Claude Opus 5.5 searches the web and hand-picks 25–40 real tracks. Each pick gets a reason, a role (anthem or groover) and a source, and the crate also lists related DJ sets and charts. The key stays in your browser and is sent only to api.anthropic.com. Usage is billed to your Anthropic Console account, usually well under a dollar per crate.
+- **Without a key**: the most-followed matching Deezer playlist becomes the crate.
+
+Your crates appear under "Your crates" in the dropdown. They're stored with your library, so file backups and Gist sync include them.
+
+## Adding curated crates to the site
 
 Crates are JSON files in `data/drops/`, registered in `data/index.json`. To refresh the list, ask Claude something like:
 

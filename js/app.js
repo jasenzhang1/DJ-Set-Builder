@@ -56,22 +56,45 @@
   }
 
   // ---------- discover ----------
+  // The dropdown lists the user's own crates (made from a prompt) first, then the built-in ones.
+  let builtIn = [];
+  function renderCrateSelect(selected) {
+    const sel = $('#drop-select');
+    const mine = (Store.state.crates || []).map((c) =>
+      `<option value="user:${esc(c.id)}">★ ${esc(c.title)} (${esc(c.date)})</option>`).join('');
+    const ours = builtIn.slice().reverse().map((d) =>
+      `<option value="file:${esc(d.file)}">${esc(d.id)}: ${esc(d.title)}</option>`).join('');
+    sel.innerHTML = (mine ? `<optgroup label="Your crates">${mine}</optgroup>` : '')
+      + (ours ? `<optgroup label="Curated">${ours}</optgroup>` : '');
+    if (selected && [...sel.options].some((o) => o.value === selected)) sel.value = selected;
+  }
+
   async function loadIndex() {
     try {
       const idx = await (await fetch('data/index.json', { cache: 'no-cache' })).json();
-      const sel = $('#drop-select');
-      sel.innerHTML = idx.drops.slice().reverse()
-        .map((d) => `<option value="${esc(d.file)}">${esc(d.id)}: ${esc(d.title)}</option>`).join('');
-      sel.addEventListener('change', () => loadDrop(sel.value));
-      if (idx.drops.length) await loadDrop(sel.value);
+      builtIn = idx.drops || [];
     } catch (e) {
-      $('#drop-title').textContent = 'Could not load crates';
-      $('#drop-summary').textContent = 'Open this site over http(s), e.g. GitHub Pages or `python3 -m http.server`, not as a file:// page.';
+      builtIn = [];
+      if (!(Store.state.crates || []).length) {
+        $('#drop-title').textContent = 'Could not load crates';
+        $('#drop-summary').textContent = 'Open this site over http(s), e.g. GitHub Pages or `python3 -m http.server`, not as a file:// page.';
+        return;
+      }
     }
+    renderCrateSelect(builtIn.length ? `file:${builtIn[builtIn.length - 1].file}` : null);
+    if ($('#drop-select').value) await loadDrop($('#drop-select').value);
   }
+  $('#drop-select').addEventListener('change', (e) => loadDrop(e.target.value));
 
-  async function loadDrop(file) {
-    drop = await (await fetch(file, { cache: 'no-cache' })).json();
+  async function loadDrop(value) {
+    const [kind, ref] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
+    if (kind === 'user') {
+      drop = (Store.state.crates || []).find((c) => c.id === ref);
+      if (!drop) return;
+    } else {
+      drop = await (await fetch(ref, { cache: 'no-cache' })).json();
+    }
+    $('#delete-crate-btn').hidden = kind !== 'user';
     $('#drop-title').textContent = drop.title;
     $('#drop-summary').textContent = drop.summary || '';
     $('#sets-list').innerHTML = (drop.sets || []).map((s) => `
@@ -144,6 +167,63 @@
     renderDiscover();
   }));
   $('#discover-search').addEventListener('input', (e) => { discoverFilter.q = e.target.value; renderDiscover(); });
+
+  // ---------- new crate from a prompt ----------
+  const crateDlg = $('#crate-dialog');
+  let crateRun = 0;
+  function crateBusy(on) {
+    $('#crate-make').disabled = on;
+    $('#crate-prompt').disabled = on;
+    $$('.crate-examples .chip').forEach((c) => { c.disabled = on; });
+  }
+  $('#new-crate-btn').addEventListener('click', () => {
+    $('#crate-method').innerHTML = Curator.key
+      ? 'Claude will search the web and hand-pick 25–40 tracks, each with a reason. This takes a minute or two.'
+      : 'No Anthropic API key yet, so this builds the crate from the best-matching Deezer playlist. Add a key in <a href="#sync" data-go="sync">Connect</a> to have Claude curate it.';
+    $('#crate-progress').textContent = '';
+    crateBusy(false);
+    crateDlg.showModal();
+    $('#crate-prompt').focus();
+  });
+  $$('.crate-examples .chip').forEach((c) => c.addEventListener('click', () => { $('#crate-prompt').value = c.textContent; }));
+  $('#crate-prompt').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#crate-make').click(); }
+  });
+  crateDlg.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); crateDlg.close(); showView(go.dataset.go); }
+  });
+  crateDlg.addEventListener('close', () => { crateRun++; }); // closing abandons a run in progress
+  $('#crate-form').addEventListener('submit', async (e) => {
+    if (e.submitter?.value !== 'make') return; // Cancel closes the dialog
+    e.preventDefault();
+    const prompt = $('#crate-prompt').value.trim();
+    if (!prompt) return;
+    const run = ++crateRun;
+    crateBusy(true);
+    const progress = (m) => { if (run === crateRun) $('#crate-progress').textContent = m; };
+    try {
+      const crate = await Curator.create(prompt, progress);
+      if (run !== crateRun) return;
+      Store.saveCrate(crate);
+      renderCrateSelect(`user:${crate.id}`);
+      await loadDrop(`user:${crate.id}`);
+      crateDlg.close();
+      $('#crate-prompt').value = '';
+      toast(`Made “${crate.title}”: ${crate.tracks.length} tracks`);
+    } catch (err) {
+      if (run !== crateRun) return;
+      progress(err.message);
+      crateBusy(false);
+    }
+  });
+  $('#delete-crate-btn').addEventListener('click', async () => {
+    if (!drop?.id || !confirm(`Delete the crate “${drop.title}”? Tracks you saved to your library stay.`)) return;
+    Store.removeCrate(drop.id);
+    renderCrateSelect();
+    if ($('#drop-select').value) await loadDrop($('#drop-select').value);
+    else { drop = null; $('#discover-grid').innerHTML = ''; $('#drop-title').textContent = 'No crates'; $('#drop-summary').textContent = ''; }
+  });
 
   // ---------- catalog search (any artist or track) ----------
   const cat = {
@@ -783,7 +863,11 @@
     $('#sp-status').textContent = sp ? 'connected' : 'not connected';
     $('#yt-status').className = `status-dot ${S.ytKey ? 'on' : ''}`;
     $('#yt-status').textContent = S.ytKey ? 'key saved' : 'not connected';
+    $('#ai-key').value = Curator.key;
+    $('#ai-status').className = `status-dot ${Curator.key ? 'on' : ''}`;
+    $('#ai-status').textContent = Curator.key ? 'key saved' : 'not connected';
   }
+  $('#ai-key').addEventListener('change', (e) => { Curator.key = e.target.value; renderConnections(); });
   $$('input[name=pv-source]').forEach((r) => r.addEventListener('change', () => {
     if (r.value === 'youtube' && !S.ytKey) toast('Add a YouTube API key below to use YouTube');
     if (r.value === 'spotify' && !Player.Spotify.connected) toast('Connect Spotify below to use Spotify');
@@ -823,6 +907,12 @@
   // ---------- boot ----------
   function updateCount() { $('#lib-count').textContent = Store.state.tracks.length; }
   Store.onChange(updateCount);
+  // Backups and Gist pulls can bring in crates: keep the dropdown current.
+  let crateCount = (Store.state.crates || []).length;
+  Store.onChange(() => {
+    const n = (Store.state.crates || []).length;
+    if (n !== crateCount) { crateCount = n; renderCrateSelect($('#drop-select').value); }
+  });
   updateCount();
   loadIndex();
   renderConnections();

@@ -415,3 +415,10 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
   .tart.wide { width: 60px; height: 40px; }
   .artist-hero img { width: 72px; height: 72px; }
 }
+
+/* ---------- new crate ---------- */
+.crate-pick { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.crate-examples { margin: 10px 0 0; }
+.crate-examples .chip { font-size: 12px; }
+#crate-dialog { width: min(560px, 94vw); }
+#crate-progress:not(:empty) { margin-top: 12px; color: var(--text); }

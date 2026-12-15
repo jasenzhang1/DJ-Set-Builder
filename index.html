@@ -39,9 +39,13 @@
           <h1 id="drop-title">Loading crate…</h1>
           <p id="drop-summary" class="muted"></p>
         </div>
-        <label class="field">Crate
-          <select id="drop-select"></select>
-        </label>
+        <div class="crate-pick">
+          <label class="field">Crate
+            <select id="drop-select"></select>
+          </label>
+          <button class="btn primary" id="new-crate-btn">+ New crate</button>
+          <button class="btn ghost small" id="delete-crate-btn" hidden title="Delete this crate">Delete</button>
+        </div>
       </div>
 
       <div class="filters">
@@ -182,6 +186,17 @@
         </div>
       </div>
 
+      <div class="panel">
+        <h2>Claude: crate curator <span id="ai-status" class="status-dot"></span></h2>
+        <p class="muted small">With your own Anthropic API key, <b>+ New crate</b> has Claude search the web and hand-pick 25–40 tracks for any prompt ("songs from 2015", "melodic bass like ILLENIUM"), each with a reason, a role and a source. Without a key, new crates are built from the best-matching Deezer playlist.</p>
+        <ol class="muted small steps">
+          <li>Open <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → API keys</a> and create a key. API use is billed to your Console account, separately from a Claude.ai subscription.</li>
+          <li>Paste it below. It stays in this browser and is sent only to api.anthropic.com.</li>
+        </ol>
+        <label class="field wide">Anthropic API key <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+        <p class="muted small">Each crate uses Claude Opus 5.5 with up to 8 web searches. That usually costs well under a dollar. If you get a web search error, turn on web search in your Console organization's settings.</p>
+      </div>
+
       <h2 class="section-gap">Backup</h2>
 
       <div class="two-col">
@@ -265,12 +280,37 @@
     </form>
   </dialog>
 
+  <!-- New crate dialog -->
+  <dialog id="crate-dialog">
+    <form method="dialog" id="crate-form">
+      <h2>New crate</h2>
+      <p class="muted small" id="crate-method"></p>
+      <label class="field wide">What should it be?
+        <textarea id="crate-prompt" rows="2" placeholder="songs from 2015" required></textarea>
+      </label>
+      <div class="filters crate-examples">
+        <button type="button" class="chip">songs from 2015</button>
+        <button type="button" class="chip">2000s hip hop party classics</button>
+        <button type="button" class="chip">melodic bass like ILLENIUM</button>
+        <button type="button" class="chip">afro house for a sunset set</button>
+        <button type="button" class="chip">tech house played at Ibiza this summer</button>
+      </div>
+      <p id="crate-progress" class="muted small" aria-live="polite"></p>
+      <menu>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button value="make" class="btn primary" id="crate-make">Make crate</button>
+      </menu>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="js/camelot.js"></script>
   <script src="js/store.js"></script>
   <script src="js/player.js"></script>
   <script src="js/catalog.js"></script>
+  <script src="js/curator.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
