@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0b10">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -62,47 +62,31 @@
 
     <!-- LIBRARY -->
     <section id="view-library" class="view">
-      <div class="view-head">
-        <div>
-          <h1>Your library</h1>
-          <p class="muted">Saved tracks are stored in this browser. Fill in BPM and Camelot key from Rekordbox's analysis so the Set Builder can sequence them. Use <b>Backup &amp; Sync</b> to keep the library safe or open it on another computer.</p>
-        </div>
+      <div class="lib-toolbar">
+        <h1>Collection <span id="lib-total" class="muted"></span></h1>
+        <input id="library-search" type="search" placeholder="Search title or artist">
         <button id="add-track-btn" class="btn primary">+ Add track</button>
+        <button class="btn" id="export-csv">Export CSV</button>
+        <button class="btn" id="export-txt">Copy list</button>
       </div>
 
-      <div class="filters">
-        <button class="chip active" data-librole="all">All</button>
-        <button class="chip" data-librole="anthem">Anthems</button>
-        <button class="chip" data-librole="groover">Groovers</button>
-        <button class="chip" data-librole="other">Other</button>
-        <label class="check"><input type="checkbox" id="lib-need"> Not in Rekordbox yet</label>
-        <input id="library-search" type="search" placeholder="Filter library…">
-        <select id="library-sort">
-          <option value="added">Recently added</option>
-          <option value="bpm">BPM</option>
-          <option value="key">Key</option>
-          <option value="energy">Energy</option>
-          <option value="rating">Rating</option>
-          <option value="artist">Artist</option>
-        </select>
-      </div>
-
-      <div class="table-wrap">
-        <table id="library-table">
+      <div class="sheet-wrap">
+        <table id="library-table" class="sheet">
           <thead>
             <tr>
-              <th>Track</th><th>Role</th><th>BPM</th><th>Key</th><th>Energy</th><th>Rating</th><th title="Track is in your Rekordbox collection">In RB</th><th>Tags / notes</th><th></th>
+              <th data-sort="added" class="num w-num">#</th>
+              <th data-sort="title" class="w-title">Track Title</th>
+              <th data-sort="artist" class="artist w-artist">Artist</th>
+              <th data-sort="bpm" class="r w-bpm">BPM</th>
+              <th data-sort="key" class="w-key">Key</th>
+              <th data-sort="camelot" class="w-cam">Camelot</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
-        <p id="library-empty" class="empty">Your library is empty. Hit ♡ on tracks in <b>Discover</b>, or add your own.</p>
+        <p id="library-empty" class="empty">No tracks yet. Tap &#9825; on tracks in <b>Discover</b>, or use <b>+ Add track</b>.</p>
       </div>
-
-      <div class="actions-row">
-        <button class="btn" id="export-csv">Export CSV</button>
-        <button class="btn" id="export-txt">Copy shopping list</button>
-      </div>
+      <p class="sheet-hint muted">Click a column header to sort. Type BPM, Key or Camelot straight into the cell: entering a key like <code>Am</code> fills in <code>8A</code>, and the other way round. Click a title to edit or delete the track.</p>
     </section>
 
     <!-- BUILDER -->
@@ -200,7 +184,7 @@
         </label>
         <label class="field">Genre <input name="genre" placeholder="Tech House"></label>
         <label class="field">BPM <input name="bpm" type="number" step="0.1" min="60" max="200"></label>
-        <label class="field">Key (Camelot) <input name="key" placeholder="8A" pattern="^(1[0-2]|[1-9])[ABab]$"></label>
+        <label class="field">Key or Camelot <input name="key" placeholder="Am or 8A"></label>
         <label class="field">Energy (1–10) <input name="energy" type="number" min="1" max="10"></label>
         <label class="field">Rating (0–5) <input name="rating" type="number" min="0" max="5"></label>
         <label class="field wide">Tags (comma separated) <input name="tags"></label>
@@ -208,6 +192,8 @@
         <label class="check"><input type="checkbox" name="owned"> In my Rekordbox collection</label>
       </div>
       <menu>
+        <button value="delete" class="btn ghost danger" id="track-delete" formnovalidate>Delete</button>
+        <span class="spacer"></span>
         <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
         <button value="save" class="btn primary">Save</button>
       </menu>

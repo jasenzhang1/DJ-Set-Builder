@@ -60,5 +60,17 @@ const Camelot = (() => {
     return p ? p.num * 2 + (p.letter === 'B' ? 1 : 0) : 999;
   }
 
-  return { parse, normalize, distance, describe, sortValue };
+  const DISPLAY = {
+    '1A': 'Abm', '2A': 'Ebm', '3A': 'Bbm', '4A': 'Fm', '5A': 'Cm', '6A': 'Gm',
+    '7A': 'Dm', '8A': 'Am', '9A': 'Em', '10A': 'Bm', '11A': 'F#m', '12A': 'C#m',
+    '1B': 'B', '2B': 'F#', '3B': 'Db', '4B': 'Ab', '5B': 'Eb', '6B': 'Bb',
+    '7B': 'F', '8B': 'C', '9B': 'G', '10B': 'D', '11B': 'A', '12B': 'E',
+  };
+  // Camelot code -> musical key name (e.g. 8A -> Am)
+  function toName(key) {
+    const p = parse(key);
+    return p ? DISPLAY[`${p.num}${p.letter}`] : '';
+  }
+
+  return { parse, normalize, distance, describe, sortValue, toName };
 })();

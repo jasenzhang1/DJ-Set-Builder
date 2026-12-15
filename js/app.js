@@ -7,7 +7,7 @@
 
   let drop = null;
   let discoverFilter = { role: 'all', tag: null, q: '' };
-  let libFilter = { role: 'all', q: '', need: false, sort: 'added' };
+  let libFilter = { q: '', col: 'added', dir: -1 };
   let currentSet = null;
 
   // ---------- helpers ----------
@@ -137,50 +137,46 @@
   }));
   $('#discover-search').addEventListener('input', (e) => { discoverFilter.q = e.target.value; renderDiscover(); });
 
-  // ---------- library ----------
+  // ---------- library (spreadsheet) ----------
   function filteredLibrary() {
     const q = libFilter.q.toLowerCase();
-    let list = Store.state.tracks.filter((t) => {
-      if (libFilter.role !== 'all' && t.role !== libFilter.role) return false;
-      if (libFilter.need && t.owned) return false;
-      if (q && !`${t.title} ${t.artist} ${t.tags.join(' ')} ${t.notes} ${t.genre}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    let list = Store.state.tracks.filter((t) => !q || `${t.title} ${t.artist}`.toLowerCase().includes(q));
     const by = {
-      bpm: (a, b) => (a.bpm ?? 999) - (b.bpm ?? 999),
-      key: (a, b) => Camelot.sortValue(a.key) - Camelot.sortValue(b.key),
-      energy: (a, b) => (b.energy ?? -1) - (a.energy ?? -1),
-      rating: (a, b) => (b.rating || 0) - (a.rating || 0),
+      added: (a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''),
+      title: (a, b) => a.title.localeCompare(b.title),
       artist: (a, b) => a.artist.localeCompare(b.artist),
-    }[libFilter.sort];
-    if (by) list = list.slice().sort(by);
+      bpm: (a, b) => (a.bpm ?? 1e9) - (b.bpm ?? 1e9),
+      key: (a, b) => (Camelot.toName(a.key) || '~').localeCompare(Camelot.toName(b.key) || '~'),
+      camelot: (a, b) => Camelot.sortValue(a.key) - Camelot.sortValue(b.key),
+    }[libFilter.col];
+    list = list.slice().sort(by);
+    if (libFilter.dir < 0) list.reverse();
     return list;
   }
 
-  function stars(n) {
-    return [1, 2, 3, 4, 5].map((i) => `<span data-star="${i}" class="${i <= n ? 'on' : ''}">★</span>`).join('');
-  }
-
   function renderLibrary() {
+    const all = Store.state.tracks;
     const list = filteredLibrary();
-    $('#library-empty').hidden = Store.state.tracks.length > 0;
-    $('#library-table tbody').innerHTML = list.map((t) => `
+    const order = all.slice().sort((a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''));
+    $('#library-empty').hidden = all.length > 0;
+    $('#lib-total').textContent = all.length ? `${list.length === all.length ? '' : list.length + ' of '}${all.length} tracks` : '';
+    $$('#library-table th').forEach((th) => {
+      const on = th.dataset.sort === libFilter.col;
+      th.classList.toggle('sorted', on);
+      th.dataset.dir = on ? (libFilter.dir > 0 ? '\u25B2' : '\u25BC') : '';
+    });
+    $('#library-table tbody').innerHTML = list.map((t) => {
+      const valid = !!Camelot.parse(t.key);
+      return `
       <tr data-id="${t.id}">
-        <td class="c-track"><div class="t-title">${esc(t.title)}</div><div class="t-artist">${esc(t.artist)}${t.genre ? ' · ' + esc(t.genre) : ''}</div></td>
-        <td data-label="Role"><select class="cell" data-field="role">
-          ${Object.entries(ROLE_LABEL).map(([v, l]) => `<option value="${v}" ${t.role === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select></td>
-        <td data-label="BPM"><input class="cell" data-field="bpm" type="number" step="0.1" value="${t.bpm ?? ''}" placeholder="—"></td>
-        <td data-label="Key"><input class="cell" data-field="key" value="${esc(t.key)}" placeholder="8A"></td>
-        <td data-label="Energy"><input class="cell" data-field="energy" type="number" min="1" max="10" value="${t.energy ?? ''}" placeholder="—"></td>
-        <td data-label="Rating"><span class="stars" data-field="rating">${stars(t.rating || 0)}</span></td>
-        <td data-label="In RB"><input type="checkbox" data-field="owned" ${t.owned ? 'checked' : ''}></td>
-        <td class="c-notes${!t.tags.length && !t.notes ? ' is-empty' : ''}"><div class="t-notes">${t.tags.map((g) => '#' + esc(g)).join(' ')}${t.notes ? '<br>' + esc(t.notes) : ''}</div></td>
-        <td class="c-actions">
-          <button class="btn small" data-act="edit">Edit</button>
-          <button class="btn small ghost" data-act="del" title="Remove">✕</button>
-        </td>
-      </tr>`).join('');
+        <td class="num">${order.indexOf(t) + 1}</td>
+        <td class="title"><button class="link" data-act="edit">${esc(t.title)}</button><span class="sub">${esc(t.artist)}</span></td>
+        <td class="artist">${esc(t.artist)}</td>
+        <td class="r"><input class="cell" data-field="bpm" inputmode="decimal" value="${t.bpm ?? ''}" aria-label="BPM"></td>
+        <td><input class="cell${t.key && !valid ? ' bad' : ''}" data-field="keyname" value="${esc(valid ? Camelot.toName(t.key) : t.key)}" aria-label="Key"></td>
+        <td><input class="cell" data-field="key" value="${esc(valid ? t.key : '')}" aria-label="Camelot"></td>
+      </tr>`;
+    }).join('');
   }
 
   const tbody = $('#library-table tbody');
@@ -188,40 +184,45 @@
     const row = e.target.closest('tr');
     const field = e.target.dataset.field;
     if (!row || !field) return;
-    let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    if (['bpm', 'energy'].includes(field)) v = v === '' ? null : Number(v);
-    Store.updateTrack(row.dataset.id, { [field]: v });
-    if (field === 'key') e.target.value = Store.state.tracks.find((t) => t.id === row.dataset.id).key;
-  });
-  tbody.addEventListener('click', (e) => {
-    const row = e.target.closest('tr');
-    if (!row) return;
     const id = row.dataset.id;
-    const star = e.target.closest('[data-star]');
-    if (star) {
-      const t = Store.state.tracks.find((x) => x.id === id);
-      const n = Number(star.dataset.star);
-      Store.updateTrack(id, { rating: t.rating === n ? 0 : n });
-      renderLibrary();
+    const v = e.target.value.trim();
+    if (field === 'bpm') {
+      const n = parseFloat(v.replace(',', '.'));
+      Store.updateTrack(id, { bpm: Number.isFinite(n) ? n : null });
+      e.target.value = Number.isFinite(n) ? n : '';
       return;
     }
-    const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'del') {
-      const t = Store.state.tracks.find((x) => x.id === id);
-      if (confirm(`Remove “${t.title}” from your library?`)) { Store.removeTrack(id); renderLibrary(); }
-    }
-    if (act === 'edit') openTrackDialog(id);
+    // Key and Camelot both store the Camelot code; refresh the sibling cell.
+    Store.updateTrack(id, { key: v });
+    const t = Store.state.tracks.find((x) => x.id === id);
+    const valid = !!Camelot.parse(t.key);
+    const nameCell = row.querySelector('[data-field=keyname]');
+    row.querySelector('[data-field=key]').value = valid ? t.key : '';
+    nameCell.value = valid ? Camelot.toName(t.key) : v;
+    nameCell.classList.toggle('bad', !!v && !valid);
+  });
+  tbody.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('input.cell')) return;
+    e.preventDefault();
+    // Spreadsheet feel: Enter commits and moves down one row in the same column.
+    const td = e.target.closest('td');
+    const next = td.parentElement.nextElementSibling?.children[td.cellIndex]?.querySelector('input');
+    e.target.blur();
+    if (next) { next.focus(); next.select(); }
+  });
+  tbody.addEventListener('focusin', (e) => { if (e.target.matches('input.cell')) e.target.select(); });
+  tbody.addEventListener('click', (e) => {
+    const row = e.target.closest('tr');
+    if (row && e.target.closest('[data-act=edit]')) openTrackDialog(row.dataset.id);
   });
 
-  $$('#view-library .chip').forEach((chip) => chip.addEventListener('click', () => {
-    $$('#view-library .chip').forEach((c) => c.classList.remove('active'));
-    chip.classList.add('active');
-    libFilter.role = chip.dataset.librole;
+  $$('#library-table th').forEach((th) => th.addEventListener('click', () => {
+    const col = th.dataset.sort;
+    if (libFilter.col === col) libFilter.dir *= -1;
+    else { libFilter.col = col; libFilter.dir = col === 'added' ? -1 : 1; }
     renderLibrary();
   }));
   $('#library-search').addEventListener('input', (e) => { libFilter.q = e.target.value; renderLibrary(); });
-  $('#library-sort').addEventListener('change', (e) => { libFilter.sort = e.target.value; renderLibrary(); });
-  $('#lib-need').addEventListener('change', (e) => { libFilter.need = e.target.checked; renderLibrary(); });
 
   // track dialog
   const dlg = $('#track-dialog');
@@ -240,11 +241,21 @@
         else el.value = Array.isArray(v) ? v.join(', ') : (v ?? '');
       }
     }
+    $('#track-delete').hidden = !id;
     dlg.returnValue = '';
     dlg.showModal();
   }
   $('#add-track-btn').addEventListener('click', () => openTrackDialog());
   dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'delete' && editingId) {
+      const t = Store.state.tracks.find((x) => x.id === editingId);
+      if (t && confirm(`Remove \u201C${t.title}\u201D from your library?`)) {
+        Store.removeTrack(editingId);
+        renderLibrary();
+        renderDiscover();
+      }
+      return;
+    }
     if (dlg.returnValue !== 'save') return;
     const f = form.elements;
     const data = {
