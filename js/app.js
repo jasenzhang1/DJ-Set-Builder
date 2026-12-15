@@ -61,7 +61,7 @@
       updateFeedBadge();
     }
     if (name === 'builder') { renderSavedSets(); fillSetTagSelect(); }
-    if (name === 'sync') { $('#gist-id').value = Store.gist.id; $('#gist-token').value = Store.gist.token; }
+    if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; }
     location.hash = name;
   }
 
@@ -1567,36 +1567,26 @@
     e.target.value = '';
   });
 
+  // Sync across devices (js/sync.js does the work; this is its panel).
   const gistStatus = (m) => { $('#gist-status').textContent = m; };
-  $('#gist-token').addEventListener('change', (e) => { Store.gist.token = e.target.value.trim(); });
-  $('#gist-id').addEventListener('change', (e) => { Store.gist.id = e.target.value.trim(); });
-  $('#gist-push').addEventListener('click', async () => {
-    Store.gist.token = $('#gist-token').value.trim();
-    Store.gist.id = $('#gist-id').value.trim();
-    gistStatus('Pushing…');
-    try {
-      const id = await Store.gist.push();
-      $('#gist-id').value = id;
-      gistStatus(`Pushed ${Store.state.tracks.length} tracks to gist ${id} at ${new Date().toLocaleTimeString()}. Save this Gist ID to use on other computers.`);
-    } catch (err) { gistStatus(err.message); }
-  });
-  $('#gist-pull').addEventListener('click', async () => {
-    Store.gist.token = $('#gist-token').value.trim();
-    Store.gist.id = $('#gist-id').value.trim();
-    gistStatus('Pulling…');
-    try {
-      const data = await Store.gist.pull();
-      const added = Store.merge(data);
-      gistStatus(`Pulled from gist. ${added} new tracks merged in.`);
-      renderLibrary();
-      renderDiscover();
-    } catch (err) { gistStatus(err.message); }
+  const showSyncStatus = (st) => gistStatus(st.state === 'synced' ? `${st.message} Last checked ${st.at.toLocaleTimeString()}.` : st.message);
+  window.addEventListener('crate-sync-status', (e) => showSyncStatus(e.detail));
+  window.addEventListener('crate-sync-gist', (e) => { $('#gist-id').value = e.detail.id; });
+  $('#gist-token').addEventListener('change', (e) => { CrateSync.setToken(e.target.value.trim()); CrateSync.start(); CrateSync.sync(); });
+  $('#gist-id').addEventListener('change', (e) => { CrateSync.setGistId(e.target.value.trim()); CrateSync.sync(); });
+  $('#gist-sync').addEventListener('click', async () => {
+    CrateSync.setToken($('#gist-token').value.trim());
+    CrateSync.setGistId($('#gist-id').value.trim());
+    CrateSync.start();
+    await CrateSync.sync();
+    $('#gist-id').value = CrateSync.gistId;
   });
   $('#gist-forget').addEventListener('click', () => {
-    Store.gist.token = '';
+    CrateSync.setToken('');
     $('#gist-token').value = '';
-    gistStatus('Token removed from this browser.');
+    gistStatus('Token removed from this browser. Sync is off on this device.');
   });
+  showSyncStatus(CrateSync.status);
 
   // ---------- player UI ----------
   const PROVIDER = { apple: 'Apple Music preview', deezer: 'Deezer preview', youtube: 'YouTube', spotify: 'Spotify' };
@@ -1734,17 +1724,37 @@
     const n = (Store.state.crates || []).length;
     if (n !== crateCount) { crateCount = n; renderCrateSelect($('#drop-select').value); }
   });
-  // The morning agent reads followed artists from the Gist: push there when follows change.
-  let followSig = (Store.state.follows || []).map((x) => x.id).join();
-  let followTimer;
-  Store.onChange(() => {
-    const sig = (Store.state.follows || []).map((x) => x.id).join();
-    if (sig === followSig) return;
-    followSig = sig;
-    if (!Store.gist.token || !Store.gist.id) return;
-    clearTimeout(followTimer);
-    followTimer = setTimeout(() => Store.gist.push().catch((e) => console.warn('Gist sync failed', e)), 3000);
+  // Sync across devices. Every change is sent to the Gist a few seconds later (the morning agent reads
+  // followed artists from there too), and changes from other devices are read back in here.
+  Store.onChange(() => CrateSync.changed());
+  CrateSync.setMerger((local, remote) => {
+    const data = JSON.parse(remote);
+    const s = Store.state;
+    // A device with nothing saved yet just takes the synced library, as it is.
+    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length) return remote;
+    // Both sides changed: keep this device's edits and add what only the other device has.
+    Store.merge(data);
+    return localStorage.getItem('crate.v1');
   });
+  const refreshAll = () => {
+    renderLibrary();
+    renderDiscover();
+    renderSavedSets();
+    renderCrateSelect($('#drop-select').value);
+  };
+  window.addEventListener('crate-sync', (e) => {
+    if (!e.detail.files.includes(CrateSync.LIB)) return;
+    Store.reload();
+    refreshAll();
+    toast('Updated with changes from your other devices');
+  });
+  // The app open in another tab of this browser saved: read it in so the two tabs don't overwrite each other.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== 'crate.v1') return;
+    Store.reload();
+    refreshAll();
+  });
+  CrateSync.start();
   updateCount();
   loadIndex();
   renderConnections();

@@ -1,9 +1,6 @@
-// Persistence: localStorage plus optional GitHub Gist sync.
+// Persistence: localStorage. Syncing between devices is js/sync.js.
 const Store = (() => {
   const KEY = 'crate.v1';
-  const TOKEN_KEY = 'crate.gistToken';
-  const GIST_KEY = 'crate.gistId';
-  const GIST_FILE = 'crate-library.json';
 
   // My Tag, as in Rekordbox: your own tags in groups. These are starters; rename or delete any of them.
   const DEFAULT_TAGS = [
@@ -332,60 +329,16 @@ const Store = (() => {
     return added;
   }
 
-  // ---- GitHub Gist sync ----
-  const gist = {
-    get token() { return localStorage.getItem(TOKEN_KEY) || ''; },
-    set token(v) { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); },
-    get id() { return localStorage.getItem(GIST_KEY) || ''; },
-    set id(v) { v ? localStorage.setItem(GIST_KEY, v) : localStorage.removeItem(GIST_KEY); },
-
-    async request(path, opts = {}) {
-      if (!this.token) throw new Error('Add a GitHub token first');
-      const res = await fetch(`https://api.github.com${path}`, {
-        ...opts,
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${this.token}`,
-          'Content-Type': 'application/json',
-          ...(opts.headers || {}),
-        },
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(`GitHub ${res.status}: ${body.message || res.statusText}`);
-      }
-      return res.json();
-    },
-
-    async push() {
-      const files = { [GIST_FILE]: { content: JSON.stringify(state, null, 2) } };
-      if (this.id) {
-        await this.request(`/gists/${this.id}`, { method: 'PATCH', body: JSON.stringify({ files }) });
-      } else {
-        const g = await this.request('/gists', {
-          method: 'POST',
-          body: JSON.stringify({ description: 'Crate DJ library', public: false, files }),
-        });
-        this.id = g.id;
-      }
-      return this.id;
-    },
-
-    async pull() {
-      if (!this.id) throw new Error('Enter a Gist ID to pull from');
-      const g = await this.request(`/gists/${this.id}`);
-      const file = g.files[GIST_FILE];
-      if (!file) throw new Error(`Gist has no ${GIST_FILE}`);
-      let content = file.content;
-      if (file.truncated) content = await (await fetch(file.raw_url)).text();
-      return JSON.parse(content);
-    },
-  };
+  // Another device's changes arrived (js/sync.js wrote them to localStorage): read them in.
+  function reload() {
+    state = load();
+    listeners.forEach((fn) => fn(state));
+  }
 
   return {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
-    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, replaceAll, merge, uid, gist,
+    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, replaceAll, merge, reload, uid,
   };
 })();

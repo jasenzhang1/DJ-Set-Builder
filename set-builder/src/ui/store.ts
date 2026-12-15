@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildGraph, demoDataset, mergeDatasets, parseLibrary, type Dataset, type DJSet, type Track } from '../engine';
 
 function load<T>(key: string, fallback: T): T {
@@ -10,16 +10,38 @@ function load<T>(key: string, fallback: T): T {
   }
 }
 
-/** useState that persists to localStorage (best-effort). */
+declare global {
+  interface Window {
+    /** Sync across devices (js/sync.js in the main app). Absent in the dev server. */
+    CrateSync?: { start(): void; changed(): void; SB: string };
+  }
+}
+
+/** useState that persists to localStorage (best-effort) and syncs across devices. */
 export function usePersisted<T>(key: string, fallback: T) {
   const [v, setV] = useState<T>(() => load(key, fallback));
+  const fallbackRef = useRef(fallback);
+  fallbackRef.current = fallback;
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(v));
+      const next = JSON.stringify(v);
+      if (localStorage.getItem(key) !== next) {
+        localStorage.setItem(key, next);
+        window.CrateSync?.changed();
+      }
     } catch {
       /* storage unavailable: keep in memory */
     }
   }, [key, v]);
+  // Another device's changes arrived: show them.
+  useEffect(() => {
+    const onSync = (e: Event) => {
+      const files = (e as CustomEvent<{ files: string[] }>).detail?.files ?? [];
+      if (window.CrateSync && files.includes(window.CrateSync.SB)) setV(load(key, fallbackRef.current));
+    };
+    window.addEventListener('crate-sync', onSync);
+    return () => window.removeEventListener('crate-sync', onSync);
+  }, [key]);
   return [v, setV] as const;
 }
 

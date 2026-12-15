@@ -251,13 +251,13 @@
         </div>
 
         <div class="panel">
-          <h2>GitHub Gist sync</h2>
-          <p class="muted">Create a <a href="https://github.com/settings/tokens/new?scopes=gist&description=Crate%20DJ%20library" target="_blank" rel="noopener">GitHub token with only the <code>gist</code> scope</a> and paste it below. The token stays in this browser and is sent only to api.github.com.</p>
+          <h2>Sync across devices</h2>
+          <p class="muted">Keeps your library, sets, crates, follows, tags and the Set Builder the same on your phone and computers, through a private GitHub Gist. Create a <a href="https://github.com/settings/tokens/new?scopes=gist&description=Crate%20DJ%20library" target="_blank" rel="noopener">GitHub token with only the <code>gist</code> scope</a> and paste it here on each device. The token stays in this browser and is sent only to api.github.com.</p>
+          <p class="muted">Once the token is in, sync is automatic: changes are sent a few seconds after you make them, and other devices' changes arrive when you open the app, come back to it, and every minute while it's open. The Gist ID fills itself in; you only need to type it if you keep more than one library Gist.</p>
           <label class="field wide">Token <input id="gist-token" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off"></label>
-          <label class="field wide">Gist ID <input id="gist-id" type="text" placeholder="Created on the first push"></label>
+          <label class="field wide">Gist ID <input id="gist-id" type="text" placeholder="Found or created automatically"></label>
           <div class="actions-row">
-            <button class="btn primary" id="gist-push">⬆ Push to Gist</button>
-            <button class="btn" id="gist-pull">⬇ Pull from Gist</button>
+            <button class="btn primary" id="gist-sync">⟳ Sync now</button>
             <button class="btn ghost" id="gist-forget">Forget token</button>
           </div>
           <p id="gist-status" class="muted"></p>
@@ -421,6 +421,7 @@
   <div id="toast" class="toast" hidden></div>
 
   <script src="js/camelot.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/store.js"></script>
   <script src="js/player.js"></script>
   <script src="js/analyze.js"></script>
