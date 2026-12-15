@@ -169,11 +169,30 @@ const Meta = (() => {
     return p;
   }
 
-  // Look a library track up, then estimate whatever is still missing (key, BPM) from its preview clip.
+  // Sources a better value may replace (never something typed in or from Rekordbox).
+  const soft = (src) => !src || src === 'estimate' || src === 'deezer';
+
+  // Look a library track up: MusicBrainz + Deezer facts, then BPM and key from GetSongBPM (if connected),
+  // then estimate whatever is still missing from the preview clip.
   async function enrich(track) {
     const m = await lookup(track);
     const p = m ? patchFor(track, m) : {};
-    const cur = { ...track, ...p };
+    let cur = { ...track, ...p };
+    if (GetSong.enabled && (soft(cur.bpmSource) || !cur.bpm || !cur.key || cur.keySource === 'estimate')
+      && cur.keySource !== 'manual' && cur.keySource !== 'rekordbox') {
+      try {
+        const g = await GetSong.lookup(cur);
+        const sources = { ...(p.sources || track.sources || {}) };
+        if (g?.bpm && (!cur.bpm || soft(cur.bpmSource))) { p.bpm = g.bpm; p.bpmSource = 'getsongbpm'; sources.bpm = 'GetSongBPM'; }
+        if (g?.key && (!cur.key || cur.keySource === 'estimate' || !cur.keySource)) { p.key = g.key; p.keySource = 'getsongbpm'; sources.key = 'GetSongBPM'; }
+        if (g?.album && !cur.album) { p.album = g.album; sources.album = 'GetSongBPM'; }
+        if (g?.year && !cur.year) { p.year = g.year; sources.year = 'GetSongBPM'; }
+        if (g?.url) p.getsongUrl = g.url;
+        p.sources = sources;
+        p.gsbChecked = new Date().toISOString().slice(0, 10);
+      } catch (e) { console.warn(e); if (/rejected/.test(e.message)) throw e; }
+      cur = { ...track, ...p };
+    }
     if (m?.preview && (!cur.key || !cur.bpm)) {
       try {
         const a = await Analyze.preview(m.preview);

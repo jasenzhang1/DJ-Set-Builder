@@ -476,3 +476,6 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
   .drop-art { width: 52px; height: 52px; }
   .drop-art.wide { width: 80px; height: 45px; }
 }
+
+.site-foot { text-align: center; padding: 18px 16px 90px; }
+.site-foot a { color: var(--muted); }

@@ -606,13 +606,14 @@
       case 'artist': return `<span${srcNote(t, 'artist')}>${esc(t.artist)}</span>`;
       case 'bpm': {
         const est = t.bpmSource === 'deezer' || t.bpmSource === 'estimate';
-        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ` title="Estimate (${t.bpmSource === 'deezer' ? 'Deezer audio analysis' : 'from the 30-second preview'}). Rekordbox's analysis replaces it when you import your collection."` : ''}`)
+        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ` title="Estimate (${t.bpmSource === 'deezer' ? 'Deezer audio analysis' : 'from the 30-second preview'}). GetSongBPM or a Rekordbox import replaces it."` : srcNote(t, 'bpm')}`)
           .replace('class="cell"', `class="cell${est ? ' est' : ''}"`);
       }
       case 'keyname':
       case 'camelot': {
         const est = t.keySource === 'estimate';
-        const tip = est ? ' title="Estimated from the 30-second preview: often right or one step away on the Camelot wheel. Rekordbox\'s analysis replaces it when you import your collection."' : '';
+        const tip = est ? ' title="Estimated from the 30-second preview: often right or one step away on the Camelot wheel. Connect GetSongBPM, or import your Rekordbox collection, to replace it."'
+          : t.sources?.key ? ` title="From ${esc(t.sources.key)}"` : '';
         const val = c.id === 'keyname' ? (valid ? Camelot.toName(t.key) : t.key) : (valid ? t.key : '');
         return `<input class="cell${est ? ' est' : ''}${c.id === 'keyname' && t.key && !valid ? ' bad' : ''}" data-field="${c.id === 'keyname' ? 'keyname' : 'key'}" value="${esc(val)}" aria-label="${c.label}"${tip}>`;
       }
@@ -730,7 +731,10 @@
   let filling = false;
   async function autoFill(force = false) {
     if (filling) return;
-    const todo = Store.state.tracks.filter((t) => force ? (!t.verified || !t.key || !t.bpm || !t.album) : !t.lookedUp);
+    // Also re-check tracks with estimated BPM or key once GetSongBPM is connected.
+    const gsb = (t) => GetSong.enabled && !t.gsbChecked && t.keySource !== 'manual' && t.keySource !== 'rekordbox'
+      && (!t.key || t.keySource === 'estimate' || !t.bpm || t.bpmSource === 'estimate' || t.bpmSource === 'deezer');
+    const todo = Store.state.tracks.filter((t) => force ? (!t.verified || !t.key || !t.bpm || !t.album) : (!t.lookedUp || gsb(t)));
     if (!todo.length) { if (force) toast('Nothing left to look up'); return; }
     filling = true;
     $('#fill-info').disabled = true;
@@ -740,10 +744,14 @@
       const t = Store.state.tracks.find((x) => x.id === todo[i].id);
       if (!t) continue;
       status.textContent = `Filling in track info ${i + 1} of ${todo.length}: ${t.artist} - ${t.title}`;
-      try { if (await Meta.enrich(t)) found++; } catch (err) { console.warn(err); Store.updateTrack(t.id, { lookedUp: new Date().toISOString().slice(0, 10) }); }
+      try { if (await Meta.enrich(t)) found++; } catch (err) {
+        console.warn(err);
+        if (/GetSongBPM/.test(err.message)) { status.textContent = `${err.message}. Check the key in Connect.`; break; }
+        Store.updateTrack(t.id, { lookedUp: new Date().toISOString().slice(0, 10) });
+      }
       if ($('#view-library').classList.contains('active') && (i % 3 === 2 || i === todo.length - 1)) renderLibrary();
     }
-    status.textContent = `Filled in ${found} of ${todo.length} tracks. Grey BPM and key values are estimates; importing your Rekordbox collection replaces them with Rekordbox's analysis.`;
+    if (!/GetSongBPM/.test(status.textContent)) status.textContent = `Filled in ${found} of ${todo.length} tracks.${GetSong.enabled ? '' : ' Grey BPM and key values are estimates: connect GetSongBPM in Connect to look them up instead.'}`;
     filling = false;
     $('#fill-info').disabled = false;
     if ($('#view-library').classList.contains('active')) renderLibrary();
@@ -1163,10 +1171,18 @@
     $('#yt-status').className = `status-dot ${S.ytKey ? 'on' : ''}`;
     $('#yt-status').textContent = S.ytKey ? 'key saved' : 'not connected';
     $('#ai-key').value = Curator.key;
+    $('#gsb-key').value = GetSong.key;
+    $('#gsb-status').className = `status-dot ${GetSong.enabled ? 'on' : ''}`;
+    $('#gsb-status').textContent = GetSong.enabled ? 'key saved' : 'not connected';
     $('#ai-status').className = `status-dot ${Curator.key ? 'on' : ''}`;
     $('#ai-status').textContent = Curator.key ? 'key saved' : 'not connected';
   }
   $('#ai-key').addEventListener('change', (e) => { Curator.key = e.target.value; renderConnections(); });
+  $('#gsb-key').addEventListener('change', (e) => {
+    GetSong.key = e.target.value;
+    renderConnections();
+    if (GetSong.enabled) { toast('GetSongBPM connected: looking up BPM and key for your library'); autoFill(); }
+  });
   $$('input[name=pv-source]').forEach((r) => r.addEventListener('change', () => {
     if (r.value === 'youtube' && !S.ytKey) toast('Add a YouTube API key below to use YouTube');
     if (r.value === 'spotify' && !Player.Spotify.connected) toast('Connect Spotify below to use Spotify');

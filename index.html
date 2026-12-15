@@ -208,6 +208,16 @@
       </div>
 
       <div class="panel">
+        <h2>GetSongBPM / GetSongKey: BPM &amp; key <span id="gsb-status" class="status-dot"></span></h2>
+        <p class="muted small">Looks up each track's BPM and musical key from <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a>, the database behind getsongkey.com, through its official API. Without it, BPM and key are estimated from the 30-second preview (shown in grey).</p>
+        <ol class="muted small steps">
+          <li>Open <a href="https://getsongbpm.com/api" target="_blank" rel="noopener">getsongbpm.com/api</a> and register for a free API key. When it asks for your website, enter <code>https://jasenzhang1.github.io/DJ-Set-Builder/</code>. That page links back to GetSongBPM in its footer, which their terms require.</li>
+          <li>Paste the key below. It stays in this browser. Your library then fills in on its own.</li>
+        </ol>
+        <label class="field wide">GetSongBPM API key <input id="gsb-key" type="password" autocomplete="off" spellcheck="false" placeholder="API key"></label>
+      </div>
+
+      <div class="panel">
         <h2>Claude: crate curator <span id="ai-status" class="status-dot"></span></h2>
         <p class="muted small">With your own Anthropic API key, <b>+ New crate</b> has Claude search the web and hand-pick 25–40 tracks for any prompt ("songs from 2015", "melodic bass like ILLENIUM"), each with a reason, a role and a source. Without a key, new crates are built from the best-matching Deezer playlist.</p>
         <ol class="muted small steps">
@@ -255,6 +265,8 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-foot muted small">BPM and key data by <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a> · Track facts from <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> and <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a></footer>
 
   <!-- Now playing -->
   <div id="player" class="player" hidden>
@@ -335,6 +347,7 @@
   <script src="js/store.js"></script>
   <script src="js/player.js"></script>
   <script src="js/analyze.js"></script>
+  <script src="js/getsong.js"></script>
   <script src="js/metadata.js"></script>
   <script src="js/rekordbox.js"></script>
   <script src="js/catalog.js"></script>
