@@ -44,3 +44,5 @@ python3 -m http.server 8000
 ## Set Builder (React app)
 
 `set-builder/` holds a separate React + TypeScript app that mines DJ sets into a transition graph and builds sets along an energy/BPM curve. See [set-builder/README.md](set-builder/README.md) for details. Run it with `cd set-builder && npm install && npm run dev`.
+
+On GitHub Pages it is built automatically and served at `https://jasenzhang1.github.io/DJ-Set-Builder/set-builder/`.
