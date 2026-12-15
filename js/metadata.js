@@ -118,6 +118,7 @@ const Meta = (() => {
       out.deezerId = d.id;
       out.isrc = d.isrc || '';
       out.duration = d.duration || null;
+      out.preview = d.preview || '';
       if (d.bpm > 0) { out.bpm = Math.round(d.bpm * 10) / 10; out.sources.bpm = 'Deezer audio analysis (estimate)'; }
       out.artist = deezerCredit(d.contributors, d.artist?.name);
       out.sources.artist = 'Deezer';
@@ -168,12 +169,22 @@ const Meta = (() => {
     return p;
   }
 
+  // Look a library track up, then estimate whatever is still missing (key, BPM) from its preview clip.
   async function enrich(track) {
     const m = await lookup(track);
-    if (!m) return null;
-    const p = patchFor(track, m);
+    const p = m ? patchFor(track, m) : {};
+    const cur = { ...track, ...p };
+    if (m?.preview && (!cur.key || !cur.bpm)) {
+      try {
+        const a = await Analyze.preview(m.preview);
+        const est = 'an estimate from the 30-second preview';
+        if (!cur.key && a.key) { p.key = a.key; p.keySource = 'estimate'; p.sources = { ...(p.sources || track.sources || {}), key: est }; }
+        if (!cur.bpm && a.bpm) { p.bpm = a.bpm; p.bpmSource = 'estimate'; p.sources = { ...(p.sources || track.sources || {}), bpm: est }; }
+      } catch (e) { console.warn('Preview analysis failed', e); }
+    }
+    p.lookedUp = new Date().toISOString().slice(0, 10);
     Store.updateTrack(track.id, p);
-    return p;
+    return m ? p : null;
   }
 
   // Full credits for a batch of Deezer search results (search results carry only the main artist).

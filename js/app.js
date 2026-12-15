@@ -605,12 +605,17 @@
       }
       case 'artist': return `<span${srcNote(t, 'artist')}>${esc(t.artist)}</span>`;
       case 'bpm': {
-        const est = t.bpmSource === 'deezer';
-        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ' title="Estimate from Deezer\'s audio analysis. Rekordbox\'s analysis replaces it when you import your collection."' : ''}`)
+        const est = t.bpmSource === 'deezer' || t.bpmSource === 'estimate';
+        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ` title="Estimate (${t.bpmSource === 'deezer' ? 'Deezer audio analysis' : 'from the 30-second preview'}). Rekordbox's analysis replaces it when you import your collection."` : ''}`)
           .replace('class="cell"', `class="cell${est ? ' est' : ''}"`);
       }
-      case 'keyname': return `<input class="cell${t.key && !valid ? ' bad' : ''}" data-field="keyname" value="${esc(valid ? Camelot.toName(t.key) : t.key)}" aria-label="Key">`;
-      case 'camelot': return input('key', valid ? t.key : '');
+      case 'keyname':
+      case 'camelot': {
+        const est = t.keySource === 'estimate';
+        const tip = est ? ' title="Estimated from the 30-second preview: often right or one step away on the Camelot wheel. Rekordbox\'s analysis replaces it when you import your collection."' : '';
+        const val = c.id === 'keyname' ? (valid ? Camelot.toName(t.key) : t.key) : (valid ? t.key : '');
+        return `<input class="cell${est ? ' est' : ''}${c.id === 'keyname' && t.key && !valid ? ' bad' : ''}" data-field="${c.id === 'keyname' ? 'keyname' : 'key'}" value="${esc(val)}" aria-label="${c.label}"${tip}>`;
+      }
       case 'time': return fmtDur(t.duration);
       case 'year': return input('year', t.year, ` inputmode="numeric"${srcNote(t, 'year')}`);
       case 'rating': return `<span class="stars" data-act="rate">${[1, 2, 3, 4, 5].map((i) => `<button data-rate="${i}" class="${i <= (t.rating || 0) ? 'on' : ''}" aria-label="${i} stars">★</button>`).join('')}</span>`;
@@ -669,8 +674,9 @@
     }
     if (field === 'keyname' || field === 'key') {
       // Key and Camelot both store the Camelot code; refresh the sibling cell.
-      Store.updateTrack(id, { key: v });
+      Store.updateTrack(id, { key: v, keySource: v ? 'manual' : '' });
       const valid = !!Camelot.parse(t.key);
+      row.querySelectorAll('[data-field=keyname], [data-field=key]').forEach((el) => el.classList.remove('est'));
       const nameCell = row.querySelector('[data-field=keyname]');
       const camCell = row.querySelector('[data-field=key]');
       if (camCell) camCell.value = valid ? t.key : '';
@@ -715,34 +721,34 @@
   function saveToLibrary(t) {
     const saved = Store.addTrack({ ...t, sources: { ...(t.sources || {}), ...(t.album ? { album: 'Deezer' } : {}) } });
     toast(`Saved “${t.title}” to library`);
-    Meta.enrich(saved).then((p) => {
-      if (!p) return;
-      if ($('#view-library').classList.contains('active')) renderLibrary();
-    }).catch((e) => console.warn('Lookup failed', e));
+    setTimeout(() => autoFill(), 0);
     return saved;
   }
 
-  // Fill in album, year, genre, label, BPM estimate and full credits for tracks missing them.
+  // Fill in album, year, genre, label, full credits, and BPM / key estimates for tracks that haven't been looked up.
+  // Runs on its own in the background (new saves and older tracks alike); "Fill in info" re-checks everything still missing.
   let filling = false;
-  $('#fill-info').addEventListener('click', async (e) => {
+  async function autoFill(force = false) {
     if (filling) return;
-    const todo = Store.state.tracks.filter((t) => !t.verified && !t.lookedUp);
-    const status = $('#lib-status');
-    if (!todo.length) { toast('Every track has already been looked up'); return; }
+    const todo = Store.state.tracks.filter((t) => force ? (!t.verified || !t.key || !t.bpm || !t.album) : !t.lookedUp);
+    if (!todo.length) { if (force) toast('Nothing left to look up'); return; }
     filling = true;
-    e.target.disabled = true;
+    $('#fill-info').disabled = true;
+    const status = $('#lib-status');
     let found = 0;
     for (let i = 0; i < todo.length; i++) {
-      status.textContent = `Looking up ${i + 1} of ${todo.length}: ${todo[i].artist} - ${todo[i].title}`;
-      try { if (await Meta.enrich(todo[i])) found++; } catch (err) { console.warn(err); }
-      Store.updateTrack(todo[i].id, { lookedUp: new Date().toISOString().slice(0, 10) });
-      if (i % 5 === 4) renderLibrary();
+      const t = Store.state.tracks.find((x) => x.id === todo[i].id);
+      if (!t) continue;
+      status.textContent = `Filling in track info ${i + 1} of ${todo.length}: ${t.artist} - ${t.title}`;
+      try { if (await Meta.enrich(t)) found++; } catch (err) { console.warn(err); Store.updateTrack(t.id, { lookedUp: new Date().toISOString().slice(0, 10) }); }
+      if ($('#view-library').classList.contains('active') && (i % 3 === 2 || i === todo.length - 1)) renderLibrary();
     }
-    status.textContent = `Looked up ${todo.length} tracks: found ${found}. Key isn't in any public database; import your Rekordbox collection to fill it.`;
+    status.textContent = `Filled in ${found} of ${todo.length} tracks. Grey BPM and key values are estimates; importing your Rekordbox collection replaces them with Rekordbox's analysis.`;
     filling = false;
-    e.target.disabled = false;
-    renderLibrary();
-  });
+    $('#fill-info').disabled = false;
+    if ($('#view-library').classList.contains('active')) renderLibrary();
+  }
+  $('#fill-info').addEventListener('click', () => autoFill(true));
 
   // Rekordbox collection XML
   $('#rb-import').addEventListener('change', async (e) => {
@@ -757,7 +763,7 @@
       const existing = Store.findByFingerprint(r);
       const facts = { owned: true, location: r.location, playCount: r.playCount, rbId: r.rbId };
       if (r.bpm) Object.assign(facts, { bpm: r.bpm, bpmSource: 'rekordbox' });
-      if (Camelot.parse(r.key)) facts.key = r.key;
+      if (Camelot.parse(r.key)) Object.assign(facts, { key: r.key, keySource: 'rekordbox' });
       for (const f of ['album', 'genre', 'year', 'label', 'remixer', 'duration']) if (r[f]) facts[f] = r[f];
       if (r.rating) facts.rating = r.rating;
       if (existing) {
@@ -767,7 +773,8 @@
         updated++;
       } else if (addAll) {
         const t = Store.addTrack({ ...r, ...facts });
-        Store.updateTrack(t.id, { bpmSource: r.bpm ? 'rekordbox' : '' });
+        // Already analyzed by Rekordbox: skip the automatic lookup ("Fill in info" can still check them).
+        Store.updateTrack(t.id, { bpmSource: r.bpm ? 'rekordbox' : '', keySource: Camelot.parse(r.key) ? 'rekordbox' : '', lookedUp: 'rekordbox' });
         added++;
       }
     }
@@ -1227,6 +1234,8 @@
   });
   const start = location.hash.slice(1);
   if (['discover', 'feed', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  // Fill in info for saved tracks that haven't been looked up yet.
+  setTimeout(() => autoFill(), 1500);
   // Once a day, check followed artists for new releases in the background.
   updateFeedBadge();
   if ((Store.state.follows || []).length && Feed.stale) refreshFeed();
