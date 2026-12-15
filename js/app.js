@@ -50,6 +50,12 @@
     $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
     if (name === 'library') renderLibrary();
+    if (name === 'feed') {
+      renderFeed();
+      if (Feed.stale || feedDirty) refreshFeed();
+      Feed.markSeen();
+      updateFeedBadge();
+    }
     if (name === 'builder') renderSavedSets();
     if (name === 'sync') { $('#gist-id').value = Store.gist.id; $('#gist-token').value = Store.gist.token; }
     location.hash = name;
@@ -153,8 +159,7 @@
       Store.removeTrack(existing.id);
       toast(`Removed “${t.title}”`);
     } else {
-      Store.addTrack(t);
-      toast(`Saved “${t.title}” to library`);
+      saveToLibrary(t);
     }
     renderDiscover();
   });
@@ -233,10 +238,10 @@
   const fmtTime = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
   const fmtFans = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n || 0));
 
-  function trackRows(list) {
+  function trackRows(list, bucket = cat.items) {
     if (!list.length) return '<p class="empty">No tracks found.</p>';
     return `<div class="tlist">${list.map((t) => {
-      const i = cat.items.push(t) - 1;
+      const i = bucket.push(t) - 1;
       const saved = !!Store.findByFingerprint(t);
       const sub = t.ytId ? `${esc(t.artist)}${t.channel && t.channel !== t.artist ? ` · <span class="muted">${esc(t.channel)}</span>` : ''}`
         : `${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ''}`;
@@ -293,7 +298,11 @@
         html += `<div class="artist-hero">
           ${p.artist.art ? `<img src="${esc(p.artist.art)}" alt="">` : ''}
           <div><h1>${esc(p.artist.name)}</h1><p class="muted">${fmtFans(p.artist.fans)} fans · ${p.artist.albums || 0} releases ·
-          <a href="${esc(p.artist.link)}" target="_blank" rel="noopener">Deezer ↗</a></p></div></div>
+          <a href="${esc(p.artist.link)}" target="_blank" rel="noopener">Deezer ↗</a></p>
+          ${Store.isFollowing(p.artist.id)
+            ? '<button class="btn small" data-follow>Following ✓</button>'
+            : '<button class="btn small primary" data-follow>+ Follow</button>'}
+          <span class="muted small">New releases show up in your Feed.</span></div></div>
           <div class="cat-sec"><h2>Top tracks</h2>${trackRows(p.tracks)}</div>
           ${ytSection(`${p.artist.name} remix`, `${p.artist.name} remixes & edits`)}`;
       }
@@ -337,6 +346,8 @@
         cat.results = r;
         cat.resultsQ = q;
         cat.view = 'results';
+        // Search results only name the main artist: fetch every contributor, then redraw.
+        Meta.credits(r.tracks).then(() => { if (cat.results === r && cat.view === 'results') renderCatalog(); });
       } catch (e) {
         if (seq !== cat.seq) return;
         cat.view = 'error';
@@ -398,62 +409,246 @@
     if (ar) { openArtist(ar.dataset.artist); return; }
     const yb = e.target.closest('[data-yt]');
     if (yb) { searchYouTube(yb.dataset.yt); return; }
+    if (e.target.closest('[data-follow]') && cat.artistPage?.artist) {
+      const a = cat.artistPage.artist;
+      if (Store.isFollowing(a.id)) { Store.unfollow(a.id); toast(`Unfollowed ${a.name}`); }
+      else { Store.follow(a); toast(`Following ${a.name}. New releases will show up in Feed.`); feedDirty = true; }
+      renderCatalog();
+      return;
+    }
+    trackRowClick(e, cat.items);
+  });
+
+  // Play / save buttons on a track row (search results, artist pages, feed).
+  function trackRowClick(e, bucket) {
     const row = e.target.closest('.trow');
-    if (!row) return;
-    const t = cat.items[Number(row.dataset.ci)];
-    if (e.target.closest('.play')) { Player.toggle(t).catch((err) => toast(err.message)); return; }
+    if (!row) return false;
+    const t = bucket[Number(row.dataset.ci)];
+    if (e.target.closest('.play')) { Player.toggle(t).catch((err) => toast(err.message)); return true; }
     const sv = e.target.closest('.tsave');
     if (sv) {
       const existing = Store.findByFingerprint(t);
       if (existing) { Store.removeTrack(existing.id); toast(`Removed “${t.title}”`); }
-      else { Store.addTrack(t); toast(`Saved “${t.title}” to library`); }
+      else saveToLibrary(t);
       sv.classList.toggle('saved', !existing);
       sv.textContent = existing ? '♡' : '♥';
       renderDiscover();
+      return true;
+    }
+    return false;
+  }
+
+  // ---------- feed: new drops from followed artists ----------
+  let feedDirty = false;
+  let feedBusy = false;
+  let feedItems = [];
+  const feedOpen = new Map(); // albumId -> tracks (expanded releases)
+  const ago = (d) => {
+    const days = Math.round((Date.now() - new Date(`${d}T12:00:00`).getTime()) / 864e5);
+    return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? `${days} days ago` : new Date(`${d}T12:00:00`).toLocaleDateString();
+  };
+  const TYPE = { single: 'Single', ep: 'EP', album: 'Album', compile: 'Compilation', YouTube: 'YouTube' };
+
+  function updateFeedBadge() {
+    const n = Feed.unseen();
+    $('#feed-count').hidden = !n;
+    $('#feed-count').textContent = n;
+  }
+
+  function renderFeed() {
+    const follows = Store.state.follows || [];
+    $('#feed-artists').innerHTML = follows.length
+      ? follows.map((a) => `<span class="follow-chip">${a.art ? `<img src="${esc(a.art)}" alt="">` : ''}<b>${esc(a.name)}</b><button data-unfollow="${esc(a.id)}" title="Unfollow" aria-label="Unfollow ${esc(a.name)}">✕</button></span>`).join('')
+      : '';
+    const c = Feed.cached;
+    $('#feed-sub').textContent = c?.at
+      ? `Singles, EPs, albums${Player.settings.ytKey ? ' and YouTube remixes' : ''} from ${follows.length} artist${follows.length === 1 ? '' : 's'} you follow. Checked ${new Date(c.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}; it checks again on its own once a day.`
+      : 'Singles, EPs, albums and remixes from artists you follow.';
+    feedItems = [];
+    const list = $('#feed-list');
+    if (!follows.length) {
+      list.innerHTML = '<p class="empty">You aren\'t following anyone yet. Search for an artist in <a href="#discover" data-go="discover">Discover</a>, open their page and press <b>+ Follow</b>.</p>';
+      return;
+    }
+    const followed = new Set(follows.map((a) => String(a.id)));
+    const items = (c?.items || []).filter((x) => followed.has(String(x.artistId)));
+    if (!items.length) { list.innerHTML = `<p class="empty">${c ? 'Nothing new in the last 45 days.' : 'Checking for new releases…'}</p>`; return; }
+    list.innerHTML = items.map((x) => {
+      const open = x.kind === 'release' && feedOpen.has(x.albumId);
+      const tracks = open ? feedOpen.get(x.albumId) : null;
+      return `
+      <article class="drop" data-drop="${esc(x.id)}">
+        <div class="drop-head">
+          ${x.art ? `<img class="drop-art${x.kind === 'youtube' ? ' wide' : ''}" src="${esc(x.art)}" alt="" loading="lazy">` : ''}
+          <div class="drop-meta">
+            <span class="badge ${x.kind === 'youtube' ? 'yt' : ''}">${TYPE[x.type] || x.type}</span>
+            <b>${esc(x.title)}</b>
+            <span class="muted">${esc(x.artist)} · ${ago(x.date)}</span>
+          </div>
+          <div class="drop-act">
+            ${x.kind === 'youtube'
+              ? `<button class="btn small" data-feed-play>▶ Play</button>`
+              : `<button class="btn small" data-feed-open>${open ? 'Hide tracks' : 'Tracks'}</button>`}
+            <a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">↗</a>
+          </div>
+        </div>
+        ${tracks ? trackRows(tracks, feedItems) : ''}
+      </article>`;
+    }).join('');
+    syncPlayButtons();
+  }
+
+  async function refreshFeed() {
+    const follows = Store.state.follows || [];
+    if (feedBusy || !follows.length) return;
+    feedBusy = true;
+    $('#feed-refresh').disabled = true;
+    const status = $('#feed-status');
+    try {
+      const r = await Feed.refresh(follows, (m) => { status.textContent = m; });
+      status.textContent = r.errors.length ? `Couldn't check: ${r.errors.join(', ')}` : '';
+      feedDirty = false;
+    } catch (e) { status.textContent = e.message; }
+    feedBusy = false;
+    $('#feed-refresh').disabled = false;
+    updateFeedBadge();
+    if ($('#view-feed').classList.contains('active')) { renderFeed(); Feed.markSeen(); updateFeedBadge(); }
+  }
+
+  $('#feed-refresh').addEventListener('click', refreshFeed);
+  $('#feed-artists').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-unfollow]');
+    if (!b) return;
+    const a = (Store.state.follows || []).find((x) => String(x.id) === b.dataset.unfollow);
+    if (a && confirm(`Unfollow ${a.name}?`)) { Store.unfollow(a.id); renderFeed(); }
+  });
+  $('#feed-list').addEventListener('click', async (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); showView(go.dataset.go); return; }
+    if (trackRowClick(e, feedItems)) return;
+    const card = e.target.closest('[data-drop]');
+    if (!card) return;
+    const x = (Feed.cached?.items || []).find((i) => i.id === card.dataset.drop);
+    if (!x) return;
+    if (e.target.closest('[data-feed-play]')) { Player.toggle(x.track).catch((err) => toast(err.message)); return; }
+    if (e.target.closest('[data-feed-open]')) {
+      if (feedOpen.has(x.albumId)) { feedOpen.delete(x.albumId); renderFeed(); return; }
+      e.target.textContent = 'Loading…';
+      try {
+        const tracks = (await Feed.albumTracks(x.albumId)).map((r) => ({ ...Catalog.dzTrack({ ...r, album: { title: x.title, cover_medium: x.art } }) }));
+        await Meta.credits(tracks);
+        feedOpen.set(x.albumId, tracks);
+      } catch (err) { toast(err.message); }
+      renderFeed();
     }
   });
 
-  // ---------- library (spreadsheet) ----------
+  // ---------- library (Rekordbox-style spreadsheet) ----------
+  // Columns like Rekordbox's track list. `edit` makes the cell typeable.
+  const LIB_COLS = [
+    { id: 'num', label: '#', w: 44, fixed: true },
+    { id: 'title', label: 'Track Title', w: 220, fixed: true },
+    { id: 'artist', label: 'Artist', w: 180 },
+    { id: 'album', label: 'Album', w: 170, edit: 'text' },
+    { id: 'genre', label: 'Genre', w: 110, edit: 'text' },
+    { id: 'bpm', label: 'BPM', w: 70, edit: 'num', r: true },
+    { id: 'keyname', label: 'Key', w: 62 },
+    { id: 'camelot', label: 'Camelot', w: 74 },
+    { id: 'time', label: 'Time', w: 60, r: true },
+    { id: 'year', label: 'Year', w: 62, edit: 'int', r: true },
+    { id: 'rating', label: 'Rating', w: 92 },
+    { id: 'label', label: 'Label', w: 140, edit: 'text' },
+    { id: 'remixer', label: 'Remixer', w: 120, edit: 'text' },
+    { id: 'notes', label: 'Comments', w: 180, edit: 'text' },
+    { id: 'tags', label: 'My Tag', w: 130 },
+    { id: 'role', label: 'Role', w: 80 },
+    { id: 'playCount', label: 'Play Count', w: 76, r: true },
+    { id: 'added', label: 'Date Added', w: 96 },
+    { id: 'owned', label: 'In RB', w: 56 },
+  ];
+  const COLS_KEY = 'crate.libCols.v1';
+  const DEFAULT_COLS = ['num', 'title', 'artist', 'album', 'genre', 'bpm', 'keyname', 'camelot', 'time', 'year', 'rating'];
+  let libCols = (() => { try { return JSON.parse(localStorage.getItem(COLS_KEY)) || DEFAULT_COLS; } catch { return DEFAULT_COLS; } })();
+  const visibleCols = () => LIB_COLS.filter((c) => c.fixed || libCols.includes(c.id));
+  const fmtDur = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}` : '');
+  const srcNote = (t, f) => (t.sources?.[f] ? ` title="From ${esc(t.sources[f])}"` : '');
+
   function filteredLibrary() {
     const q = libFilter.q.toLowerCase();
-    let list = Store.state.tracks.filter((t) => !q || `${t.title} ${t.artist}`.toLowerCase().includes(q));
+    let list = Store.state.tracks.filter((t) => !q
+      || `${t.title} ${t.artist} ${t.album || ''} ${t.genre || ''} ${t.label || ''} ${(t.tags || []).join(' ')}`.toLowerCase().includes(q));
+    const str = (f) => (a, b) => String(a[f] || '~').localeCompare(String(b[f] || '~'));
+    const n = (f) => (a, b) => (a[f] ?? 1e9) - (b[f] ?? 1e9);
     const by = {
-      added: (a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''),
-      title: (a, b) => a.title.localeCompare(b.title),
-      artist: (a, b) => a.artist.localeCompare(b.artist),
-      bpm: (a, b) => (a.bpm ?? 1e9) - (b.bpm ?? 1e9),
-      key: (a, b) => (Camelot.toName(a.key) || '~').localeCompare(Camelot.toName(b.key) || '~'),
+      num: str('addedAt'), added: str('addedAt'), title: str('title'), artist: str('artist'), album: str('album'),
+      genre: str('genre'), label: str('label'), remixer: str('remixer'), notes: str('notes'), role: str('role'),
+      bpm: n('bpm'), year: n('year'), time: n('duration'), playCount: n('playCount'),
+      rating: (a, b) => (a.rating || 0) - (b.rating || 0),
+      owned: (a, b) => Number(!!a.owned) - Number(!!b.owned),
+      tags: (a, b) => (a.tags || []).join().localeCompare((b.tags || []).join()),
+      keyname: (a, b) => (Camelot.toName(a.key) || '~').localeCompare(Camelot.toName(b.key) || '~'),
       camelot: (a, b) => Camelot.sortValue(a.key) - Camelot.sortValue(b.key),
-    }[libFilter.col];
+    }[libFilter.col] || str('addedAt');
     list = list.slice().sort(by);
     if (libFilter.dir < 0) list.reverse();
     return list;
   }
 
+  function cellHtml(c, t, order) {
+    const valid = !!Camelot.parse(t.key);
+    const input = (field, value, extra = '') => `<input class="cell" data-field="${field}" value="${esc(value ?? '')}" aria-label="${c.label}"${extra}>`;
+    switch (c.id) {
+      case 'num': return order.indexOf(t) + 1;
+      case 'title': {
+        const ok = t.verified ? `<span class="verified" title="Artists, year and album checked against MusicBrainz (${esc(t.verified.at || '')})">✓</span>` : '';
+        return `<button class="link" data-act="edit">${esc(t.title)}</button>${ok}<span class="sub">${esc(t.artist)}</span>`;
+      }
+      case 'artist': return `<span${srcNote(t, 'artist')}>${esc(t.artist)}</span>`;
+      case 'bpm': {
+        const est = t.bpmSource === 'deezer';
+        return input('bpm', t.bpm, ` inputmode="decimal"${est ? ' title="Estimate from Deezer\'s audio analysis. Rekordbox\'s analysis replaces it when you import your collection."' : ''}`)
+          .replace('class="cell"', `class="cell${est ? ' est' : ''}"`);
+      }
+      case 'keyname': return `<input class="cell${t.key && !valid ? ' bad' : ''}" data-field="keyname" value="${esc(valid ? Camelot.toName(t.key) : t.key)}" aria-label="Key">`;
+      case 'camelot': return input('key', valid ? t.key : '');
+      case 'time': return fmtDur(t.duration);
+      case 'year': return input('year', t.year, ` inputmode="numeric"${srcNote(t, 'year')}`);
+      case 'rating': return `<span class="stars" data-act="rate">${[1, 2, 3, 4, 5].map((i) => `<button data-rate="${i}" class="${i <= (t.rating || 0) ? 'on' : ''}" aria-label="${i} stars">★</button>`).join('')}</span>`;
+      case 'tags': return esc((t.tags || []).join(', '));
+      case 'role': return `<span class="badge ${esc(t.role)}">${ROLE_LABEL[t.role] || ''}</span>`;
+      case 'playCount': return t.playCount || '';
+      case 'added': return t.addedAt ? new Date(t.addedAt).toLocaleDateString() : '';
+      case 'owned': return `<input type="checkbox" data-field="owned" ${t.owned ? 'checked' : ''} aria-label="In Rekordbox">`;
+      default: return c.edit ? input(c.id, t[c.id], srcNote(t, c.id)) : esc(t[c.id] ?? '');
+    }
+  }
+
   function renderLibrary() {
     const all = Store.state.tracks;
     const list = filteredLibrary();
+    const cols = visibleCols();
     const order = all.slice().sort((a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''));
     $('#library-empty').hidden = all.length > 0;
     $('#lib-total').textContent = all.length ? `${list.length === all.length ? '' : list.length + ' of '}${all.length} tracks` : '';
-    $$('#library-table th').forEach((th) => {
-      const on = th.dataset.sort === libFilter.col;
-      th.classList.toggle('sorted', on);
-      th.dataset.dir = on ? (libFilter.dir > 0 ? '\u25B2' : '\u25BC') : '';
-    });
-    $('#library-table tbody').innerHTML = list.map((t) => {
-      const valid = !!Camelot.parse(t.key);
-      return `
-      <tr data-id="${t.id}">
-        <td class="num">${order.indexOf(t) + 1}</td>
-        <td class="title"><button class="link" data-act="edit">${esc(t.title)}</button><span class="sub">${esc(t.artist)}</span></td>
-        <td class="artist">${esc(t.artist)}</td>
-        <td class="r"><input class="cell" data-field="bpm" inputmode="decimal" value="${t.bpm ?? ''}" aria-label="BPM"></td>
-        <td><input class="cell${t.key && !valid ? ' bad' : ''}" data-field="keyname" value="${esc(valid ? Camelot.toName(t.key) : t.key)}" aria-label="Key"></td>
-        <td><input class="cell" data-field="key" value="${esc(valid ? t.key : '')}" aria-label="Camelot"></td>
-      </tr>`;
-    }).join('');
+    const table = $('#library-table');
+    table.style.minWidth = `${cols.reduce((s, c) => s + c.w, 0)}px`;
+    table.querySelector('colgroup').innerHTML = cols.map((c) => `<col class="c-${c.id}" style="width:${c.w}px">`).join('');
+    table.querySelector('thead').innerHTML = `<tr>${cols.map((c) => {
+      const on = c.id === libFilter.col || (c.id === 'num' && libFilter.col === 'added');
+      return `<th data-sort="${c.id}" class="c-${c.id}${c.r ? ' r' : ''}${on ? ' sorted' : ''}" data-dir="${on ? (libFilter.dir > 0 ? '▲' : '▼') : ''}">${c.label}</th>`;
+    }).join('')}</tr>`;
+    table.querySelector('tbody').innerHTML = list.map((t) => `<tr data-id="${t.id}">${cols.map((c) =>
+      `<td class="c-${c.id}${c.r ? ' r' : ''}">${cellHtml(c, t, order)}</td>`).join('')}</tr>`).join('');
+    $('#col-menu').innerHTML = LIB_COLS.filter((c) => !c.fixed).map((c) =>
+      `<label><input type="checkbox" value="${c.id}" ${libCols.includes(c.id) ? 'checked' : ''}> ${c.label}</label>`).join('');
   }
+
+  $('#col-menu').addEventListener('change', (e) => {
+    const box = e.target;
+    libCols = box.checked ? [...new Set([...libCols, box.value])] : libCols.filter((x) => x !== box.value);
+    localStorage.setItem(COLS_KEY, JSON.stringify(libCols));
+    renderLibrary();
+  });
 
   const tbody = $('#library-table tbody');
   tbody.addEventListener('change', (e) => {
@@ -461,21 +656,28 @@
     const field = e.target.dataset.field;
     if (!row || !field) return;
     const id = row.dataset.id;
+    const t = Store.state.tracks.find((x) => x.id === id);
     const v = e.target.value.trim();
-    if (field === 'bpm') {
-      const n = parseFloat(v.replace(',', '.'));
-      Store.updateTrack(id, { bpm: Number.isFinite(n) ? n : null });
+    const manual = (f) => ({ sources: { ...(t.sources || {}), [f]: 'manual' } });
+    if (field === 'owned') { Store.updateTrack(id, { owned: e.target.checked }); return; }
+    if (field === 'bpm' || field === 'year') {
+      const n = field === 'bpm' ? parseFloat(v.replace(',', '.')) : parseInt(v, 10);
+      Store.updateTrack(id, { [field]: Number.isFinite(n) ? n : null, ...(field === 'bpm' ? { bpmSource: 'manual' } : {}), ...manual(field) });
       e.target.value = Number.isFinite(n) ? n : '';
+      e.target.classList.remove('est');
       return;
     }
-    // Key and Camelot both store the Camelot code; refresh the sibling cell.
-    Store.updateTrack(id, { key: v });
-    const t = Store.state.tracks.find((x) => x.id === id);
-    const valid = !!Camelot.parse(t.key);
-    const nameCell = row.querySelector('[data-field=keyname]');
-    row.querySelector('[data-field=key]').value = valid ? t.key : '';
-    nameCell.value = valid ? Camelot.toName(t.key) : v;
-    nameCell.classList.toggle('bad', !!v && !valid);
+    if (field === 'keyname' || field === 'key') {
+      // Key and Camelot both store the Camelot code; refresh the sibling cell.
+      Store.updateTrack(id, { key: v });
+      const valid = !!Camelot.parse(t.key);
+      const nameCell = row.querySelector('[data-field=keyname]');
+      const camCell = row.querySelector('[data-field=key]');
+      if (camCell) camCell.value = valid ? t.key : '';
+      if (nameCell) { nameCell.value = valid ? Camelot.toName(t.key) : v; nameCell.classList.toggle('bad', !!v && !valid); }
+      return;
+    }
+    Store.updateTrack(id, { [field]: v, ...manual(field) });
   });
   tbody.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !e.target.matches('input.cell')) return;
@@ -489,16 +691,96 @@
   tbody.addEventListener('focusin', (e) => { if (e.target.matches('input.cell')) e.target.select(); });
   tbody.addEventListener('click', (e) => {
     const row = e.target.closest('tr');
-    if (row && e.target.closest('[data-act=edit]')) openTrackDialog(row.dataset.id);
+    if (!row) return;
+    if (e.target.closest('[data-act=edit]')) { openTrackDialog(row.dataset.id); return; }
+    const star = e.target.closest('[data-rate]');
+    if (star) {
+      const t = Store.state.tracks.find((x) => x.id === row.dataset.id);
+      const n = Number(star.dataset.rate);
+      Store.updateTrack(t.id, { rating: t.rating === n ? 0 : n }); // tap the same star again to clear
+      renderLibrary();
+    }
   });
-
-  $$('#library-table th').forEach((th) => th.addEventListener('click', () => {
-    const col = th.dataset.sort;
+  $('#library-table thead').addEventListener('click', (e) => {
+    const th = e.target.closest('th');
+    if (!th) return;
+    const col = th.dataset.sort === 'num' ? 'added' : th.dataset.sort;
     if (libFilter.col === col) libFilter.dir *= -1;
     else { libFilter.col = col; libFilter.dir = col === 'added' ? -1 : 1; }
     renderLibrary();
-  }));
+  });
   $('#library-search').addEventListener('input', (e) => { libFilter.q = e.target.value; renderLibrary(); });
+
+  // Save a track from Discover or search, then look up its facts in the background.
+  function saveToLibrary(t) {
+    const saved = Store.addTrack({ ...t, sources: { ...(t.sources || {}), ...(t.album ? { album: 'Deezer' } : {}) } });
+    toast(`Saved “${t.title}” to library`);
+    Meta.enrich(saved).then((p) => {
+      if (!p) return;
+      if ($('#view-library').classList.contains('active')) renderLibrary();
+    }).catch((e) => console.warn('Lookup failed', e));
+    return saved;
+  }
+
+  // Fill in album, year, genre, label, BPM estimate and full credits for tracks missing them.
+  let filling = false;
+  $('#fill-info').addEventListener('click', async (e) => {
+    if (filling) return;
+    const todo = Store.state.tracks.filter((t) => !t.verified && !t.lookedUp);
+    const status = $('#lib-status');
+    if (!todo.length) { toast('Every track has already been looked up'); return; }
+    filling = true;
+    e.target.disabled = true;
+    let found = 0;
+    for (let i = 0; i < todo.length; i++) {
+      status.textContent = `Looking up ${i + 1} of ${todo.length}: ${todo[i].artist} - ${todo[i].title}`;
+      try { if (await Meta.enrich(todo[i])) found++; } catch (err) { console.warn(err); }
+      Store.updateTrack(todo[i].id, { lookedUp: new Date().toISOString().slice(0, 10) });
+      if (i % 5 === 4) renderLibrary();
+    }
+    status.textContent = `Looked up ${todo.length} tracks: found ${found}. Key isn't in any public database; import your Rekordbox collection to fill it.`;
+    filling = false;
+    e.target.disabled = false;
+    renderLibrary();
+  });
+
+  // Rekordbox collection XML
+  $('#rb-import').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let rb;
+    try { rb = Rekordbox.parse(await file.text()); } catch (err) { toast(err.message); return; }
+    const addAll = confirm(`Found ${rb.length} tracks in your Rekordbox collection.\n\nOK = add them all to your library\nCancel = only update tracks already in your library`);
+    let updated = 0, added = 0;
+    for (const r of rb) {
+      const existing = Store.findByFingerprint(r);
+      const facts = { owned: true, location: r.location, playCount: r.playCount, rbId: r.rbId };
+      if (r.bpm) Object.assign(facts, { bpm: r.bpm, bpmSource: 'rekordbox' });
+      if (Camelot.parse(r.key)) facts.key = r.key;
+      for (const f of ['album', 'genre', 'year', 'label', 'remixer', 'duration']) if (r[f]) facts[f] = r[f];
+      if (r.rating) facts.rating = r.rating;
+      if (existing) {
+        const src = { ...(existing.sources || {}) };
+        for (const f of ['album', 'genre', 'year', 'label', 'remixer', 'bpm']) if (facts[f]) src[f] = 'Rekordbox';
+        Store.updateTrack(existing.id, { ...facts, sources: src });
+        updated++;
+      } else if (addAll) {
+        const t = Store.addTrack({ ...r, ...facts });
+        Store.updateTrack(t.id, { bpmSource: r.bpm ? 'rekordbox' : '' });
+        added++;
+      }
+    }
+    toast(`Rekordbox: updated ${updated}, added ${added} tracks`);
+    renderLibrary();
+    renderDiscover();
+  });
+  $('#rb-export').addEventListener('click', () => {
+    const { xml, linked, skipped } = Rekordbox.build(Store.state.tracks, Store.state.sets);
+    if (!linked) { toast('Import your Rekordbox collection first, so Crate knows where your files are'); return; }
+    download('crate-rekordbox.xml', xml, 'application/xml');
+    toast(`Exported ${linked} tracks and ${Store.state.sets.length} sets${skipped ? ` (${skipped} tracks without a file in Rekordbox were left out)` : ''}`);
+  });
 
   // track dialog
   const dlg = $('#track-dialog');
@@ -539,6 +821,10 @@
       artist: f.artist.value.trim(),
       role: f.role.value,
       genre: f.genre.value.trim(),
+      album: f.album.value.trim(),
+      year: f.year.value ? Number(f.year.value) : null,
+      label: f.label.value.trim(),
+      remixer: f.remixer.value.trim(),
       bpm: f.bpm.value ? Number(f.bpm.value) : null,
       key: f.key.value.trim(),
       energy: f.energy.value ? Number(f.energy.value) : null,
@@ -547,7 +833,13 @@
       notes: f.notes.value.trim(),
       owned: f.owned.checked,
     };
-    if (editingId) Store.updateTrack(editingId, data);
+    if (editingId) {
+      const old = Store.state.tracks.find((x) => x.id === editingId);
+      const sources = { ...(old.sources || {}) };
+      for (const k of ['artist', 'album', 'year', 'genre', 'label', 'bpm']) if (String(old[k] ?? '') !== String(data[k] ?? '')) sources[k] = 'manual';
+      if (String(old.bpm ?? '') !== String(data.bpm ?? '')) data.bpmSource = data.bpm ? 'manual' : '';
+      Store.updateTrack(editingId, { ...data, sources });
+    }
     else {
       if (Store.findByFingerprint(data)) toast('That track is already in your library');
       Store.addTrack(data);
@@ -557,7 +849,7 @@
   });
 
   $('#export-csv').addEventListener('click', () => {
-    const cols = ['artist', 'title', 'role', 'genre', 'bpm', 'key', 'energy', 'rating', 'owned', 'tags', 'notes', 'source'];
+    const cols = ['artist', 'title', 'album', 'year', 'genre', 'label', 'remixer', 'role', 'bpm', 'key', 'duration', 'energy', 'rating', 'owned', 'tags', 'notes', 'isrc', 'source'];
     const rows = [cols.join(',')].concat(Store.state.tracks.map((t) =>
       cols.map((c) => csvCell(Array.isArray(t[c]) ? t[c].join('; ') : t[c])).join(',')));
     download('crate-library.csv', rows.join('\n'), 'text/csv');
@@ -923,5 +1215,8 @@
     showView('sync');
   });
   const start = location.hash.slice(1);
-  if (['discover', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  if (['discover', 'feed', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  // Once a day, check followed artists for new releases in the background.
+  updateFeedBadge();
+  if ((Store.state.follows || []).length && Feed.stale) refreshFeed();
 })();

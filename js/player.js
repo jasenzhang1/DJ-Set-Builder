@@ -17,7 +17,7 @@ const Player = (() => {
   const saveSettings = () => persist(SETTINGS_KEY, settings);
   const saveCache = () => persist(CACHE_KEY, cache);
 
-  const keyOf = (t) => t.ytId ? `yt:${t.ytId}` : `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
+  const keyOf = (t) => t.ytId ? `yt:${t.ytId}` : t.deezerId ? `dz:${t.deezerId}` : `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
 
   // ---------- matching ----------
   const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')

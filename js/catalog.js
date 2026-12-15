@@ -32,7 +32,11 @@ const Catalog = (() => {
 
   const dzTrack = (r) => ({
     title: r.title,
-    artist: r.artist?.name || '',
+    // Artist top-track lists include every contributor; search results only the main artist (filled in later).
+    artist: r.contributors ? Meta.deezerCredit(r.contributors, r.artist?.name || '') : (r.artist?.name || ''),
+    credited: !!r.contributors,
+    deezerId: r.id,
+    isrc: r.isrc || '',
     album: r.album?.title || '',
     duration: r.duration,
     art: r.album?.cover_medium || r.album?.cover,
@@ -116,5 +120,5 @@ const Catalog = (() => {
     }
   }
 
-  return { search, artistTop, youtube, youtubeLink, ytIdFrom };
+  return { search, artistTop, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();

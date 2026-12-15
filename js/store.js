@@ -9,7 +9,7 @@ const Store = (() => {
   const listeners = [];
 
   function blank() {
-    return { version: 1, tracks: [], sets: [], crates: [], updatedAt: new Date().toISOString() };
+    return { version: 1, tracks: [], sets: [], crates: [], follows: [], updatedAt: new Date().toISOString() };
   }
 
   function load() {
@@ -40,9 +40,11 @@ const Store = (() => {
     return `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
   }
 
+  // Same recording: matching Deezer id, ISRC or YouTube video, else same artist + title.
   function findByFingerprint(t) {
     const fp = fingerprint(t);
-    return state.tracks.find((x) => fingerprint(x) === fp);
+    return state.tracks.find((x) => (t.deezerId && x.deezerId === t.deezerId) || (t.isrc && x.isrc === t.isrc)
+      || (t.ytId && x.ytId === t.ytId) || fingerprint(x) === fp);
   }
 
   function addTrack(t) {
@@ -63,6 +65,19 @@ const Store = (() => {
       owned: !!t.owned,
       source: t.source || '',
       ytId: t.ytId || '',
+      album: t.album || '',
+      year: t.year ? Number(t.year) : null,
+      label: t.label || '',
+      remixer: t.remixer || '',
+      duration: t.duration ? Number(t.duration) : null,
+      playCount: t.playCount ? Number(t.playCount) : 0,
+      isrc: t.isrc || '',
+      deezerId: t.deezerId || null,
+      mbid: t.mbid || '',
+      location: t.location || '',
+      bpmSource: t.bpm ? (t.bpmSource || 'manual') : '',
+      verified: t.verified || null,
+      sources: t.sources || {},
       addedAt: new Date().toISOString(),
     };
     state.tracks.unshift(track);
@@ -107,6 +122,19 @@ const Store = (() => {
     save();
   }
 
+  // Followed artists (Deezer artist ids), for the Feed tab.
+  const follows = () => (state.follows = state.follows || []);
+  const isFollowing = (id) => follows().some((a) => String(a.id) === String(id));
+  function follow(artist) {
+    if (isFollowing(artist.id)) return;
+    follows().unshift({ id: artist.id, name: artist.name, art: artist.art || '', followedAt: new Date().toISOString() });
+    save();
+  }
+  function unfollow(id) {
+    state.follows = follows().filter((a) => String(a.id) !== String(id));
+    save();
+  }
+
   function replaceAll(data) {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     state = { ...blank(), ...data };
@@ -123,6 +151,7 @@ const Store = (() => {
     for (const s of data.sets || []) {
       if (!state.sets.find((x) => x.id === s.id)) state.sets.push(s);
     }
+    for (const a of data.follows || []) if (!isFollowing(a.id)) follows().push(a);
     state.crates = state.crates || [];
     for (const c of data.crates || []) {
       if (!state.crates.find((x) => x.id === c.id)) state.crates.push(c);
@@ -184,6 +213,6 @@ const Store = (() => {
   return {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint,
-    saveSet, removeSet, saveCrate, removeCrate, replaceAll, merge, uid, gist,
+    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, replaceAll, merge, uid, gist,
   };
 })();

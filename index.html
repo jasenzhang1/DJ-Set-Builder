@@ -19,6 +19,7 @@
     <div class="brand"><span class="logo">◉</span> Crate <small>DJ set builder</small></div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-view="discover"><span class="ti">🔎</span><span class="tl">Discover</span></button>
+      <button class="tab" data-view="feed"><span class="ti">🔔</span><span class="tl">Feed</span> <span id="feed-count" class="pill" hidden>0</span></button>
       <button class="tab" data-view="library"><span class="ti">♥</span><span class="tl">Library</span> <span id="lib-count" class="pill">0</span></button>
       <button class="tab" data-view="builder"><span class="ti">⚡</span><span class="tl">Set Builder</span></button>
       <button class="tab" data-view="sync"><span class="ti">☁</span><span class="tl">Connect</span></button>
@@ -70,33 +71,53 @@
       </div>
     </section>
 
+    <!-- FEED -->
+    <section id="view-feed" class="view">
+      <div class="view-head">
+        <div>
+          <h1>New drops</h1>
+          <p class="muted" id="feed-sub">Singles, EPs, albums and remixes from artists you follow.</p>
+        </div>
+        <button class="btn" id="feed-refresh">↻ Check now</button>
+      </div>
+      <div id="feed-artists" class="follow-row"></div>
+      <p id="feed-status" class="muted small" aria-live="polite"></p>
+      <div id="feed-list"></div>
+    </section>
+
     <!-- LIBRARY -->
     <section id="view-library" class="view">
       <div class="lib-toolbar">
         <h1>Collection <span id="lib-total" class="muted"></span></h1>
-        <input id="library-search" type="search" placeholder="Search title or artist">
+        <input id="library-search" type="search" placeholder="Search title, artist, album, label…">
         <button id="add-track-btn" class="btn primary">+ Add track</button>
+        <button class="btn" id="fill-info" title="Look up artists, year, album, genre, label and a BPM estimate from MusicBrainz and Deezer">Fill in info</button>
+        <details class="menu-pop">
+          <summary class="btn">Columns</summary>
+          <div class="pop" id="col-menu"></div>
+        </details>
+        <details class="menu-pop">
+          <summary class="btn">Rekordbox ▾</summary>
+          <div class="pop">
+            <label class="pop-item">Import collection XML…<input type="file" id="rb-import" accept=".xml,application/xml,text/xml" hidden></label>
+            <button class="pop-item" id="rb-export">Export sets as Rekordbox XML</button>
+            <p class="muted small">In Rekordbox: <b>File → Export Collection in xml format</b>, then import that file here. It brings in Rekordbox's BPM and key analysis, ratings, play counts and file locations. To get sets into Rekordbox, export here, then in Rekordbox open <b>Preferences → Advanced → rekordbox xml</b>, choose the file, and import the playlists from the <b>rekordbox xml</b> folder in the sidebar.</p>
+          </div>
+        </details>
         <button class="btn" id="export-csv">Export CSV</button>
         <button class="btn" id="export-txt">Copy list</button>
       </div>
+      <p id="lib-status" class="muted small" aria-live="polite"></p>
 
       <div class="sheet-wrap">
         <table id="library-table" class="sheet">
-          <thead>
-            <tr>
-              <th data-sort="added" class="num w-num">#</th>
-              <th data-sort="title" class="w-title">Track Title</th>
-              <th data-sort="artist" class="artist w-artist">Artist</th>
-              <th data-sort="bpm" class="r w-bpm">BPM</th>
-              <th data-sort="key" class="w-key">Key</th>
-              <th data-sort="camelot" class="w-cam">Camelot</th>
-            </tr>
-          </thead>
+          <colgroup></colgroup>
+          <thead></thead>
           <tbody></tbody>
         </table>
         <p id="library-empty" class="empty">No tracks yet. Tap &#9825; on tracks in <b>Discover</b>, or use <b>+ Add track</b>.</p>
       </div>
-      <p class="sheet-hint muted">Click a column header to sort. Type BPM, Key or Camelot straight into the cell: entering a key like <code>Am</code> fills in <code>8A</code>, and the other way round. Click a title to edit or delete the track.</p>
+      <p class="sheet-hint muted">Click a column header to sort, and choose columns with <b>Columns</b>. Type straight into BPM, Key, Camelot, Year, Album and the other text cells: a key like <code>Am</code> fills in <code>8A</code>, and the other way round. <span class="verified">✓</span> means the artists, year and album were checked against MusicBrainz; hover a value to see its source. A grey BPM is an estimate until Rekordbox's analysis replaces it. Click a title to edit or delete the track.</p>
     </section>
 
     <!-- BUILDER -->
@@ -262,7 +283,11 @@
             <option value="other">Other</option>
           </select>
         </label>
+        <label class="field wide">Album <input name="album"></label>
+        <label class="field">Year <input name="year" type="number" min="1900" max="2100"></label>
         <label class="field">Genre <input name="genre" placeholder="Tech House"></label>
+        <label class="field">Label <input name="label"></label>
+        <label class="field">Remixer <input name="remixer"></label>
         <label class="field">BPM <input name="bpm" type="number" step="0.1" min="60" max="200"></label>
         <label class="field">Key or Camelot <input name="key" placeholder="Am or 8A"></label>
         <label class="field">Energy (1–10) <input name="energy" type="number" min="1" max="10"></label>
@@ -309,7 +334,10 @@
   <script src="js/camelot.js"></script>
   <script src="js/store.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/metadata.js"></script>
+  <script src="js/rekordbox.js"></script>
   <script src="js/catalog.js"></script>
+  <script src="js/feed.js"></script>
   <script src="js/curator.js"></script>
   <script src="js/app.js"></script>
 </body>
