@@ -1,1 +1,37 @@
-# DJ-Set-Builder
+# Crate: DJ Set Builder
+
+A static web app for finding new tracks, building a personal library to fill your Rekordbox collection, and sequencing sets that alternate **party anthems** with **tech house groovers**.
+
+There's no build step and no server. It runs on GitHub Pages.
+
+## Features
+
+- **Discover**: hand-curated "crates" of viral tracks, party anthems and tech house groovers. Each pick says why it was chosen and links to its source. Every track has quick search links for Beatport, Traxsource, Spotify, YouTube and SoundCloud. Each crate also lists recent DJ sets and live charts to dig through.
+- **Library**: tap ♡ to save a track. Edit BPM, Camelot key, energy, rating and tags, and tick **In RB** once the track is in your Rekordbox collection. You can add any track by hand, export to CSV, or copy a shopping list of tracks you don't own yet.
+- **Set builder**: generates a set from your library. Groovers carry the floor and an anthem lands every N tracks. The next track is picked by Camelot compatibility, BPM jump and an energy curve (warm-up → peak → closer). Transitions with key clashes or big BPM jumps are flagged. You can reorder, save and export sets as text or CSV.
+- **Backup & sync**: the library lives in your browser's localStorage. Download or restore a JSON backup, or sync to a **private GitHub Gist** with a token that has only the `gist` scope, so the same library opens on any computer.
+
+## Adding new crates
+
+Crates are JSON files in `data/drops/`, registered in `data/index.json`. To refresh the list, ask Claude something like:
+
+> Search the web for the most viral songs, recent sets, and curate new party anthems + tech house groovers.
+
+Claude adds a new `data/drops/YYYY-MM-DD.json` file and registers it in the index. Older crates stay selectable from the dropdown.
+
+Track fields: `title`, `artist`, `role` (`anthem` | `groover` | `other`), `genre`, `tags`, `why`, `source`. BPM and key are left blank in crates on purpose, so take them from Rekordbox's analysis of your actual files.
+
+## Deploying to GitHub Pages
+
+1. Merge this branch into `main`.
+2. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+3. The `Deploy to GitHub Pages` workflow publishes the site on every push to `main`, at `https://<user>.github.io/DJ-Set-Builder/`.
+
+## Running locally
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+(Opening `index.html` as a `file://` page won't load crates, because browsers block `fetch` there.)

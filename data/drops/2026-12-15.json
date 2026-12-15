@@ -1,0 +1,220 @@
+{
+  "id": "2026-12-15",
+  "title": "December 2026 Crate: Viral, Anthems & Tech House Groovers",
+  "date": "2026-12-15",
+  "summary": "First crate. It's built from 2026 dance radio and streaming data (WARM, Massive Dance), Beatport and Traxsource tech house charts, TikTok viral reports, and DJ tracklists from mid-December 2026. BPM and key are left blank on purpose. Fill them in after Rekordbox analyzes your files.",
+  "tracks": [
+    {
+      "title": "Talk to You",
+      "artist": "ANOTR & 54 Ultra",
+      "role": "anthem",
+      "genre": "House",
+      "tags": ["viral", "radio", "vocal"],
+      "why": "The most-played dance radio track of H1 2026 (WARM report) and the most-streamed dance song of 2026 so far, at about 280M streams.",
+      "source": "https://www.billboard.com/lists/most-played-song-biggest-artist-warm-2026-dance-insights-report/"
+    },
+    {
+      "title": "Think About Us",
+      "artist": "Sonny Fodera, D.O.D & Poppy Baskcomb",
+      "role": "anthem",
+      "genre": "House",
+      "tags": ["radio", "vocal", "singalong"],
+      "why": "#2 most-played dance radio track of H1 2026. A big vocal you can drop at peak time.",
+      "source": "https://www.billboard.com/lists/most-played-song-biggest-artist-warm-2026-dance-insights-report/"
+    },
+    {
+      "title": "Movin' To The Sun",
+      "artist": "HUGEL",
+      "role": "anthem",
+      "genre": "House",
+      "tags": ["viral", "streaming"],
+      "why": "#2 most-streamed dance song of 2026 so far, at about 217M streams.",
+      "source": "https://www.massivedance.com/dance-chart/best-dance-songs-of-2026-playlist/"
+    },
+    {
+      "title": "Desire",
+      "artist": "Ian Asher & Olly Alexander",
+      "role": "anthem",
+      "genre": "House",
+      "tags": ["streaming", "vocal"],
+      "why": "#3 most-streamed dance song of 2026 so far, at about 208M streams.",
+      "source": "https://www.massivedance.com/dance-chart/best-dance-songs-of-2026-playlist/"
+    },
+    {
+      "title": "Free Your Mind",
+      "artist": "Prospa & Cloonee",
+      "role": "anthem",
+      "genre": "Tech House",
+      "tags": ["streaming", "rave"],
+      "why": "In the top five most-streamed dance tracks of 2026. A tech house anthem with a rave edge, so it bridges groovers and anthems well.",
+      "source": "https://www.massivedance.com/dance-chart/best-dance-songs-of-2026-playlist/"
+    },
+    {
+      "title": "New Religion",
+      "artist": "Bebe Rexha & Faithless",
+      "role": "anthem",
+      "genre": "Dance",
+      "tags": ["streaming", "vocal", "singalong"],
+      "why": "In the top five most-streamed dance tracks of 2026 and #1 on Frisk Radio's listener chart.",
+      "source": "https://www.friskradio.com/finds/best-dance-tracks-2026-so-far"
+    },
+    {
+      "title": "Just the Way You Are (Mall Grab Remix)",
+      "artist": "Milky",
+      "role": "anthem",
+      "genre": "House",
+      "tags": ["viral", "tiktok", "throwback"],
+      "why": "A 2002 classic revived on TikTok in 2026. The Mall Grab remix hit #5 on Billboard Hot Dance/Electronic.",
+      "source": "https://en.wikipedia.org/wiki/Just_the_Way_You_Are_(Milky_song)"
+    },
+    {
+      "title": "No Broke Boys",
+      "artist": "Disco Lines & Tinashe",
+      "role": "anthem",
+      "genre": "Tech House",
+      "tags": ["viral", "tiktok", "vocal"],
+      "why": "TikTok sound used in 634K+ videos. An R&B vocal on a tech house beat that the crowd will recognize.",
+      "source": "https://www.edmsauce.com/2026/03/27/most-viral-tiktok-edm-electronic-tracks-of-2026-so-far/"
+    },
+    {
+      "title": "LIGHTS GO OUT",
+      "artist": "John Summit",
+      "role": "anthem",
+      "genre": "Tech House",
+      "tags": ["festival", "peak-time"],
+      "why": "Featured on 2026 viral/TikTok EDM playlists. John Summit peak-time energy.",
+      "source": "https://open.spotify.com/playlist/43HBG1qKv8IYe5Fb9t9JP0"
+    },
+    {
+      "title": "DANGER DANGER",
+      "artist": "Dom Dolla, Solomun & Skepta",
+      "role": "anthem",
+      "genre": "Tech House",
+      "tags": ["chart", "dj-support", "peak-time"],
+      "why": "On Beatport's December 2026 tech house page and in a 13 Dec 2026 DJ set, so it's getting current DJ support.",
+      "source": "https://www.1001tracklists.com/tracklist/2t3us8s1/dj-luane-best-tech-house-and-bass-house-tracks-2026-12-13.html"
+    },
+    {
+      "title": "Losing It",
+      "artist": "FISHER",
+      "role": "anthem",
+      "genre": "Tech House",
+      "tags": ["classic", "peak-time"],
+      "why": "A classic tech house anthem that still shows up on 2026 tech house playlists. Every crowd knows the drop.",
+      "source": "https://music.youtube.com/playlist?list=PLMmqTuUsDkRJ8-jUgcYzZLhXlR9YH9-ML"
+    },
+    {
+      "title": "In This Bih' (Extended Mix)",
+      "artist": "Chris Lorenzo & Kah-lo",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["chart", "beatport-#1", "vocal-chop"],
+      "why": "Reported at #1 on Beatport's Tech House Top 100 in mid-2026. Bouncy bassline groover.",
+      "source": "https://aroundthedrop.wordpress.com/2026/07/28/top-10-tech-house-tracks-2026/"
+    },
+    {
+      "title": "Freaky 1",
+      "artist": "Max Styler, Vintage Culture & Ali Love",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["chart", "groove"],
+      "why": "In 2026 tech house top-10 rundowns. A driving middle-of-set track.",
+      "source": "https://aroundthedrop.wordpress.com/2026/05/18/top-10-tech-house-tracks-of-2026/"
+    },
+    {
+      "title": "neck",
+      "artist": "Mau P",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["chart", "minimal-vocal"],
+      "why": "Listed in 2026 tech house top-10 rundowns. Typical Mau P hypnotic groove.",
+      "source": "https://aroundthedrop.wordpress.com/2026/05/18/top-10-tech-house-tracks-of-2026/"
+    },
+    {
+      "title": "Dress Code",
+      "artist": "Mau P",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["groove", "dj-tool"],
+      "why": "A staple on 2026 tech house playlists. Keeps the floor moving between bigger moments.",
+      "source": "https://open.spotify.com/playlist/3XeMFThvwNqG9ueDkVsOdh"
+    },
+    {
+      "title": "Do It Like",
+      "artist": "FISHER",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["dj-support", "current"],
+      "why": "Played in a 13 Dec 2026 tech house set. Current FISHER material.",
+      "source": "https://www.1001tracklists.com/tracklist/2t3us8s1/dj-luane-best-tech-house-and-bass-house-tracks-2026-12-13.html"
+    },
+    {
+      "title": "Do It Right",
+      "artist": "Binkers",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["dj-support", "current"],
+      "why": "Played in a 13 Dec 2026 tech house set.",
+      "source": "https://www.1001tracklists.com/tracklist/2t3us8s1/dj-luane-best-tech-house-and-bass-house-tracks-2026-12-13.html"
+    },
+    {
+      "title": "Love Dub Down",
+      "artist": "CamelPhat",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["chart", "traxsource", "dubby"],
+      "why": "On the Traxsource Tech House Top 100. A dubby roller for building tension before an anthem.",
+      "source": "https://www.traxsource.com/genre/18/tech-house/top"
+    },
+    {
+      "title": "Get Some Lovin'",
+      "artist": "Alaia & Gallo",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["chart", "traxsource", "vocal"],
+      "why": "On the Traxsource Tech House Top 100. Alaia & Gallo bounce with a vocal hook.",
+      "source": "https://www.traxsource.com/genre/18/tech-house/top"
+    },
+    {
+      "title": "Like the Way",
+      "artist": "Korey (UK)",
+      "role": "groover",
+      "genre": "Tech House",
+      "tags": ["chart", "beatport", "new"],
+      "why": "Top release on Beatport's electronic chart dated 11 Dec 2026. Fresh, and still not overplayed.",
+      "source": "https://www.beatport.com/genre/tech-house/11/top-100-releases"
+    }
+  ],
+  "sets": [
+    {
+      "title": "DJ Luane: Best Tech House & Bass House Tracks",
+      "date": "2026-12-13",
+      "url": "https://www.1001tracklists.com/tracklist/2t3us8s1/dj-luane-best-tech-house-and-bass-house-tracks-2026-12-13.html",
+      "note": "Includes DANGER DANGER, Do It Right and Do It Like."
+    },
+    {
+      "title": "Stylex (UK): Tech House Unleashed 26",
+      "date": "2026-12-12",
+      "url": "https://www.1001tracklists.com/tracklist/1lxxtrtk/stylex-uk-tech-house-unleashed-26-2026-12-12.html",
+      "note": "Weekly tech house show, good for finding underground groovers."
+    },
+    {
+      "title": "Techneck: Tech House Special 167",
+      "date": "2026-12-04",
+      "url": "https://www.1001tracklists.com/tracklist/q207ywk/techneck-tech-house-special-167-2026-12-04.html",
+      "note": "Weekly tech house special."
+    },
+    {
+      "title": "John Summit: Coachella 2026 (Do LaB)",
+      "date": "2026-04-10",
+      "url": "https://www.setlist.fm/setlist/john-summit/2026/empire-polo-club-do-lab-indio-ca-4b7617a2.html",
+      "note": "A reference for how a headliner paces anthems."
+    }
+  ],
+  "charts": [
+    { "title": "Beatport Tech House Top 100", "url": "https://www.beatport.com/genre/tech-house/11/top-100" },
+    { "title": "Traxsource Tech House Top 100", "url": "https://www.traxsource.com/genre/18/tech-house/top" },
+    { "title": "1001Tracklists: Tech House", "url": "https://www.1001tracklists.com/genre/tech-house/index.html" },
+    { "title": "TikTok: Trending House Songs", "url": "https://www.tiktok.com/discover/trending-house-songs" }
+  ]
+}
