@@ -7,6 +7,10 @@
 
   let drop = null;
   let discoverFilter = { role: 'all', tag: null, q: '' };
+  // "Hide songs in my library": show only music you don't have yet in search and crates.
+  const HIDE_KNOWN = 'crate.hideKnown';
+  let hideKnown = localStorage.getItem(HIDE_KNOWN) === '1';
+  const withoutKnown = (list) => (hideKnown ? list.filter((t) => !Store.findByFingerprint(t)) : list);
   let libFilter = { q: '', col: 'added', dir: -1 };
   let currentSet = null;
 
@@ -114,12 +118,14 @@
   function renderDiscover() {
     if (!drop) return;
     const q = discoverFilter.q.toLowerCase();
-    const items = drop.tracks.filter((t) => {
+    const matching = drop.tracks.filter((t) => {
       if (discoverFilter.role !== 'all' && t.role !== discoverFilter.role) return false;
       if (discoverFilter.tag && !(t.tags || []).includes(discoverFilter.tag)) return false;
       if (q && !`${t.title} ${t.artist} ${(t.tags || []).join(' ')} ${t.genre}`.toLowerCase().includes(q)) return false;
       return true;
     });
+    const items = withoutKnown(matching);
+    const gone = matching.length - items.length;
     $('#discover-grid').innerHTML = items.map((t, i) => {
       const saved = !!Store.findByFingerprint(t);
       const idx = drop.tracks.indexOf(t);
@@ -141,7 +147,8 @@
           ${t.source ? `<a href="${esc(t.source)}" target="_blank" rel="noopener" title="Where this pick came from">source</a>` : ''}
         </div>
       </article>`;
-    }).join('') || '<p class="empty">No tracks match.</p>';
+    }).join('') + (gone && items.length ? `<p class="muted small hidden-note full">${gone} song${gone === 1 ? '' : 's'} already in your library hidden.</p>` : '')
+      || `<p class="empty">${gone ? `You already have all ${gone} of these in your library.` : 'No tracks match.'}</p>`;
     syncPlayButtons();
   }
 
@@ -238,8 +245,13 @@
   const fmtTime = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
   const fmtFans = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n || 0));
 
-  function trackRows(list, bucket = cat.items) {
-    if (!list.length) return '<p class="empty">No tracks found.</p>';
+  // Search rows (not the Feed) can hide what's already in the library, so only new music shows.
+  function trackRows(all, bucket = cat.items) {
+    if (!all.length) return '<p class="empty">No tracks found.</p>';
+    const list = bucket === cat.items ? withoutKnown(all) : all;
+    const gone = all.length - list.length;
+    const note = gone ? `<p class="muted small hidden-note">${gone} song${gone === 1 ? '' : 's'} already in your library hidden.</p>` : '';
+    if (!list.length) return `<p class="empty">You already have all ${all.length} of these in your library.</p>`;
     return `<div class="tlist">${list.map((t) => {
       const i = bucket.push(t) - 1;
       const saved = !!Store.findByFingerprint(t);
@@ -258,7 +270,7 @@
           <button class="tsave ${saved ? 'saved' : ''}" title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>
         </span>
       </div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${note}`;
   }
 
   function ytSection(q, label) {
@@ -387,6 +399,14 @@
     }
     renderCatalog();
   }
+
+  $('#hide-known').checked = hideKnown;
+  $('#hide-known').addEventListener('change', (e) => {
+    hideKnown = e.target.checked;
+    localStorage.setItem(HIDE_KNOWN, hideKnown ? '1' : '0');
+    renderCatalog();
+    renderDiscover();
+  });
 
   let catTimer;
   $('#catalog-q').addEventListener('input', (e) => {

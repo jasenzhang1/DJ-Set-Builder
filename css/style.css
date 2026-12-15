@@ -376,6 +376,9 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 
 /* ---------- catalog search ---------- */
 .catalog-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+.known-toggle { margin: -6px 0 14px 12px; font-size: 13px; }
+.hidden-note { margin: 6px 0 0; }
+.hidden-note.full { grid-column: 1 / -1; }
 .catalog-bar input { flex: 1; min-width: 0; font-size: 16px; padding: 12px 16px; border-radius: 999px; }
 .catalog-bar .btn { border-radius: 999px; padding: 0 20px; }
 .catalog { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 24px; }
