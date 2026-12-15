@@ -145,6 +145,194 @@
   }));
   $('#discover-search').addEventListener('input', (e) => { discoverFilter.q = e.target.value; renderDiscover(); });
 
+  // ---------- catalog search (any artist or track) ----------
+  const cat = {
+    q: '', items: [], view: null, results: null, artistPage: null,
+    yt: { q: '', status: 'idle', items: [], error: '' }, seq: 0,
+  };
+  const fmtTime = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
+  const fmtFans = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n || 0));
+
+  function trackRows(list) {
+    if (!list.length) return '<p class="empty">No tracks found.</p>';
+    return `<div class="tlist">${list.map((t) => {
+      const i = cat.items.push(t) - 1;
+      const saved = !!Store.findByFingerprint(t);
+      const sub = t.ytId ? `${esc(t.artist)}${t.channel && t.channel !== t.artist ? ` · <span class="muted">${esc(t.channel)}</span>` : ''}`
+        : `${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ''}`;
+      const yt = t.ytId ? t.source : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${t.artist} ${t.title}`)}`;
+      return `
+      <div class="trow" data-ci="${i}">
+        <button class="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play"></button>
+        ${t.art ? `<img class="tart${t.ytId ? ' wide' : ''}" src="${esc(t.art)}" alt="" loading="lazy">` : '<span class="tart"></span>'}
+        <div class="tmeta"><b>${esc(t.title)}</b><span>${sub}</span></div>
+        <span class="tdur">${t.ytId ? '<span class="badge yt">YouTube</span>' : fmtTime(t.duration)}</span>
+        <span class="tact">
+          <a href="${esc(yt)}" target="_blank" rel="noopener" title="Open on YouTube">YT</a>
+          <a class="hide-sm" href="https://www.beatport.com/search?q=${encodeURIComponent(`${t.artist} ${t.title}`)}" target="_blank" rel="noopener" title="Find on Beatport">BP</a>
+          <button class="tsave ${saved ? 'saved' : ''}" title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>
+        </span>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  function ytSection(q, label) {
+    const y = cat.yt;
+    const head = `<h2>On YouTube <span class="muted small">remixes, edits, bootlegs, live sets</span></h2>`;
+    const links = `<div class="links">
+      <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Search YouTube ↗</a>
+      <a href="https://soundcloud.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">Search SoundCloud ↗</a></div>`;
+    if (!Player.settings.ytKey) {
+      return `<div class="cat-sec">${head}<p class="muted small">Add a free YouTube API key in <a href="#sync" data-go="sync">Connect</a> to search YouTube right here. Without a key you can still paste any YouTube link into the search bar to play and save it.</p>${links}</div>`;
+    }
+    let body;
+    if (y.q === q && y.status === 'done') body = trackRows(y.items);
+    else if (y.q === q && y.status === 'loading') body = '<p class="muted">Searching YouTube…</p>';
+    else if (y.q === q && y.status === 'error') body = `<p class="muted">${esc(y.error)}</p>`;
+    else body = `<button class="btn" data-yt="${esc(q)}">Search YouTube for “${esc(label || q)}”</button>`;
+    return `<div class="cat-sec">${head}${body}${links}</div>`;
+  }
+
+  function renderCatalog() {
+    const box = $('#catalog');
+    box.hidden = !cat.view;
+    if (!cat.view) return;
+    cat.items = [];
+    const close = '<button class="btn small ghost" data-cat-close title="Close search">✕</button>';
+    let html = '';
+    if (cat.view === 'loading') html = `<div class="cat-head"><h2>Searching “${esc(cat.q)}”…</h2>${close}</div>`;
+    else if (cat.view === 'error') html = `<div class="cat-head"><h2>Search failed</h2>${close}</div><p class="muted">${esc(cat.error)}</p>`;
+    else if (cat.view === 'link') {
+      html = `<div class="cat-head"><h2>YouTube link</h2>${close}</div>${trackRows([cat.link])}
+        <p class="muted small">Check the title and artist after saving: they're read from the video title. Click a title in Library to fix them.</p>`;
+    } else if (cat.view === 'artist') {
+      const p = cat.artistPage;
+      html = `<div class="cat-head"><button class="btn small ghost" data-cat-back>← Results</button>${close}</div>`;
+      if (!p.artist) html += '<p class="muted">Loading artist…</p>';
+      else {
+        html += `<div class="artist-hero">
+          ${p.artist.art ? `<img src="${esc(p.artist.art)}" alt="">` : ''}
+          <div><h1>${esc(p.artist.name)}</h1><p class="muted">${fmtFans(p.artist.fans)} fans · ${p.artist.albums || 0} releases ·
+          <a href="${esc(p.artist.link)}" target="_blank" rel="noopener">Deezer ↗</a></p></div></div>
+          <div class="cat-sec"><h2>Top tracks</h2>${trackRows(p.tracks)}</div>
+          ${ytSection(`${p.artist.name} remix`, `${p.artist.name} remixes & edits`)}`;
+      }
+    } else {
+      const r = cat.results;
+      html = `<div class="cat-head"><h2>Results for “${esc(cat.q)}”</h2>${close}</div>`;
+      if (r.artists.length) {
+        html += `<div class="artist-row">${r.artists.map((a) => `
+          <button class="artist-chip" data-artist="${a.id}">
+            ${a.art ? `<img src="${esc(a.art)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+            <b>${esc(a.name)}</b><span>${fmtFans(a.fans)} fans</span></button>`).join('')}</div>`;
+      }
+      html += `<div class="cat-sec"><h2>Tracks</h2>${trackRows(r.tracks)}</div>${ytSection(cat.q)}`;
+    }
+    box.innerHTML = html;
+    syncPlayButtons();
+  }
+
+  async function runSearch(q, { youtube = false } = {}) {
+    q = q.trim();
+    const seq = ++cat.seq;
+    if (q.length < 2) { cat.view = null; renderCatalog(); return; }
+    const ytId = Catalog.ytIdFrom(q);
+    cat.q = q;
+    if (ytId) {
+      cat.view = 'loading';
+      renderCatalog();
+      const t = await Catalog.youtubeLink(q);
+      if (seq !== cat.seq) return;
+      cat.link = t;
+      cat.view = 'link';
+      renderCatalog();
+      return;
+    }
+    if (!(cat.results && cat.resultsQ === q && cat.view === 'results')) {
+      cat.view = 'loading';
+      renderCatalog();
+      try {
+        const r = await Catalog.search(q);
+        if (seq !== cat.seq) return;
+        cat.results = r;
+        cat.resultsQ = q;
+        cat.view = 'results';
+      } catch (e) {
+        if (seq !== cat.seq) return;
+        cat.view = 'error';
+        cat.error = e.message;
+      }
+      renderCatalog();
+    }
+    if (youtube && Player.settings.ytKey) searchYouTube(q);
+  }
+
+  async function searchYouTube(q) {
+    cat.yt = { q, status: 'loading', items: [], error: '' };
+    renderCatalog();
+    try {
+      const items = await Catalog.youtube(q);
+      if (cat.yt.q !== q) return;
+      cat.yt = { q, status: 'done', items, error: '' };
+    } catch (e) {
+      if (cat.yt.q !== q) return;
+      cat.yt = { q, status: 'error', items: [], error: e.message };
+    }
+    renderCatalog();
+  }
+
+  async function openArtist(id) {
+    cat.view = 'artist';
+    cat.artistPage = { artist: null, tracks: [] };
+    renderCatalog();
+    $('#catalog').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    try {
+      const p = await Catalog.artistTop(id);
+      if (cat.view !== 'artist') return;
+      cat.artistPage = p;
+    } catch (e) {
+      cat.view = 'error';
+      cat.error = e.message;
+    }
+    renderCatalog();
+  }
+
+  let catTimer;
+  $('#catalog-q').addEventListener('input', (e) => {
+    clearTimeout(catTimer);
+    const q = e.target.value;
+    catTimer = setTimeout(() => runSearch(q), 450);
+  });
+  $('#catalog-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(catTimer);
+    $('#catalog-q').blur();
+    runSearch($('#catalog-q').value, { youtube: true });
+  });
+  $('#catalog').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); showView(go.dataset.go); return; }
+    if (e.target.closest('[data-cat-close]')) { cat.view = null; cat.seq++; $('#catalog-q').value = ''; renderCatalog(); return; }
+    if (e.target.closest('[data-cat-back]')) { cat.view = cat.results ? 'results' : null; renderCatalog(); return; }
+    const ar = e.target.closest('[data-artist]');
+    if (ar) { openArtist(ar.dataset.artist); return; }
+    const yb = e.target.closest('[data-yt]');
+    if (yb) { searchYouTube(yb.dataset.yt); return; }
+    const row = e.target.closest('.trow');
+    if (!row) return;
+    const t = cat.items[Number(row.dataset.ci)];
+    if (e.target.closest('.play')) { Player.toggle(t).catch((err) => toast(err.message)); return; }
+    const sv = e.target.closest('.tsave');
+    if (sv) {
+      const existing = Store.findByFingerprint(t);
+      if (existing) { Store.removeTrack(existing.id); toast(`Removed “${t.title}”`); }
+      else { Store.addTrack(t); toast(`Saved “${t.title}” to library`); }
+      sv.classList.toggle('saved', !existing);
+      sv.textContent = existing ? '♡' : '♥';
+      renderDiscover();
+    }
+  });
+
   // ---------- library (spreadsheet) ----------
   function filteredLibrary() {
     const q = libFilter.q.toLowerCase();
@@ -528,7 +716,7 @@
       const s = mine ? st.status : 'stopped';
       b.dataset.state = s;
       b.setAttribute('aria-label', s === 'playing' ? 'Pause' : 'Play preview');
-      b.closest('.card')?.classList.toggle('is-playing', mine && s !== 'stopped');
+      b.closest(".card, .trow")?.classList.toggle('is-playing', mine && s !== 'stopped');
     });
   }
 

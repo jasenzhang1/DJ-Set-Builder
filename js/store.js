@@ -62,6 +62,7 @@ const Store = (() => {
       notes: t.notes || '',
       owned: !!t.owned,
       source: t.source || '',
+      ytId: t.ytId || '',
       addedAt: new Date().toISOString(),
     };
     state.tracks.unshift(track);

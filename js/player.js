@@ -17,7 +17,7 @@ const Player = (() => {
   const saveSettings = () => persist(SETTINGS_KEY, settings);
   const saveCache = () => persist(CACHE_KEY, cache);
 
-  const keyOf = (t) => `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
+  const keyOf = (t) => t.ytId ? `yt:${t.ytId}` : `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
 
   // ---------- matching ----------
   const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -413,6 +413,13 @@ const Player = (() => {
 
   async function lookup(t) {
     const src = settings.source;
+    // A track tied to a specific YouTube video (pasted link or YouTube result) always plays that video.
+    if (t.ytId) {
+      return { provider: 'youtube', id: t.ytId, link: `https://www.youtube.com/watch?v=${t.ytId}`,
+        art: `https://i.ytimg.com/vi/${t.ytId}/default.jpg`, name: t.title, artist: t.artist };
+    }
+    // Catalog results come with their own clip; use it unless a full-track source is chosen.
+    if (t._info && src === 'auto') return t._info;
     if (src === 'youtube') return findYouTube(t);
     if (src === 'spotify') return Spotify.find(t);
     let hit = await findPreview(t);
@@ -427,7 +434,7 @@ const Player = (() => {
     audio.pause();
     stopEmbeds();
     // Unlock audio on iOS while we're still inside the tap.
-    if (settings.source === 'auto') { audio.src = silent; audio.play().catch(() => {}); }
+    if (settings.source === 'auto' && !t.ytId) { audio.src = silent; audio.play().catch(() => {}); }
     emit({ key, status: 'loading', track: t, info: null, progress: 0 });
     try {
       const info = await lookup(t);
@@ -486,7 +493,7 @@ const Player = (() => {
   }
 
   return {
-    keyOf, toggle, play, pause, resume, stop, seek, Spotify,
+    keyOf, jsonp, toggle, play, pause, resume, stop, seek, Spotify,
     onChange: (fn) => listeners.push(fn),
     get state() { return state; },
     get settings() { return settings; },

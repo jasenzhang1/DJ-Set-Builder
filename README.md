@@ -6,6 +6,7 @@ There's no build step and no server. It runs on GitHub Pages.
 
 ## Features
 
+- **Search all music**: the search bar at the top of Discover searches Deezer's full catalog for any artist or track, with 30-second clips and artist pages (top 50 tracks). With a YouTube API key it also searches YouTube, for remixes, edits and bootlegs that aren't on streaming services. Paste any YouTube link to play the full video and save it to your library, with no key needed.
 - **Discover**: hand-curated "crates" of viral tracks, party anthems and tech house groovers. Each pick says why it was chosen and links to its source. Every track has quick search links for Beatport, Traxsource, Spotify, YouTube and SoundCloud. Each crate also lists recent DJ sets and live charts to dig through.
 - **Library**: tap ♡ to save a track. Edit BPM, Camelot key, energy, rating and tags, and tick **In RB** once the track is in your Rekordbox collection. You can add any track by hand, export to CSV, or copy a shopping list of tracks you don't own yet.
 - **Set builder**: generates a set from your library. Groovers carry the floor and an anthem lands every N tracks. The next track is picked by Camelot compatibility, BPM jump and an energy curve (warm-up → peak → closer). Transitions with key clashes or big BPM jumps are flagged. You can reorder, save and export sets as text or CSV.
