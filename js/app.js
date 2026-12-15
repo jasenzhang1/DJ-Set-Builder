@@ -1205,6 +1205,17 @@
     const n = (Store.state.crates || []).length;
     if (n !== crateCount) { crateCount = n; renderCrateSelect($('#drop-select').value); }
   });
+  // The morning agent reads followed artists from the Gist: push there when follows change.
+  let followSig = (Store.state.follows || []).map((x) => x.id).join();
+  let followTimer;
+  Store.onChange(() => {
+    const sig = (Store.state.follows || []).map((x) => x.id).join();
+    if (sig === followSig) return;
+    followSig = sig;
+    if (!Store.gist.token || !Store.gist.id) return;
+    clearTimeout(followTimer);
+    followTimer = setTimeout(() => Store.gist.push().catch((e) => console.warn('Gist sync failed', e)), 3000);
+  });
   updateCount();
   loadIndex();
   renderConnections();
