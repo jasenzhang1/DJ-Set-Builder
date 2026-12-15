@@ -24,7 +24,7 @@ Track fields: `title`, `artist`, `role` (`anthem` | `groover` | `other`), `genre
 ## Deploying to GitHub Pages
 
 1. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. You only do this once.
-2. The `Deploy to GitHub Pages` workflow publishes the site on every push to `main`, at `https://jasenzhang1.github.io/dj-set-builder/`.
+2. The `Deploy to GitHub Pages` workflow publishes the site on every push to `main`, at `https://jasenzhang1.github.io/DJ-Set-Builder/`.
 
 ## On your phone
 
