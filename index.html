@@ -21,7 +21,7 @@
       <button class="tab active" data-view="discover"><span class="ti">🔎</span><span class="tl">Discover</span></button>
       <button class="tab" data-view="library"><span class="ti">♥</span><span class="tl">Library</span> <span id="lib-count" class="pill">0</span></button>
       <button class="tab" data-view="builder"><span class="ti">⚡</span><span class="tl">Set Builder</span></button>
-      <button class="tab" data-view="sync"><span class="ti">☁</span><span class="tl">Sync</span></button>
+      <button class="tab" data-view="sync"><span class="ti">☁</span><span class="tl">Connect</span></button>
     </nav>
   </header>
 
@@ -127,10 +127,56 @@
     <section id="view-sync" class="view">
       <div class="view-head">
         <div>
-          <h1>Backup &amp; sync</h1>
-          <p class="muted">Your library lives in this browser's storage. Back it up as a file, or sync it to a private GitHub Gist so you can open the same library on any computer.</p>
+          <h1>Connect &amp; sync</h1>
+          <p class="muted">Choose where previews play from, connect your music accounts, and back up your library.</p>
         </div>
       </div>
+
+      <div class="panel">
+        <h2>Preview source</h2>
+        <div class="source-pick" role="radiogroup">
+          <label><input type="radio" name="pv-source" value="auto"> <b>Quick previews</b><span>30-second clips from Apple Music, with Deezer as a fallback. Apple usually cuts its clip around the hook. No account needed.</span></label>
+          <label><input type="radio" name="pv-source" value="youtube"> <b>YouTube</b><span>Full track in YouTube's player, starting near the first chorus. Needs a YouTube API key (below).</span></label>
+          <label><input type="radio" name="pv-source" value="spotify"> <b>Spotify</b><span>Spotify's player. It plays full tracks if you're logged in to Spotify in this browser, otherwise a 30-second clip. Needs Spotify connected (below).</span></label>
+        </div>
+        <p class="muted small">With Quick previews, tracks without a clip fall back to YouTube or Spotify if you've connected them.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="panel" id="sp-panel">
+          <h2>Spotify <span id="sp-status" class="status-dot"></span></h2>
+          <div id="sp-connected" hidden>
+            <p>Connected as <b id="sp-name"></b>.</p>
+            <div class="actions-row">
+              <button class="btn primary" id="sp-mirror">Copy library to a Spotify playlist</button>
+              <button class="btn ghost" id="sp-disconnect">Disconnect</button>
+            </div>
+            <p id="sp-mirror-status" class="muted small"></p>
+          </div>
+          <div id="sp-setup">
+            <ol class="muted small steps">
+              <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in, and choose <b>Create app</b>. Use any name, and tick <b>Web API</b>.</li>
+              <li>Under <b>Redirect URIs</b>, add exactly: <code id="sp-redirect"></code> <button class="btn small" id="sp-copy-redirect">Copy</button></li>
+              <li>Save, then copy the app's <b>Client ID</b> into the box below.</li>
+            </ol>
+            <label class="field wide">Spotify Client ID <input id="sp-client" autocomplete="off" spellcheck="false" placeholder="32-character Client ID"></label>
+            <div class="actions-row"><button class="btn primary" id="sp-connect">Connect Spotify</button></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>YouTube / YouTube Music <span id="yt-status" class="status-dot"></span></h2>
+          <ol class="muted small steps">
+            <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> in Google Cloud and click <b>Enable</b>. Create a project first if it asks.</li>
+            <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, then <b>Create credentials → API key</b>.</li>
+            <li>Recommended: restrict the key to <b>Websites</b> → <code id="yt-referrer"></code>, and to the YouTube Data API.</li>
+          </ol>
+          <label class="field wide">YouTube API key <input id="yt-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+          <p class="muted small">The free quota covers about 100 new track lookups a day. Results are cached, so replays don't count. YouTube Music has no public API, so tracks play through YouTube's player.</p>
+        </div>
+      </div>
+
+      <h2 class="section-gap">Backup</h2>
 
       <div class="two-col">
         <div class="panel">
@@ -168,6 +214,19 @@
     </section>
   </main>
 
+  <!-- Now playing -->
+  <div id="player" class="player" hidden>
+    <div id="player-embed" class="player-embed" hidden></div>
+    <div class="player-bar">
+      <img id="pl-art" alt="" hidden>
+      <div class="pl-meta"><b id="pl-title"></b><span id="pl-sub"></span></div>
+      <button id="pl-toggle" class="pl-btn" aria-label="Play or pause"></button>
+      <a id="pl-open" class="pl-open" target="_blank" rel="noopener"></a>
+      <button id="pl-close" class="pl-x" aria-label="Close player">✕</button>
+      <div id="pl-progress" class="pl-progress"><div id="pl-fill"></div></div>
+    </div>
+  </div>
+
   <!-- Track editor dialog -->
   <dialog id="track-dialog">
     <form method="dialog" id="track-form">
@@ -204,6 +263,7 @@
 
   <script src="js/camelot.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/player.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

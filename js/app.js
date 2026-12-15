@@ -97,8 +97,10 @@
       return `
       <article class="card ${esc(t.role)}">
         <button class="save ${saved ? 'saved' : ''}" data-idx="${idx}" title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>
-        <div class="title">${esc(t.title)}</div>
-        <div class="artist">${esc(t.artist)}</div>
+        <div class="card-head">
+          <button class="play" data-play="${idx}" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>
+          <div class="card-name"><div class="title">${esc(t.title)}</div><div class="artist">${esc(t.artist)}</div></div>
+        </div>
         <div class="badges">
           <span class="badge ${esc(t.role)}">${ROLE_LABEL[t.role] || t.role}</span>
           ${t.genre ? `<span class="badge">${esc(t.genre)}</span>` : ''}
@@ -111,9 +113,15 @@
         </div>
       </article>`;
     }).join('') || '<p class="empty">No tracks match.</p>';
+    syncPlayButtons();
   }
 
   $('#discover-grid').addEventListener('click', (e) => {
+    const playBtn = e.target.closest('.play');
+    if (playBtn) {
+      Player.toggle(drop.tracks[Number(playBtn.dataset.play)]).catch((err) => toast(err.message));
+      return;
+    }
     const btn = e.target.closest('.save');
     if (!btn) return;
     const t = drop.tracks[Number(btn.dataset.idx)];
@@ -509,11 +517,133 @@
     gistStatus('Token removed from this browser.');
   });
 
+  // ---------- player UI ----------
+  const PROVIDER = { apple: 'Apple Music preview', deezer: 'Deezer preview', youtube: 'YouTube', spotify: 'Spotify' };
+  const OPEN_LABEL = { apple: 'Apple Music', deezer: 'Deezer', youtube: 'YouTube', spotify: 'Spotify' };
+
+  function syncPlayButtons() {
+    const st = Player.state;
+    $$('.play[data-key]').forEach((b) => {
+      const mine = b.dataset.key === st.key;
+      const s = mine ? st.status : 'stopped';
+      b.dataset.state = s;
+      b.setAttribute('aria-label', s === 'playing' ? 'Pause' : 'Play preview');
+      b.closest('.card')?.classList.toggle('is-playing', mine && s !== 'stopped');
+    });
+  }
+
+  function renderPlayer(st) {
+    const box = $('#player');
+    const on = st.status !== 'stopped' && st.track;
+    box.hidden = !on;
+    document.body.classList.toggle('has-player', !!on);
+    syncPlayButtons();
+    if (!on) return;
+    const info = st.info;
+    $('#pl-title').textContent = st.track.title;
+    $('#pl-sub').textContent = st.status === 'loading' ? `${st.track.artist} · finding preview…` : `${st.track.artist} · ${PROVIDER[info?.provider] || ''}`;
+    const art = $('#pl-art');
+    art.hidden = !info?.art;
+    if (info?.art && art.src !== info.art) art.src = info.art;
+    $('#pl-toggle').dataset.state = st.status;
+    const open = $('#pl-open');
+    open.hidden = !info?.link;
+    if (info?.link) { open.href = info.link; open.textContent = `Open in ${OPEN_LABEL[info.provider]}`; }
+    $('#pl-progress').hidden = !info || info.provider === 'spotify';
+    $('#pl-fill').style.width = `${Math.round((st.progress || 0) * 1000) / 10}%`;
+  }
+  $('#pl-art').addEventListener('error', (e) => { e.target.hidden = true; });
+  Player.onChange(renderPlayer);
+  $('#pl-toggle').addEventListener('click', () => {
+    const st = Player.state;
+    if (st.status === 'playing') Player.pause(); else if (st.status === 'paused') Player.resume();
+  });
+  $('#pl-close').addEventListener('click', () => Player.stop());
+  $('#pl-progress').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    Player.seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.target.closest('input, textarea, select, button, [contenteditable]')) return;
+    const st = Player.state;
+    if (st.status === 'stopped') return;
+    e.preventDefault();
+    if (st.status === 'playing') Player.pause(); else Player.resume();
+  });
+  // keep the player above the phone tab bar
+  function placePlayer() {
+    const tabs = $('.tabs');
+    const fixed = getComputedStyle(tabs).position === 'fixed';
+    document.documentElement.style.setProperty('--tabs-h', fixed ? `${tabs.offsetHeight}px` : '0px');
+  }
+  window.addEventListener('resize', placePlayer);
+  placePlayer();
+
+  // ---------- connections ----------
+  const S = Player.settings;
+  function renderConnections() {
+    $$('input[name=pv-source]').forEach((r) => { r.checked = r.value === S.source; });
+    $('#yt-key').value = S.ytKey;
+    $('#sp-client').value = S.spClientId;
+    $('#sp-redirect').textContent = Player.Spotify.redirectUri();
+    $('#yt-referrer').textContent = `${location.origin}/*`;
+    const sp = Player.Spotify.connected;
+    $('#sp-connected').hidden = !sp;
+    $('#sp-setup').hidden = sp;
+    $('#sp-name').textContent = Player.Spotify.name || 'your account';
+    $('#sp-status').className = `status-dot ${sp ? 'on' : ''}`;
+    $('#sp-status').textContent = sp ? 'connected' : 'not connected';
+    $('#yt-status').className = `status-dot ${S.ytKey ? 'on' : ''}`;
+    $('#yt-status').textContent = S.ytKey ? 'key saved' : 'not connected';
+  }
+  $$('input[name=pv-source]').forEach((r) => r.addEventListener('change', () => {
+    if (r.value === 'youtube' && !S.ytKey) toast('Add a YouTube API key below to use YouTube');
+    if (r.value === 'spotify' && !Player.Spotify.connected) toast('Connect Spotify below to use Spotify');
+    S.source = r.value;
+    Player.saveSettings();
+    Player.stop();
+  }));
+  $('#yt-key').addEventListener('change', (e) => { S.ytKey = e.target.value.trim(); Player.saveSettings(); renderConnections(); });
+  $('#sp-client').addEventListener('change', (e) => { S.spClientId = e.target.value.trim(); Player.saveSettings(); });
+  $('#sp-copy-redirect').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(Player.Spotify.redirectUri()); toast('Redirect URI copied'); } catch { toast('Copy failed: select the text and copy it'); }
+  });
+  $('#sp-connect').addEventListener('click', () => {
+    S.spClientId = $('#sp-client').value.trim();
+    Player.saveSettings();
+    Player.Spotify.connect().catch((e) => toast(e.message));
+  });
+  $('#sp-disconnect').addEventListener('click', () => {
+    Player.Spotify.disconnect();
+    if (S.source === 'spotify') { S.source = 'auto'; Player.saveSettings(); }
+    renderConnections();
+    toast('Spotify disconnected');
+  });
+  $('#sp-mirror').addEventListener('click', async (e) => {
+    const tracks = Store.state.tracks;
+    const status = $('#sp-mirror-status');
+    if (!tracks.length) { status.textContent = 'Your library is empty.'; return; }
+    e.target.disabled = true;
+    try {
+      const r = await Player.Spotify.mirror(tracks, (m) => { status.textContent = m; });
+      status.innerHTML = `Added ${r.added} new track${r.added === 1 ? '' : 's'} to <a href="${esc(r.url)}" target="_blank" rel="noopener">Crate Library</a> on Spotify.`
+        + (r.missing.length ? ` Not found on Spotify: ${esc(r.missing.join('; '))}.` : '');
+    } catch (err) { status.textContent = err.message; }
+    e.target.disabled = false;
+  });
+
   // ---------- boot ----------
   function updateCount() { $('#lib-count').textContent = Store.state.tracks.length; }
   Store.onChange(updateCount);
   updateCount();
   loadIndex();
+  renderConnections();
+  Player.Spotify.handleRedirect().then((r) => {
+    if (!r) return;
+    toast(r.message);
+    renderConnections();
+    showView('sync');
+  });
   const start = location.hash.slice(1);
   if (['discover', 'library', 'builder', 'sync'].includes(start)) showView(start);
 })();
