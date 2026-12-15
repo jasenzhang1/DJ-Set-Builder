@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Crate">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <title>Crate: DJ Set Builder</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -10,10 +18,10 @@
   <header class="topbar">
     <div class="brand"><span class="logo">◉</span> Crate <small>DJ set builder</small></div>
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-view="discover">Discover</button>
-      <button class="tab" data-view="library">Library <span id="lib-count" class="pill">0</span></button>
-      <button class="tab" data-view="builder">Set Builder</button>
-      <button class="tab" data-view="sync">Backup &amp; Sync</button>
+      <button class="tab active" data-view="discover"><span class="ti">🔎</span><span class="tl">Discover</span></button>
+      <button class="tab" data-view="library"><span class="ti">♥</span><span class="tl">Library</span> <span id="lib-count" class="pill">0</span></button>
+      <button class="tab" data-view="builder"><span class="ti">⚡</span><span class="tl">Set Builder</span></button>
+      <button class="tab" data-view="sync"><span class="ti">☁</span><span class="tl">Sync</span></button>
     </nav>
   </header>
 

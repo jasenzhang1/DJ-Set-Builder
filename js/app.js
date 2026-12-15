@@ -166,17 +166,17 @@
     $('#library-empty').hidden = Store.state.tracks.length > 0;
     $('#library-table tbody').innerHTML = list.map((t) => `
       <tr data-id="${t.id}">
-        <td><div class="t-title">${esc(t.title)}</div><div class="t-artist">${esc(t.artist)}${t.genre ? ' · ' + esc(t.genre) : ''}</div></td>
-        <td><select class="cell" data-field="role">
+        <td class="c-track"><div class="t-title">${esc(t.title)}</div><div class="t-artist">${esc(t.artist)}${t.genre ? ' · ' + esc(t.genre) : ''}</div></td>
+        <td data-label="Role"><select class="cell" data-field="role">
           ${Object.entries(ROLE_LABEL).map(([v, l]) => `<option value="${v}" ${t.role === v ? 'selected' : ''}>${l}</option>`).join('')}
         </select></td>
-        <td><input class="cell" data-field="bpm" type="number" step="0.1" value="${t.bpm ?? ''}" placeholder="—"></td>
-        <td><input class="cell" data-field="key" value="${esc(t.key)}" placeholder="8A"></td>
-        <td><input class="cell" data-field="energy" type="number" min="1" max="10" value="${t.energy ?? ''}" placeholder="—"></td>
-        <td><span class="stars" data-field="rating">${stars(t.rating || 0)}</span></td>
-        <td><input type="checkbox" data-field="owned" ${t.owned ? 'checked' : ''}></td>
-        <td><div class="t-notes">${t.tags.map((g) => '#' + esc(g)).join(' ')}${t.notes ? '<br>' + esc(t.notes) : ''}</div></td>
-        <td style="white-space:nowrap">
+        <td data-label="BPM"><input class="cell" data-field="bpm" type="number" step="0.1" value="${t.bpm ?? ''}" placeholder="—"></td>
+        <td data-label="Key"><input class="cell" data-field="key" value="${esc(t.key)}" placeholder="8A"></td>
+        <td data-label="Energy"><input class="cell" data-field="energy" type="number" min="1" max="10" value="${t.energy ?? ''}" placeholder="—"></td>
+        <td data-label="Rating"><span class="stars" data-field="rating">${stars(t.rating || 0)}</span></td>
+        <td data-label="In RB"><input type="checkbox" data-field="owned" ${t.owned ? 'checked' : ''}></td>
+        <td class="c-notes${!t.tags.length && !t.notes ? ' is-empty' : ''}"><div class="t-notes">${t.tags.map((g) => '#' + esc(g)).join(' ')}${t.notes ? '<br>' + esc(t.notes) : ''}</div></td>
+        <td class="c-actions">
           <button class="btn small" data-act="edit">Edit</button>
           <button class="btn small ghost" data-act="del" title="Remove">✕</button>
         </td>
@@ -365,7 +365,8 @@
       return `${trans}
       <div class="set-row ${t.role}" data-i="${i}">
         <span class="num">${String(i + 1).padStart(2, '0')}</span>
-        <span><b>${esc(t.title)}</b> <span class="muted">· ${esc(t.artist)}</span></span>
+        <span><b>${esc(t.title)}</b> <span class="muted">· ${esc(t.artist)}</span>
+          <span class="meta-sm">${t.bpm ? t.bpm + ' BPM' : '— BPM'} · ${esc(t.key || '—')} · ${ROLE_LABEL[t.role]}</span></span>
         <span class="hide-sm">${t.bpm ? t.bpm + ' BPM' : '—'}</span>
         <span class="hide-sm">${esc(t.key || '—')}</span>
         <span class="hide-sm badge ${t.role}">${ROLE_LABEL[t.role]}</span>

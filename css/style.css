@@ -160,3 +160,87 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
   .set-row { grid-template-columns: 24px 1fr auto; }
   .set-row .hide-sm { display: none; }
 }
+
+/* ---------- touch & mobile ---------- */
+.tab .ti { display: none; }
+html { -webkit-text-size-adjust: 100%; }
+button, a, label { -webkit-tap-highlight-color: transparent; }
+.c-actions { white-space: nowrap; }
+.set-row .meta-sm { display: none; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .topbar { position: static; backdrop-filter: none; background: var(--bg); padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); }
+  h1 { font-size: 20px; }
+
+  /* bottom tab bar */
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    background: rgba(17, 17, 24, 0.97); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    border-radius: 10px; padding: 6px 2px; font-size: 11px; position: relative;
+  }
+  .tab .ti { display: block; font-size: 20px; line-height: 1.1; }
+  .tab.active { background: none; color: var(--accent); }
+  .tab .pill { position: absolute; top: 0; right: calc(50% - 26px); margin: 0; }
+
+  /* 16px inputs stop iOS from zooming on focus */
+  input, select, textarea, .field input, .field select, .field textarea { font-size: 16px; }
+  .btn { padding: 10px 14px; }
+  .btn.small { padding: 7px 10px; font-size: 13px; }
+  .chip { padding: 8px 12px; }
+
+  .view-head { align-items: stretch; }
+  .view-head > .btn, .view-head > .field { width: 100%; justify-content: center; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters .chip, .filters .check, .filters select { flex: 0 0 auto; white-space: nowrap; }
+  .filters input[type=search] { flex: 0 0 180px; min-width: 180px; }
+  #view-discover .filters input[type=search], #view-library .filters input[type=search] { order: -1; }
+
+  .grid { grid-template-columns: 1fr; }
+  .card .save { font-size: 26px; padding: 4px; top: 6px; right: 6px; }
+  .links a { padding: 5px 10px; font-size: 13px; }
+  .two-col { grid-template-columns: 1fr; }
+  .panel { padding: 14px; }
+
+  /* library table -> cards */
+  .table-wrap { background: none; border: 0; overflow: visible; }
+  #library-table thead { display: none; }
+  #library-table, #library-table tbody { display: block; }
+  #library-table tr {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; margin-bottom: 10px;
+  }
+  #library-table td { display: flex; flex-direction: column; gap: 3px; padding: 0; border: 0; min-width: 0; }
+  #library-table td[data-label]::before { content: attr(data-label); font-size: 11px; color: var(--muted); }
+  #library-table td.c-track { grid-column: 1 / -1; padding-right: 0; }
+  #library-table td.c-notes { grid-column: 1 / -1; }
+  #library-table td.c-notes.is-empty { display: none; }
+  #library-table td.c-notes .t-notes { max-width: none; }
+  #library-table td.c-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; gap: 8px; }
+  #library-table td input.cell, #library-table td select.cell { width: 100%; }
+  #library-table td input[type=checkbox] { width: 22px; height: 22px; }
+  .stars { font-size: 22px; }
+
+  /* set builder */
+  .builder-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .builder-controls .field:first-child, .builder-controls .check, #build-set { grid-column: 1 / -1; }
+  .builder-controls input[type=number] { width: 100%; }
+  #build-set { justify-content: center; padding: 12px; }
+  #set-output .view-head { flex-direction: column; }
+  #set-output .actions-row .btn { flex: 1; justify-content: center; }
+  .set-row { grid-template-columns: 26px 1fr auto; padding: 8px; }
+  .set-row .meta-sm { display: block; }
+  .transition { padding-left: 36px; }
+
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  dialog { padding: 16px; max-height: 90vh; overflow-y: auto; }
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 92vw; text-align: center; border-radius: 14px; }
+}
