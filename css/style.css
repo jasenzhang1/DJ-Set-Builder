@@ -533,3 +533,26 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .tag-edit input { background: none; border: 0; padding: 3px 0; color: inherit; min-width: 3ch; }
 .tag-edit button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 4px; }
 .tag-add input { width: 90px; padding: 3px 8px; border-radius: 999px; }
+
+/* ---------- discography timeline ---------- */
+.tabs-inline { display: flex; gap: 8px; margin: 14px 0 4px; }
+.disco-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.timeline { border-left: 2px solid var(--line); margin-left: 6px; padding-left: 16px; }
+.tl-year { position: relative; margin-bottom: 14px; }
+.tl-year h3 { margin: 0 0 6px; font-size: 18px; }
+.tl-year h3::before { content: ''; position: absolute; left: -23px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.rel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 6px; overflow: hidden; }
+.rel.open { border-color: var(--accent); }
+.rel-head { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 48px 1fr auto auto; gap: 12px; align-items: center; width: 100%; padding: 8px 10px; }
+.rel-head:focus-visible { outline: 2px solid var(--accent); }
+.rel-head img, .rel-noart { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--panel-2); }
+.rel-meta { display: flex; flex-direction: column; min-width: 0; }
+.rel-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-caret { color: var(--muted); transition: transform 0.15s; }
+.rel.open .rel-caret { transform: rotate(180deg); }
+.rel-body { padding: 0 10px 10px; }
+.rel-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.badge.rel-album { background: rgba(255, 61, 127, 0.18); }
+.badge.rel-ep { background: rgba(56, 225, 198, 0.18); }
+.badge.rel-single { background: var(--panel-2); }
+.badge.rel-compile { background: rgba(255, 200, 80, 0.15); }

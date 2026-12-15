@@ -87,6 +87,28 @@ const Catalog = (() => {
     };
   }
 
+  // Every release on the artist's Deezer page (albums, EPs, singles, compilations), newest first.
+  // Deezer often lists a release twice (explicit and clean); keep one of each.
+  const TYPES = { album: 'Album', ep: 'EP', single: 'Single', compile: 'Compilation' };
+  async function discography(id) {
+    const all = [];
+    for (let index = 0; index < 1000; index += 100) {
+      const page = await deezer(`artist/${id}/albums?limit=100&index=${index}`);
+      all.push(...(page.data || []));
+      if (!page.next || !(page.data || []).length) break;
+    }
+    const seen = new Set();
+    return all
+      .map((a) => ({ id: a.id, title: a.title, type: TYPES[a.record_type] ? a.record_type : 'album', typeLabel: TYPES[a.record_type] || 'Album',
+        date: a.release_date || '', art: a.cover_medium || a.cover || '', link: a.link }))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .filter((a) => { const k = `${a.title.toLowerCase().trim()}|${a.type}|${a.date}`; return !seen.has(k) && seen.add(k); });
+  }
+  async function releaseTracks(rel) {
+    const data = await deezer(`album/${rel.id}/tracks?limit=100`);
+    return (data.data || []).map((r) => dzTrack({ ...r, album: { title: rel.title, cover_medium: rel.art } }));
+  }
+
   // YouTube search with the user's API key. Each search costs 100 of the 10,000 free daily units, so cache it.
   async function youtube(q) {
     const key = Player.settings.ytKey;
@@ -120,5 +142,5 @@ const Catalog = (() => {
     }
   }
 
-  return { search, artistTop, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
+  return { search, artistTop, discography, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();

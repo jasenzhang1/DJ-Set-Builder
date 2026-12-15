@@ -384,7 +384,7 @@ const Player = (() => {
           if (id !== reqId) return;
           if (e.data === YT.PlayerState.PLAYING) emit({ status: 'playing' });
           else if (e.data === YT.PlayerState.PAUSED) emit({ status: 'paused' });
-          else if (e.data === YT.PlayerState.ENDED) emit({ status: 'paused' });
+          else if (e.data === YT.PlayerState.ENDED) emit({ status: 'paused', progress: 1 });
         },
       },
     });

@@ -315,7 +315,12 @@
             ? '<button class="btn small" data-follow>Following ✓</button>'
             : '<button class="btn small primary" data-follow>+ Follow</button>'}
           <span class="muted small">New releases show up in your Feed.</span></div></div>
-          <div class="cat-sec"><h2>Top tracks</h2>${trackRows(p.tracks)}</div>
+          <div class="tabs-inline" role="tablist">
+            <button role="tab" class="chip${p.tab !== 'disco' ? ' active' : ''}" data-atab="top">Top tracks</button>
+            <button role="tab" class="chip${p.tab === 'disco' ? ' active' : ''}" data-atab="disco">Discography${Array.isArray(p.disco) ? ` (${p.disco.length})` : ''}</button>
+          </div>`;
+        html += p.tab === 'disco' ? discoHtml(p)
+          : `<div class="cat-sec"><h2>Top tracks</h2>${trackRows(p.tracks)}</div>
           ${ytSection(`${p.artist.name} remix`, `${p.artist.name} remixes & edits`)}`;
       }
     } else {
@@ -384,9 +389,96 @@
     renderCatalog();
   }
 
+  // ---------- discography timeline ----------
+  let discoItems = [];       // track rows inside opened releases (play / save look up here)
+  const relOpen = new Map(); // release id -> tracks | 'loading' | error message
+  function discoHtml(p) {
+    discoItems = [];
+    if (p.disco === 'loading' || !p.disco) return '<p class="muted">Loading discography…</p>';
+    if (typeof p.disco === 'string') return `<p class="empty">${esc(p.disco)}</p>`;
+    if (!p.disco.length) return '<p class="empty">Deezer lists no releases for this artist.</p>';
+    const f = p.discoFilter || 'all';
+    const counts = { all: p.disco.length };
+    for (const r of p.disco) counts[r.type] = (counts[r.type] || 0) + 1;
+    const names = { all: 'All', album: 'Albums', ep: 'EPs', single: 'Singles', compile: 'Compilations' };
+    let list = p.disco.filter((r) => f === 'all' || r.type === f);
+    if (p.discoOrder === 'old') list = list.slice().reverse();
+    const years = [];
+    for (const r of list) {
+      const y = r.date.slice(0, 4) || 'Unknown';
+      if (!years.length || years[years.length - 1].y !== y) years.push({ y, rels: [] });
+      years[years.length - 1].rels.push(r);
+    }
+    const rel = (r) => {
+      const open = relOpen.get(r.id);
+      let body = '';
+      if (open === 'loading') body = '<p class="muted small">Loading songs…</p>';
+      else if (typeof open === 'string') body = `<p class="empty">${esc(open)}</p>`;
+      else if (Array.isArray(open)) {
+        body = `<div class="rel-actions"><button class="btn small primary" data-playall="${r.id}">▶ Play all</button>
+          <a class="btn small ghost" href="${esc(r.link)}" target="_blank" rel="noopener">Deezer ↗</a></div>${trackRows(open, discoItems)}`;
+      }
+      const d = r.date ? new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+      return `<div class="rel${open ? ' open' : ''}">
+        <button class="rel-head" data-rel="${r.id}" aria-expanded="${!!open}">
+          ${r.art ? `<img src="${esc(r.art)}" alt="" loading="lazy">` : '<span class="rel-noart"></span>'}
+          <span class="rel-meta"><b>${esc(r.title)}</b><span class="muted small">${d}</span></span>
+          <span class="badge rel-${r.type}">${r.typeLabel}</span>
+          <span class="rel-caret">▾</span>
+        </button>
+        ${open ? `<div class="rel-body">${body}</div>` : ''}
+      </div>`;
+    };
+    return `<div class="cat-sec disco">
+      <div class="disco-bar">
+        <div class="filters">${Object.keys(names).filter((k) => counts[k]).map((k) =>
+          `<button class="chip${f === k ? ' active' : ''}" data-dfilter="${k}">${names[k]} <span class="muted">${counts[k]}</span></button>`).join('')}</div>
+        <button class="btn small ghost" data-dorder>${p.discoOrder === 'old' ? 'Oldest first ↑' : 'Newest first ↓'}</button>
+      </div>
+      <div class="timeline">${years.map((y) => `<section class="tl-year"><h3>${y.y}<span class="muted small"> · ${y.rels.length}</span></h3>${y.rels.map(rel).join('')}</section>`).join('')}</div>
+    </div>`;
+  }
+  async function loadDisco() {
+    const p = cat.artistPage;
+    if (!p?.artist || p.disco) return;
+    p.disco = 'loading';
+    renderCatalog();
+    try { p.disco = await Catalog.discography(p.artist.id); } catch (e) { p.disco = `Couldn't load the discography: ${e.message}`; }
+    if (cat.artistPage === p) renderCatalog();
+  }
+  async function toggleRelease(id) {
+    const p = cat.artistPage;
+    const r = Array.isArray(p?.disco) && p.disco.find((x) => String(x.id) === String(id));
+    if (!r) return;
+    if (relOpen.has(r.id) && relOpen.get(r.id) !== 'loading') { relOpen.delete(r.id); renderCatalog(); return; }
+    relOpen.set(r.id, 'loading');
+    renderCatalog();
+    try {
+      const tracks = await Catalog.releaseTracks(r);
+      await Meta.credits(tracks).catch(() => {});
+      relOpen.set(r.id, tracks.length ? tracks : 'No songs listed for this release.');
+    } catch (e) { relOpen.set(r.id, `Couldn't load the songs: ${e.message}`); }
+    renderCatalog();
+  }
+
+  // Play a list in order: when one song ends, the next starts. Playing anything else stops the queue.
+  let queue = null;
+  function playQueue(tracks, i = 0) {
+    if (i >= tracks.length) { queue = null; return; }
+    queue = { tracks, i };
+    Player.play(tracks[i]).catch((err) => { toast(err.message); if (queue?.tracks === tracks) playQueue(tracks, i + 1); });
+  }
+  Player.onChange((s) => {
+    if (!queue || !s.key) return;
+    const cur = queue.tracks[queue.i];
+    if (s.key !== Player.keyOf(cur)) { queue = null; return; }
+    if (s.status === 'paused' && s.progress === 1) playQueue(queue.tracks, queue.i + 1);
+  });
+
   async function openArtist(id) {
     cat.view = 'artist';
     cat.artistPage = { artist: null, tracks: [] };
+    relOpen.clear();
     renderCatalog();
     $('#catalog').scrollIntoView({ block: 'start', behavior: 'smooth' });
     try {
@@ -427,6 +519,28 @@
     if (e.target.closest('[data-cat-back]')) { cat.view = cat.results ? 'results' : null; renderCatalog(); return; }
     const ar = e.target.closest('[data-artist]');
     if (ar) { openArtist(ar.dataset.artist); return; }
+    const p = cat.artistPage;
+    const tab = e.target.closest('[data-atab]');
+    if (tab && p) { p.tab = tab.dataset.atab; renderCatalog(); if (p.tab === 'disco') loadDisco(); return; }
+    const df = e.target.closest('[data-dfilter]');
+    if (df && p) { p.discoFilter = df.dataset.dfilter; renderCatalog(); return; }
+    if (e.target.closest('[data-dorder]') && p) { p.discoOrder = p.discoOrder === 'old' ? 'new' : 'old'; renderCatalog(); return; }
+    const relBtn = e.target.closest('[data-rel]');
+    if (relBtn) { toggleRelease(relBtn.dataset.rel); return; }
+    const pa = e.target.closest('[data-playall]');
+    if (pa) { const t = relOpen.get(Number(pa.dataset.playall)) || relOpen.get(pa.dataset.playall); if (Array.isArray(t)) playQueue(t); return; }
+    if (e.target.closest('.disco')) {
+      // ▶ on a song in a release plays from there to the end of the release, like an album.
+      const row = e.target.closest('.trow');
+      if (row && e.target.closest('.play')) {
+        const t = discoItems[Number(row.dataset.ci)];
+        if (Player.state.key === Player.keyOf(t) && Player.state.status !== 'stopped') { Player.toggle(t); return; }
+        const list = [...relOpen.values()].find((v) => Array.isArray(v) && v.includes(t));
+        if (list) playQueue(list, list.indexOf(t)); else Player.toggle(t).catch((err) => toast(err.message));
+        return;
+      }
+      if (trackRowClick(e, discoItems)) return;
+    }
     const yb = e.target.closest('[data-yt]');
     if (yb) { searchYouTube(yb.dataset.yt); return; }
     if (e.target.closest('[data-follow]') && cat.artistPage?.artist) {
