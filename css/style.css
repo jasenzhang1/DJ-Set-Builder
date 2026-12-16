@@ -697,6 +697,13 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .w-facts { color: var(--text) !important; }
 .w-with { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 2px; }
 .w-with .w-save { font-size: 16px; width: 26px; height: 26px; }
+.w-mash { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 12px; }
+.w-mash-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.w-part { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); }
+.w-part-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.w-part-play { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--accent-2); background: none; color: var(--accent-2); font-size: 10px; cursor: pointer; padding: 0; }
+.w-part-play:hover { background: var(--accent-2); color: #000; }
+.w-part .w-save { font-size: 16px; width: 26px; height: 26px; }
 
 @media (max-width: 1000px) {
   .watch-grid { grid-template-columns: 1fr; }

@@ -119,6 +119,27 @@ const Mixes = (() => {
     return { time, approx, artist, title, label, unknown, raw: s };
   }
 
+  // The songs inside a mashup, so each can be previewed and saved on its own.
+  //   "A vs. B - X vs. Y (DJ Mashup)" -> A - X, B - Y
+  //   "A - X vs. B - Y"               -> A - X, B - Y  (parsed as artist "A", title "X vs. B - Y")
+  // "A vs. B - X" is a collaboration credit, not a mashup: only a "vs." in the title splits.
+  const VS = /\s+vs\.?\s+/i;
+  function mashupParts(t) {
+    if (!t || t.unknown || !VS.test(t.title || '')) return [];
+    const titles = t.title.split(VS).map((x) => x.trim()).filter(Boolean);
+    if (titles.length < 2) return [];
+    const artists = String(t.artist || '').split(VS).map((x) => x.trim()).filter(Boolean);
+    const paired = artists.length === titles.length;
+    const parts = titles.map((x, i) => {
+      // Tags that describe the mashup itself, not one of its songs.
+      const title = x.replace(/\s*[([][^)\]]*\b(mash ?up|bootleg mix|blend)\b[^)\]]*[)\]]/gi, '').trim();
+      const own = title.match(/^(.+?)\s[-–—]\s(.+)$/); // "B - Y": the part names its own artist
+      if (own) return { artist: own[1].trim(), title: own[2].trim() };
+      return { artist: paired ? artists[i] : (i === 0 || !artists.length ? artists[0] || t.artist : t.artist), title };
+    }).filter((x) => x.artist && x.title && !/^(id|\?+)$/i.test(x.title) && !/^(id|\?+)$/i.test(x.artist));
+    return parts; // one known song is still worth showing when the other side is an ID
+  }
+
   // Recordings in {{Player}} templates and links: YouTube, SoundCloud, Mixcloud.
   function players(text) {
     const out = [];
@@ -409,6 +430,6 @@ const Mixes = (() => {
     };
   }
 
-  return { parsePasted, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
+  return { parsePasted, mashupParts, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
 })();
 if (typeof module !== 'undefined') module.exports = Mixes;

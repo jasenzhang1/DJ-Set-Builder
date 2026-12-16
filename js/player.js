@@ -5,7 +5,7 @@
 //   spotify        : user's own Spotify app (PKCE login) for search + Spotify embed player, and playlist sync.
 const Player = (() => {
   const $ = (s) => document.querySelector(s);
-  const CACHE_KEY = 'crate.previewCache.v1';
+  const CACHE_KEY = 'crate.previewCache.v2'; // v2: stricter matching, drops older wrong-version matches
   const SETTINGS_KEY = 'crate.music.v1';
   const DEEZER_TTL = 6 * 3600 * 1000; // Deezer preview URLs carry expiring tokens
 
@@ -20,36 +20,89 @@ const Player = (() => {
   const keyOf = (t) => t.ytId ? `yt:${t.ytId}` : t.deezerId ? `dz:${t.deezerId}` : `${(t.artist || '').toLowerCase().trim()}::${(t.title || '').toLowerCase().trim()}`;
 
   // ---------- matching ----------
+  // A result counts only if it is the same song AND the same version. Asked for a remix, the original
+  // is not a match (and vice versa): better to say "not found" than to play something else.
   const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   const stripParens = (s) => String(s || '').replace(/\(.*?\)|\[.*?\]/g, '');
-  const artistTokens = (a) => String(a || '').split(/,|&|\bx\b|\bfeat\.?|\bft\.?|\band\b|\bvs\.?/i).map(norm).filter(Boolean);
-  const versionOf = (title) => {
-    const m = String(title).match(/\((.*?)\)/);
-    return m && !/original|extended|radio/i.test(m[1]) ? norm(m[1].replace(/remix|edit|mix/ig, '')) : '';
-  };
+  const artistTokens = (a) => String(a || '').split(/,|&|\bx\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\band\b|\bvs\.?|\bwith\b/i).map(norm).filter(Boolean);
+  const hasWord = (hay, w) => ` ${hay} `.includes(` ${w} `);
+  // Bracket tags that name the same recording, not a different version.
+  const NEUTRAL = /^(original|original mix|original version|extended|extended mix|extended version|extended edit|radio edit|radio mix|radio version|edit|single|single version|single edit|album version|main mix|mixed|explicit|clean|remaster|remastered|(\d{4} )?remaster(ed)?( \d{4})?( version)?|(feat|ft|featuring|with|from|prod|prod by) .*)$/;
+  const VERSION_FILLER = new Set(['remix', 'mix', 'extended', 'original', 'radio', 'version', 'official', 'the']);
+
+  // "Summer - Fisher Remix" / "Summer (Fisher Remix) [Extended]" -> { base: 'summer', versions: ['fisher remix'] }
+  function parts(title) {
+    let s = String(title || '');
+    const tags = [];
+    s = s.replace(/\(([^)]*)\)|\[([^\]]*)\]/g, (_, a, b) => { tags.push(a ?? b); return ' '; });
+    const dash = s.match(/\s[-–—]\s(.+)$/); // Spotify and Deezer write versions after a dash
+    if (dash) { tags.push(dash[1]); s = s.slice(0, dash.index); }
+    s = s.replace(/\s(feat|ft|featuring)\.?\s.*$/i, '');
+    return { base: norm(s), versions: tags.map(norm).filter((x) => x && !NEUTRAL.test(x)) };
+  }
+  const versionKey = (v) => v.split(' ').filter((w) => !VERSION_FILLER.has(w));
+
+  // Same version? Wanted "Fisher Remix": a result tag must name Fisher (or the result is by Fisher) and be
+  // a remix-type tag. Wanted the original: the result must carry no remix/edit/live/etc. tag at all.
+  function sameVersion(want, got, resArtist = '') {
+    if (!want.length) return !got.length;
+    return want.every((w) => {
+      const key = versionKey(w);
+      return got.some((g) => {
+        if (!key.length) return hasWord(g, 'remix') || hasWord(g, 'mix');
+        const inTag = key.filter((k) => hasWord(g, k));
+        return inTag.length && key.every((k) => inTag.includes(k) || hasWord(resArtist, k));
+      });
+    });
+  }
 
   function score(track, resTitle, resArtist) {
-    const want = norm(stripParens(track.title));
-    const gotFull = norm(resTitle);
-    const got = norm(stripParens(resTitle));
-    let s;
-    if (got === want) s = 5;
-    else if (got.includes(want) || want.includes(got)) s = 3;
-    else return -1;
+    const w = parts(track.title);
+    const g = parts(resTitle);
+    if (!w.base || w.base !== g.base) return -1;
     const ra = norm(resArtist);
-    const hits = artistTokens(track.artist).filter((t) => ra.includes(t) || gotFull.includes(t)).length;
+    if (!sameVersion(w.versions, g.versions, ra)) return -1;
+    const gotFull = norm(resTitle);
+    const hits = artistTokens(track.artist).filter((t) => hasWord(ra, t) || hasWord(gotFull, t)).length;
     if (!hits) return -1;
-    s += hits;
-    const ver = versionOf(track.title);
-    if (ver) s += gotFull.includes(ver) ? 3 : -2;
-    else {
-      // Asked for the original: prefer results without a different version in brackets.
-      const extra = (String(resTitle).match(/\((.*?)\)|\[(.*?)\]/g) || []).map(norm).filter((x) => !/original|extended|radio edit/.test(x));
-      if (extra.some((x) => /remix|edit|bootleg|vip|rework|flip|dub|club mix|mix/.test(x))) s -= 2;
-      else if (extra.length) s -= 1;
-    }
-    return s;
+    return 5 + hits;
+  }
+
+  // YouTube video titles carry the artist and extra words: "Calvin Harris - Summer (Fisher Remix) [Official Audio]".
+  const YT_NOISE = /\b(official( music)? (video|audio|visualizer|lyric video)|lyric video|lyrics?|visualizer|audio|hd|hq|4k|out now|free download|premiere)\b/g;
+  const YT_OTHER = /\b(remix|edit|bootleg|vip|rework|flip|mashup|cover|live|sped up|slowed|nightcore|reverb|8d|karaoke|instrumental|acoustic|reaction|tutorial|type beat|loop|hour)\b/;
+  function ytScore(track, videoTitle, channel) {
+    const w = parts(track.title);
+    if (!w.base) return -1;
+    const full = norm(videoTitle).replace(YT_NOISE, ' ').replace(/\s+/g, ' ').trim();
+    const outside = norm(stripParens(videoTitle));
+    if (!hasWord(outside, w.base)) return -1;
+    const hits = artistTokens(track.artist).filter((t) => hasWord(full, t) || hasWord(norm(channel), t)).length;
+    if (!hits) return -1;
+    // Whatever's left after the artist and title must be the wanted version, nothing else.
+    let rest = ` ${full} `.replace(` ${w.base} `, ' ');
+    for (const t of artistTokens(track.artist)) rest = rest.replace(` ${t} `, ' ');
+    rest = rest.replace(/\b(original mix|extended mix|radio edit|extended|feat|ft)\b/g, ' ');
+    const ok = w.versions.length
+      ? w.versions.every((v) => versionKey(v).every((k) => hasWord(full, k)))
+        && !YT_OTHER.test(w.versions.reduce((r, v) => r.replace(new RegExp(`\\b(${v.split(' ').join('|')})\\b`, 'g'), ' '), rest))
+      : !YT_OTHER.test(rest);
+    return ok ? 5 + hits : -1;
+  }
+
+  // Unnamed tracks ("ID - ID", "Fisher - ID (ID Remix)") have nothing to look up.
+  const isUnknown = (t) => /^(id|\?+|unknown)$/i.test(String(t.title || '').trim()) || /^(id|\?+)$/i.test(String(t.artist || '').trim())
+    || /\(\s*id( remix| edit)?\s*\)/i.test(String(t.title || ''));
+
+  // What to say when nothing matches: name the missing version rather than imply the song is unavailable.
+  function missMessage(t) {
+    if (isUnknown(t)) return `“${t.artist} - ${t.title}” is unreleased or unidentified, so there's no preview`;
+    const tag = (String(t.title).match(/\(([^)]*)\)|\[([^\]]*)\]|\s[-–—]\s(.+)$/g) || [])
+      .map((x) => x.replace(/^\s*[-–—(\[]\s*|[)\]]\s*$/g, '').trim()).find((x) => !NEUTRAL.test(norm(x)));
+    const base = stripParens(t.title).replace(/\s[-–—]\s.+$/, '').trim();
+    return tag ? `Couldn't find the ${tag} of “${base}”, so nothing's playing rather than a different version`
+      : `No preview found for “${t.title}”`;
   }
   const best = (track, items, title, artist) => items
     .map((x) => ({ x, s: score(track, title(x), artist(x)) }))
@@ -57,8 +110,9 @@ const Player = (() => {
     .sort((a, b) => b.s - a.s)[0]?.x;
 
   const queryOf = (t) => {
-    const ver = versionOf(t.title);
-    return `${artistTokens(t.artist)[0] || t.artist} ${stripParens(t.title)} ${ver}`.replace(/\s+/g, ' ').trim();
+    const { versions } = parts(t.title);
+    const base = stripParens(t.title).replace(/\s[-–—]\s.+$/, '');
+    return `${artistTokens(t.artist)[0] || t.artist} ${base} ${versions.map((v) => versionKey(v).join(' ')).join(' ')}`.replace(/\s+/g, ' ').trim();
   };
 
   // ---------- JSONP (Apple and Deezer search have no CORS headers) ----------
@@ -107,19 +161,21 @@ const Player = (() => {
   }
 
   // ---------- YouTube ----------
+  const decodeHtml = (s) => { const el = document.createElement('textarea'); el.innerHTML = String(s || ''); return el.value; };
   async function findYouTube(t) {
     const k = `yt:${keyOf(t)}`;
     if (cache[k]) return cache[k];
     if (!settings.ytKey) throw new Error('Add a YouTube API key in Connect first');
     const q = encodeURIComponent(`${t.artist} ${t.title}`);
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=1&q=${q}&key=${encodeURIComponent(settings.ytKey)}`);
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=10&q=${q}&key=${encodeURIComponent(settings.ytKey)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(`YouTube: ${data.error?.message || res.status}`);
-    const v = data.items?.[0];
+    // The top search result is often another song or version: take the first one that really matches.
+    const v = (data.items || []).find((x) => ytScore(t, decodeHtml(x.snippet?.title), x.snippet?.channelTitle || '') >= 0);
     if (!v) return null;
     const hit = {
       provider: 'youtube', id: v.id.videoId, link: `https://www.youtube.com/watch?v=${v.id.videoId}`,
-      art: v.snippet.thumbnails?.default?.url, name: v.snippet.title, artist: v.snippet.channelTitle,
+      art: v.snippet.thumbnails?.default?.url, name: decodeHtml(v.snippet.title), artist: v.snippet.channelTitle,
     };
     cache[k] = hit; saveCache();
     return hit;
@@ -420,6 +476,7 @@ const Player = (() => {
     }
     // Catalog results come with their own clip; use it unless a full-track source is chosen.
     if (t._info && src === 'auto') return t._info;
+    if (isUnknown(t)) return null;
     if (src === 'youtube') return findYouTube(t);
     if (src === 'spotify') return Spotify.find(t);
     let hit = await findPreview(t);
@@ -441,7 +498,7 @@ const Player = (() => {
       if (id !== reqId) return;
       if (!info) {
         emit({ key: null, status: 'stopped', track: null });
-        throw new Error(`No preview found for “${t.title}”`);
+        throw new Error(missMessage(t));
       }
       emit({ info });
       if (info.provider === 'youtube') await playYouTube(info, id);
@@ -493,7 +550,7 @@ const Player = (() => {
   }
 
   return {
-    keyOf, jsonp, toggle, play, pause, resume, stop, seek, Spotify, loadYouTubeApi,
+    keyOf, jsonp, score, toggle, play, pause, resume, stop, seek, Spotify, loadYouTubeApi,
     onChange: (fn) => listeners.push(fn),
     get state() { return state; },
     get settings() { return settings; },

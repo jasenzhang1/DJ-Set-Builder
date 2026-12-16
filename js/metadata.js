@@ -48,24 +48,15 @@ const Meta = (() => {
 
   // Find the track on Deezer when we don't already know its id.
   async function findDeezer(t) {
-    const want = norm(t.title);
-    const artists = splitArtists(t.artist);
+    // Same song and same version only (Player.score): a remix never borrows the original's facts.
+    const pick = (items) => items.map((r) => {
+      const title = r.title_version && !r.title.includes(r.title_version) ? `${r.title} ${r.title_version}` : r.title;
+      return { r, s: Player.score(t, title, r.artist?.name) };
+    }).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s || (b.r.rank || 0) - (a.r.rank || 0))[0]?.r || null;
     const q = `artist:"${splitArtists(t.artist)[0] || t.artist}" track:"${String(t.title).replace(/\(.*?\)|\[.*?\]/g, '').trim()}"`;
-    let items = (await dz(`search?limit=15&q=${encodeURIComponent(q)}`)).data || [];
-    if (!items.length) items = (await dz(`search?limit=15&q=${encodeURIComponent(`${t.artist} ${t.title}`)}`)).data || [];
-    const scored = items.map((r) => {
-      const got = norm(r.title);
-      let s = got === want ? 5 : (got.includes(want) || want.includes(got)) ? 2 : -9;
-      const ra = norm(r.artist?.name);
-      s += artists.some((a) => ra.includes(a) || a.includes(ra)) ? 3 : -9;
-      // Prefer the same version (remix name in brackets).
-      const ver = (String(t.title).match(/\((.*?)\)/) || [])[1];
-      const theirs = `${r.title_version || ''} ${(r.title.match(/\((.*?)\)/) || [])[1] || ''}`;
-      if (ver) s += norm(theirs).includes(norm(ver)) ? 2 : -1;
-      else if (/remix|edit|bootleg|vip|rework|dub|mix\b/i.test(theirs) && !/original|extended|radio/i.test(theirs)) s -= 4;
-      return { r, s };
-    }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || (b.r.rank || 0) - (a.r.rank || 0));
-    return scored[0]?.r || null;
+    const hit = pick((await dz(`search?limit=25&q=${encodeURIComponent(q)}`)).data || []);
+    // A remix can rank below the original's many releases: search again with the version words.
+    return hit || pick((await dz(`search?limit=25&q=${encodeURIComponent(`${t.artist} ${t.title}`)}`)).data || []);
   }
 
   // Facts about one recording from MusicBrainz: by ISRC first, then by title + artist search.
