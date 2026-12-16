@@ -493,7 +493,7 @@ const Player = (() => {
   }
 
   return {
-    keyOf, jsonp, toggle, play, pause, resume, stop, seek, Spotify,
+    keyOf, jsonp, toggle, play, pause, resume, stop, seek, Spotify, loadYouTubeApi,
     onChange: (fn) => listeners.push(fn),
     get state() { return state; },
     get settings() { return settings; },

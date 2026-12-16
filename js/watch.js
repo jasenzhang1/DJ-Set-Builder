@@ -1,0 +1,449 @@
+// Watch a DJ set and follow along: the recording, a timeline of every track in it, what's playing now
+// and what's next, with save and preview on every song. Its own page: #watch/<set link>.
+const Watch = (() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  let deps = null;   // helpers from app.js: esc, toast, hms, toggleLibrary, saveSet, isSetSaved, back
+  let set = null;    // the set on screen
+  let segs = [];     // timed tracks: { i, start, end, track, layered: [...] }
+  let untimed = [];  // tracks without a time
+  let duration = 0;
+  let now = -1;      // index into segs of what's playing
+  let player = null; // { kind, time(), seek(s), play(), pause(), toggle(), destroy() }
+  let poll = null;
+  let current = 0;   // playback position, seconds
+  let playing = false;
+  let seekHold = null; // { to, until }: the time you jumped to, until the player catches up
+
+  const esc = (s) => deps.esc(s);
+  const hms = (s) => deps.hms(Math.max(0, Math.round(s)));
+
+  // A colour per song, so the same track always looks the same on the timeline.
+  function hue(t) {
+    let h = 0;
+    for (const c of `${t.artist}|${t.title}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return h % 360;
+  }
+
+  // ---------- the timeline model ----------
+  function build(s) {
+    const list = s.tracks || [];
+    segs = [];
+    untimed = [];
+    for (const t of list) {
+      if (t.layered) { if (segs.length) segs[segs.length - 1].layered.push(t); continue; }
+      if (t.time == null) { untimed.push(t); continue; }
+      segs.push({ start: t.time, end: 0, track: t, layered: [] });
+    }
+    segs.sort((a, b) => a.start - b.start);
+    const est = parseDur(s.duration) || (segs.length ? segs[segs.length - 1].start + 300 : 0);
+    setDuration(est);
+  }
+  function parseDur(d) {
+    const p = (d || '').split(':').map(Number);
+    if (p.length < 2 || p.some(Number.isNaN)) return 0;
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
+  }
+  function setDuration(d) {
+    const last = segs.length ? segs[segs.length - 1].start + 60 : 0;
+    duration = Math.max(d || 0, last);
+    segs.forEach((g, i) => { g.i = i; g.end = i + 1 < segs.length ? segs[i + 1].start : duration; });
+  }
+  const segAt = (t) => { let k = -1; for (let i = 0; i < segs.length; i++) if (segs[i].start <= t + 0.5) k = i; return k; };
+
+  // ---------- players ----------
+  function loadScript(src, ready) {
+    if (ready()) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => res();
+      s.onerror = () => rej(new Error('Could not load the player'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function mountYouTube(id) {
+    $('#watch-stage').innerHTML = '<div class="watch-video"><div id="watch-yt"></div></div>';
+    await Player.loadYouTubeApi();
+    return new Promise((resolve) => {
+      const yt = new YT.Player('watch-yt', {
+        videoId: id,
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: () => {
+            const d = yt.getDuration?.();
+            if (d) setDuration(d);
+            resolve({
+              kind: 'youtube',
+              time: () => yt.getCurrentTime?.() || 0,
+              seek: (s) => { yt.seekTo(s, true); yt.playVideo(); },
+              play: () => yt.playVideo(),
+              pause: () => yt.pauseVideo?.(),
+              toggle: () => (yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo()),
+              isPlaying: () => yt.getPlayerState?.() === 1,
+              destroy: () => yt.destroy?.(),
+            });
+          },
+          onStateChange: (e) => { playing = e.data === 1; renderPlayState(); if (e.data === 1) Player.stop(); },
+        },
+      });
+    });
+  }
+
+  async function mountSoundCloud(url) {
+    $('#watch-stage').innerHTML = `<iframe id="watch-sc" class="watch-audio" allow="autoplay" title="Set recording"
+      src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23ff3d7f&visual=true&show_comments=false&show_teaser=false"></iframe>`;
+    await loadScript('https://w.soundcloud.com/player/api.js', () => !!window.SC?.Widget);
+    const w = SC.Widget($('#watch-sc'));
+    let pos = 0;
+    return new Promise((resolve) => {
+      w.bind(SC.Widget.Events.READY, () => {
+        w.getDuration((ms) => { if (ms) setDuration(ms / 1000); renderTimeline(); });
+        w.bind(SC.Widget.Events.PLAY_PROGRESS, (e) => { pos = e.currentPosition / 1000; });
+        w.bind(SC.Widget.Events.PLAY, () => { playing = true; renderPlayState(); Player.stop(); });
+        w.bind(SC.Widget.Events.PAUSE, () => { playing = false; renderPlayState(); });
+        resolve({
+          kind: 'soundcloud',
+          time: () => pos,
+          seek: (s) => { w.play(); w.seekTo(s * 1000); pos = s; },
+          play: () => w.play(),
+          pause: () => w.pause(),
+          toggle: () => w.toggle(),
+          isPlaying: () => playing,
+          destroy: () => {},
+        });
+      });
+    });
+  }
+
+  function mountMixcloud(feed) {
+    $('#watch-stage').innerHTML = `<iframe class="watch-audio" allow="autoplay" title="Set recording"
+      src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&feed=${encodeURIComponent(feed)}"></iframe>
+      <p class="muted small">Mixcloud doesn't let other sites follow or jump its player, so the timeline can't move with it here.</p>`;
+    return null;
+  }
+
+  async function mount() {
+    const ps = set.players || [];
+    const yt = ps.find((p) => p.kind === 'youtube');
+    const sc = ps.find((p) => p.kind === 'soundcloud');
+    const mc = ps.find((p) => p.kind === 'mixcloud');
+    try {
+      if (yt) player = await mountYouTube(yt.id);
+      else if (sc) player = await mountSoundCloud(sc.url);
+      else if (mc) player = mountMixcloud(mc.feed);
+      else $('#watch-stage').innerHTML = `
+        <div class="watch-norec">
+          <p><b>No recording linked yet.</b> Paste the set's YouTube or SoundCloud link to watch it here and follow along.</p>
+          <form id="watch-addrec" class="catalog-bar"><input type="url" placeholder="https://www.youtube.com/watch?v=…" required><button class="btn primary">Add</button></form>
+        </div>`;
+    } catch (err) {
+      $('#watch-stage').innerHTML = `<p class="empty">${esc(err.message)}</p>`;
+    }
+    renderTimeline();
+    renderList();
+    tick(true);
+    clearInterval(poll);
+    if (player) poll = setInterval(() => tick(false), 250);
+  }
+
+  // ---------- rendering ----------
+  function ticksFor(d) {
+    const step = d > 4 * 3600 ? 3600 : d > 2 * 3600 ? 1800 : d > 3600 ? 900 : d > 1200 ? 600 : 300;
+    const out = [];
+    for (let t = step; t <= d * 0.88; t += step) out.push(t); // none right next to the end time
+    return out;
+  }
+
+  function renderTimeline() {
+    const box = $('#watch-timeline');
+    if (!box) return;
+    if (!segs.length) {
+      box.innerHTML = '<p class="muted small">This tracklist has no times, so there is no timeline. The tracks are listed below.</p>';
+      return;
+    }
+    const pct = (s) => `${(s / duration) * 100}%`;
+    box.innerHTML = `
+      <div class="tl-bar" role="slider" aria-label="Set timeline" tabindex="0" aria-valuemin="0" aria-valuemax="${Math.round(duration)}">
+        ${segs[0].start > 1 ? `<div class="tl-seg intro" style="left:0;width:${pct(segs[0].start)}"></div>` : ''}
+        ${segs.map((g) => `
+          <button class="tl-seg ${g.track.unknown ? 'unknown' : ''}" data-seg="${g.i}" style="left:${pct(g.start)};width:${pct(g.end - g.start)};--h:${hue(g.track)}"
+            aria-label="${esc(`${hms(g.start)} ${g.track.unknown ? 'ID' : `${g.track.artist} – ${g.track.title}`}`)}">
+            <span>${g.i + 1}</span>
+          </button>`).join('')}
+        <div class="tl-played" style="width:0"></div>
+        <div class="tl-head" style="left:0"></div>
+      </div>
+      <div class="tl-ticks">${ticksFor(duration).map((t) => `<span style="left:${pct(t)}">${hms(t)}</span>`).join('')}<span class="end" style="left:100%">${hms(duration)}</span></div>
+      <div class="tl-tip" hidden></div>`;
+  }
+
+  function trackName(t) {
+    return t.unknown ? '<b>ID</b> <span class="muted">unknown track</span>' : `<b>${esc(t.title)}</b><span>${esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}</span>`;
+  }
+  function libFacts(t) {
+    if (t.unknown) return '';
+    const lib = Store.findByFingerprint(t);
+    if (!lib) return '';
+    return [lib.bpm ? `${Math.round(lib.bpm)} BPM` : '', lib.key || ''].filter(Boolean).join(' · ');
+  }
+  function saveBtn(t, where) {
+    if (t.unknown) return '';
+    const on = !!Store.findByFingerprint(t);
+    return `<button class="w-save ${on ? 'on' : ''}" data-save="${where}" title="${on ? 'In your library' : 'Save to library'}" aria-label="${on ? 'In your library' : 'Save to library'}">${on ? '♥' : '♡'}</button>`;
+  }
+
+  function renderNow() {
+    const box = $('#watch-now');
+    if (!box) return;
+    const g = segs[now];
+    const next = segs[now + 1] || (now === -1 ? segs[0] : null);
+    if (!g) {
+      box.innerHTML = segs.length
+        ? `<div class="now-empty"><span class="muted small">Starts with</span>${next ? trackName(next.track) : ''}<button class="btn small" data-seg-go="0">▶ Play from the first track</button></div>`
+        : '<div class="now-empty muted small">Press play on the recording.</div>';
+      return;
+    }
+    const t = g.track;
+    const facts = libFacts(t);
+    const prev = segs[now - 1];
+    const mixIn = prev && !t.unknown && !prev.track.unknown ? deps.transitionInfo(prev.track, t) : '';
+    box.innerHTML = `
+      <div class="now-card" style="--h:${hue(t)}">
+        <div class="now-num">${g.i + 1}<small>/${segs.length}</small></div>
+        <div class="now-meta">
+          <span class="now-label">Now playing · ${hms(g.start)}</span>
+          <div class="now-title">${trackName(t)}</div>
+          ${facts ? `<span class="now-facts">${esc(facts)}</span>` : ''}
+          ${g.layered.length ? `<span class="now-with">with ${g.layered.map((l) => esc(`${l.artist} – ${l.title}`)).join(', ')}</span>` : ''}
+          ${mixIn ? `<span class="now-mixin">Mixed in: ${esc(mixIn)}</span>` : ''}
+          <div class="now-prog"><i style="width:0"></i></div>
+        </div>
+        <div class="now-act">
+          ${saveBtn(t, `seg:${g.i}`)}
+          ${t.unknown ? '' : `<button class="btn small ghost" data-preview="seg:${g.i}" title="Pause the set and play a 30-second clip of the original">▶ Original</button>`}
+        </div>
+      </div>
+      ${next ? `<button class="now-next" data-seg-go="${next.i}"><span class="muted small">Next <span id="watch-countdown"></span></span>${trackName(next.track)}</button>` : '<div class="now-next muted small">Last track</div>'}`;
+  }
+
+  function renderList() {
+    const box = $('#watch-list');
+    if (!box) return;
+    const row = (g) => {
+      const t = g.track;
+      const facts = libFacts(t);
+      return `
+      <li class="w-row ${t.unknown ? 'unknown' : ''}" data-seg="${g.i}" style="--h:${hue(t)}">
+        <button class="w-time" data-seg-go="${g.i}" ${player ? '' : 'disabled'}>${t.approx ? '~' : ''}${hms(g.start)}</button>
+        <div class="w-meta" data-seg-go="${g.i}">${trackName(t)}${facts ? `<span class="w-facts">${esc(facts)}</span>` : ''}
+          ${g.layered.map((l) => `<span class="w-with">w/ ${esc(`${l.artist} – ${l.title}`)} ${saveBtn(l, `lay:${g.i}:${g.layered.indexOf(l)}`)}</span>`).join('')}
+        </div>
+        <div class="w-act">${saveBtn(t, `seg:${g.i}`)}</div>
+        <div class="w-prog"><i></i></div>
+      </li>`;
+    };
+    const plain = untimed.map((t, k) => `
+      <li class="w-row ${t.unknown ? 'unknown' : ''}" style="--h:${hue(t)}">
+        <span class="w-time"></span><div class="w-meta">${trackName(t)}</div><div class="w-act">${saveBtn(t, `un:${k}`)}</div>
+      </li>`).join('');
+    box.innerHTML = `<ol class="w-list">${segs.map(row).join('')}${plain}</ol>`;
+  }
+
+  function renderPlayState() {
+    const b = $('#watch-play');
+    if (b) b.textContent = playing ? '❚❚' : '▶';
+  }
+
+  // Called every quarter second: move the playhead, switch "now playing" when the next track comes in.
+  function tick(force) {
+    if (player) {
+      const t = player.time();
+      // Right after a jump the player still reports the old time while it buffers: trust the jump for a moment.
+      const held = seekHold && Date.now() < seekHold.until && Math.abs(t - seekHold.to) > 2;
+      if (!held) seekHold = null;
+      if (!held && typeof t === 'number' && !Number.isNaN(t)) current = t;
+      if (player.isPlaying) { const p = player.isPlaying(); if (p !== playing) { playing = p; renderPlayState(); } }
+    }
+    const k = segAt(current);
+    if (k !== now || force) {
+      now = k;
+      renderNow();
+      document.querySelectorAll('.w-row.on, .tl-seg.on').forEach((el) => el.classList.remove('on'));
+      if (k >= 0) {
+        document.querySelectorAll(`[data-seg="${k}"]`).forEach((el) => el.classList.add('on'));
+        const row = document.querySelector(`.w-row[data-seg="${k}"]`);
+        const list = $('#watch-list');
+        // Keep the playing track in view in the side list (desktop), without yanking the page on phones.
+        if (row && list && list.scrollHeight > list.clientHeight + 4) {
+          const top = row.offsetTop - list.offsetTop;
+          if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - row.offsetHeight) list.scrollTo({ top: top - 60, behavior: 'smooth' });
+        }
+      }
+    }
+    if (duration) {
+      const p = `${Math.min(100, (current / duration) * 100)}%`;
+      const head = $('.tl-head'); if (head) head.style.left = p;
+      const played = $('.tl-played'); if (played) played.style.width = p;
+      const bar = $('.tl-bar'); if (bar) bar.setAttribute('aria-valuenow', Math.round(current));
+    }
+    const g = segs[now];
+    if (g) {
+      const f = `${Math.min(100, ((current - g.start) / Math.max(1, g.end - g.start)) * 100)}%`;
+      const np = $('.now-prog i'); if (np) np.style.width = f;
+      const rp = document.querySelector(`.w-row[data-seg="${g.i}"] .w-prog i`); if (rp) rp.style.width = f;
+      const cd = $('#watch-countdown');
+      if (cd && segs[now + 1]) cd.textContent = `in ${hms(segs[now + 1].start - current)}`;
+    }
+    const clock = $('#watch-clock');
+    if (clock) clock.textContent = `${hms(current)} / ${hms(duration)}`;
+  }
+
+  function seekTo(s) {
+    current = s;
+    seekHold = { to: s, until: Date.now() + 4000 };
+    if (player) player.seek(s);
+    tick(true);
+  }
+  function jump(d) {
+    const k = Math.max(0, Math.min(segs.length - 1, (now < 0 ? -1 : now) + d));
+    if (segs[k]) seekTo(segs[k].start);
+  }
+
+  function trackFor(ref) {
+    const [kind, a, b] = ref.split(':');
+    if (kind === 'seg') return segs[Number(a)]?.track;
+    if (kind === 'lay') return segs[Number(a)]?.layered[Number(b)];
+    if (kind === 'un') return untimed[Number(a)];
+    return null;
+  }
+
+  // ---------- open / close ----------
+  function render() {
+    const saved = deps.isSetSaved(set);
+    const page = $('#view-watch');
+    page.innerHTML = `
+      <div class="watch-top">
+        <button class="btn ghost small" data-watch-back>← DJ Sets</button>
+        <div class="watch-title">
+          <span class="muted small">${esc([deps.prettyDate(set.date), set.duration].filter(Boolean).join(' · '))}</span>
+          <h1>${esc(set.dj || set.title)}</h1>
+          <span class="muted">${esc(set.event || '')}</span>
+        </div>
+        <button class="btn ${saved ? '' : 'primary'}" data-watch-saveset>${saved ? '★ Saved' : '☆ Save set'}</button>
+      </div>
+      <div class="watch-grid">
+        <div class="watch-main">
+          <div id="watch-stage" class="watch-stage"><div class="watch-video loading"></div></div>
+          <div class="watch-controls">
+            <button class="w-ctl" data-jump="-1" title="Previous track (←)">⏮</button>
+            <button class="w-ctl big" id="watch-play" title="Play / pause (space)">▶</button>
+            <button class="w-ctl" data-jump="1" title="Next track (→)">⏭</button>
+            <span id="watch-clock" class="muted small"></span>
+            <span class="spacer"></span>
+            <span class="muted small hide-sm">← → jump between tracks</span>
+          </div>
+          <div id="watch-timeline" class="watch-timeline"></div>
+          <div id="watch-now" class="watch-now"></div>
+        </div>
+        <aside class="watch-side">
+          <h2>Tracklist <span class="muted small">${segs.length + untimed.length} tracks</span></h2>
+          <div id="watch-list" class="watch-listbox"></div>
+        </aside>
+      </div>`;
+    renderTimeline();
+    renderNow();
+    renderList();
+  }
+
+  function open(s) {
+    close();
+    set = s;
+    current = 0;
+    now = -1;
+    playing = false;
+    seekHold = null;
+    build(set);
+    render();
+    mount();
+  }
+
+  function close() {
+    clearInterval(poll);
+    poll = null;
+    try { player?.destroy(); } catch { /* already gone */ }
+    player = null;
+    set = null;
+    const page = $('#view-watch');
+    if (page) page.innerHTML = '';
+  }
+
+  // ---------- events ----------
+  function init(d) {
+    deps = d;
+    const page = $('#view-watch');
+    page.addEventListener('click', (e) => {
+      const el = (sel) => e.target.closest(sel);
+      if (el('[data-watch-back]')) { deps.back(); return; }
+      const ss = el('[data-watch-saveset]');
+      if (ss) {
+        deps.saveSet(set);
+        const on = deps.isSetSaved(set);
+        ss.textContent = on ? '★ Saved' : '☆ Save set';
+        ss.classList.toggle('primary', !on);
+        return;
+      }
+      const sv = el('[data-save]');
+      if (sv) {
+        const t = trackFor(sv.dataset.save);
+        if (t) { deps.toggleLibrary(t); renderNow(); renderList(); tick(true); }
+        return;
+      }
+      const pv = el('[data-preview]');
+      if (pv) {
+        const t = trackFor(pv.dataset.preview);
+        if (t) { player?.pause(); Player.toggle({ artist: t.artist, title: t.title }).catch((err) => deps.toast(err.message)); }
+        return;
+      }
+      const go = el('[data-seg-go]');
+      if (go && !go.disabled) { seekTo(segs[Number(go.dataset.segGo)].start); if (window.innerWidth < 900) $('#watch-stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const seg = el('.tl-seg[data-seg]');
+      if (seg) { seekTo(segs[Number(seg.dataset.seg)].start); return; }
+      const j = el('[data-jump]');
+      if (j) { jump(Number(j.dataset.jump)); return; }
+      if (el('#watch-play')) { player?.toggle(); return; }
+    });
+    // Hovering the timeline names the track under the pointer.
+    page.addEventListener('pointermove', (e) => {
+      const bar = e.target.closest('.tl-bar');
+      const tip = $('.tl-tip');
+      if (!tip) return;
+      if (!bar) { tip.hidden = true; return; }
+      const r = bar.getBoundingClientRect();
+      const t = ((e.clientX - r.left) / r.width) * duration;
+      const g = segs[segAt(t)];
+      tip.hidden = false;
+      tip.style.left = `${Math.max(0, Math.min(r.width, e.clientX - r.left))}px`;
+      tip.innerHTML = g ? `<b>${g.i + 1}. ${g.track.unknown ? 'ID' : esc(g.track.title)}</b><span>${g.track.unknown ? '' : esc(g.track.artist)} · ${hms(g.start)}</span>` : `<span>${hms(t)}</span>`;
+    });
+    page.addEventListener('pointerleave', () => { const tip = $('.tl-tip'); if (tip) tip.hidden = true; });
+    page.addEventListener('submit', async (e) => {
+      if (e.target.id !== 'watch-addrec') return;
+      e.preventDefault();
+      const ps = Mixes.players(e.target.querySelector('input').value.trim());
+      if (!ps.length) { deps.toast('That isn’t a YouTube, SoundCloud or Mixcloud link'); return; }
+      set = deps.addRecording(set, ps);
+      render();
+      mount();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!set || !page.classList.contains('active')) return;
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); jump(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); jump(-1); }
+      else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); player?.toggle(); }
+    });
+  }
+
+  return { init, open, close, get set() { return set; } };
+})();

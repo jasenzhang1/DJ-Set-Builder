@@ -51,6 +51,7 @@
   // ---------- tabs ----------
   $$('.tab').forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.view)));
   function showView(name) {
+    if (Watch.set) Watch.close(); // leaving a set's watch page stops its video
     $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
     if (name === 'library') renderLibrary();
@@ -705,7 +706,7 @@
   });
 
   // ---------- DJ sets: browse sets and tracklists (MixesDB), hear transitions, save favorites ----------
-  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, open: null, rows: [], loading: false, req: 0, openReq: 0, fest: null, ytCache: new Map() };
+  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, open: null, loading: false, req: 0, openReq: 0, fest: null, ytCache: new Map() };
   const FESTIVALS = ['EDC Las Vegas', 'Ultra', 'Tomorrowland', 'Coachella', 'Creamfields', 'Electric Zoo', 'CRSSD', 'Beyond Wonderland', 'Awakenings', 'Boiler Room'];
   const hms = (s) => {
     if (s == null) return '';
@@ -996,127 +997,83 @@
     }
   }
 
-  // The recording: YouTube or SoundCloud can be sent to a time; Mixcloud only plays.
-  function mixEmbed(players) {
-    const yt = players.find((p) => p.kind === 'youtube');
-    const sc = players.find((p) => p.kind === 'soundcloud');
-    const mc = players.find((p) => p.kind === 'mixcloud');
-    if (yt) return { kind: 'youtube', html: `<div class="mix-video"><iframe id="mix-embed" data-kind="youtube" src="https://www.youtube.com/embed/${esc(yt.id)}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}" title="Set recording" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` };
-    if (sc) return { kind: 'soundcloud', html: `<iframe id="mix-embed" class="mix-audio" data-kind="soundcloud" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(sc.url)}&color=%23ff3d7f&visual=false&show_comments=false&show_teaser=false" title="Set recording" allow="autoplay"></iframe>` };
-    if (mc) return { kind: 'mixcloud', html: `<iframe id="mix-embed" class="mix-audio" data-kind="mixcloud" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&light=0&feed=${encodeURIComponent(mc.feed)}" title="Set recording" allow="autoplay"></iframe>` };
-    return null;
-  }
-
-  function seekMix(sec) {
-    const f = $('#mix-embed');
-    if (!f) return;
-    Player.stop();
-    const send = (msg, origin = '*') => f.contentWindow?.postMessage(JSON.stringify(msg), origin);
-    if (f.dataset.kind === 'youtube') {
-      send({ event: 'command', func: 'seekTo', args: [sec, true] });
-      send({ event: 'command', func: 'playVideo', args: [] });
-    } else if (f.dataset.kind === 'soundcloud') {
-      send({ method: 'play' });
-      send({ method: 'seekTo', value: sec * 1000 });
-      setTimeout(() => send({ method: 'seekTo', value: sec * 1000 }), 800); // again once it has started loading
-    }
-    f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-  function pauseMix() {
-    const f = $('#mix-embed');
-    if (!f) return;
-    const send = (msg) => f.contentWindow?.postMessage(JSON.stringify(msg), '*');
-    if (f.dataset.kind === 'youtube') send({ event: 'command', func: 'pauseVideo', args: [] });
-    else if (f.dataset.kind === 'soundcloud') send({ method: 'pause' });
-  }
-
-  // Between two tracks: when the next one comes in, and how BPM and key move (for songs in your library).
-  function transitionNote(a, b, canSeek) {
+  // ---------- the watch page: a set's recording with a timeline to follow along ----------
+  // How BPM and key move between two songs, for songs in your library.
+  function transitionInfo(a, b) {
     const la = Store.findByFingerprint(a), lb = Store.findByFingerprint(b);
     const bits = [];
     if (la?.bpm && lb?.bpm) {
       const d = Math.round((lb.bpm - la.bpm) * 10) / 10;
       bits.push(`${Math.round(la.bpm)} → ${Math.round(lb.bpm)} BPM${d ? ` (${d > 0 ? '+' : ''}${d})` : ''}`);
     }
-    if (la?.key && lb?.key) {
-      const k = Camelot.describe(la.key, lb.key);
-      bits.push(`<span class="${k.ok ? '' : 'warn'}">${esc(la.key)} → ${esc(lb.key)} ${esc(k.label)}</span>`);
-    }
-    const at = b.time != null ? `mixes in at ${b.approx ? '~' : ''}${hms(b.time)}` : '';
-    if (!at && !bits.length) return '';
-    const hear = canSeek && b.time != null ? `<button class="btn small" data-mix-seek="${Math.max(0, b.time - 30)}" title="Starts 30 seconds before the next track comes in">▶ Hear the transition</button>` : '';
-    return `<div class="mix-trans"><span>↳ ${[at, ...bits].filter(Boolean).join(' · ')}</span>${hear}</div>`;
+    if (la?.key && lb?.key) bits.push(`${la.key} → ${lb.key} ${Camelot.describe(la.key, lb.key).label}`);
+    return bits.join(' · ');
   }
 
+  // Save a song from a set to the library, or take it out again.
+  function toggleLibrary(t) {
+    const tr = { artist: t.artist, title: t.title, label: t.label };
+    const existing = Store.findByFingerprint(tr);
+    if (existing && !Store.exactSame(tr, existing)) { toast(`Already in your library as ${whereIs(existing)}`); return true; }
+    if (existing) { Store.removeTrack(existing.id); toast(`Removed “${t.title}”`); return false; }
+    saveToLibrary(tr);
+    return true;
+  }
+
+  function showWatch(s, push = true) {
+    $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === 'mixes'));
+    $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-watch'));
+    Watch.open(s);
+    const h = `#watch/${encodeURIComponent(s.url)}`;
+    if (push && location.hash !== h) history.pushState(null, '', h);
+    window.scrollTo({ top: 0 });
+  }
+  function leaveWatch() {
+    Watch.close();
+    mix.open = null;
+    showView('mixes');
+    if (mixStarted) renderMixList(); else showMixes();
+  }
+  // #watch/<link>: a saved set opens straight away; a MixesDB set is fetched again.
+  async function openWatchFromHash() {
+    const url = decodeURIComponent(location.hash.slice('#watch/'.length));
+    const saved = Store.savedMixes().find((m) => m.url === url);
+    if (saved) { showWatch(saved, false); return; }
+    const m = url.match(/mixesdb\.com\/w\/(.+)$/);
+    if (m) {
+      try { showWatch(await Mixes.page(decodeURIComponent(m[1]).replace(/_/g, ' ')), false); return; } catch (err) { toast(err.message); }
+    }
+    leaveWatch();
+  }
+  const TABS = ['discover', 'feed', 'library', 'builder', 'sync'];
+  window.addEventListener('popstate', () => {
+    if (location.hash.startsWith('#watch/')) { openWatchFromHash(); return; }
+    if (!$('#view-watch').classList.contains('active')) return;
+    const v = location.hash.slice(1);
+    if (TABS.includes(v)) { Watch.close(); showView(v); } else leaveWatch();
+  });
+
+  Watch.init({
+    esc, toast, hms, prettyDate, toggleLibrary, transitionInfo, back: leaveWatch,
+    isSetSaved: (s) => Store.isMixSaved(s.url),
+    saveSet: (s) => {
+      if (Store.isMixSaved(s.url)) { Store.removeMix(s.url); toast('Removed from saved sets'); }
+      else { Store.saveMix(mixRecord(s)); toast('Saved. It syncs to your other devices.'); }
+    },
+    addRecording: (s, players) => {
+      if (Store.isMixSaved(s.url)) Store.updateMix(s.url, { players });
+      return { ...s, players };
+    },
+  });
+
+  // Opening a set goes to its watch page. A refresh of the same set (its tracklist filled in) doesn't restart the video.
   function renderMixDetail() {
     const m = mix.open;
     if (!m) return;
-    const box = $('#mix-detail');
-    const saved = Store.isMixSaved(m.url);
-    const embed = mixEmbed(m.players || []);
-    const canSeek = embed && embed.kind !== 'mixcloud';
-    const timed = m.tracks.some((t) => t.time != null);
-    mix.rows = [];
-    let part = '';
-    let prev = null;
-    const rows = m.tracks.map((t) => {
-      let out = '';
-      if (t.part && t.part !== part) { part = t.part; out += `<h3 class="mix-part">${esc(part)}</h3>`; }
-      if (prev && !t.layered && !t.unknown && !prev.unknown) out += transitionNote(prev, t, canSeek);
-      const time = t.time != null
-        ? (canSeek ? `<button class="mix-time" data-mix-seek="${t.time}" title="Play from here">${t.approx ? '~' : ''}${hms(t.time)}</button>` : `<span class="mix-time">${t.approx ? '~' : ''}${hms(t.time)}</span>`)
-        : `<span class="mix-time"></span>`;
-      if (t.unknown) {
-        out += `<div class="mrow unknown${t.layered ? ' layered' : ''}">${time}<span></span><div class="tmeta"><b>ID</b><span>${t.artist ? esc(t.artist) : 'Unknown track'}${t.title && !/^\?+$/.test(t.title) ? ` · ${esc(t.title)}` : ''}</span></div><span></span></div>`;
-      } else {
-        const tr = { artist: t.artist, title: t.title, label: t.label };
-        const i = mix.rows.push(tr) - 1;
-        const lib = Store.findByFingerprint(tr);
-        const facts = lib ? [lib.bpm ? `${Math.round(lib.bpm)} BPM` : '', lib.key || ''].filter(Boolean).join(' · ') : '';
-        out += `
-        <div class="trow mrow${t.layered ? ' layered' : ''}" data-ci="${i}">
-          ${time}
-          <button class="play" data-key="${esc(Player.keyOf(tr))}" aria-label="Play a preview"></button>
-          <div class="tmeta"><b>${t.layered ? '<span class="muted">w/ </span>' : ''}${esc(t.title)}</b><span>${esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}${facts ? ` · <span class="mix-facts">${esc(facts)}</span>` : ''}</span></div>
-          <span class="tact">
-            <a class="hide-sm" href="https://www.beatport.com/search?q=${encodeURIComponent(`${t.artist} ${t.title}`)}" target="_blank" rel="noopener" title="Find on Beatport">BP</a>
-            <button class="tsave ${lib ? 'saved' : ''}" title="${lib ? 'In your library' : 'Save to library'}">${lib ? '♥' : '♡'}</button>
-          </span>
-        </div>`;
-      }
-      if (!t.layered) prev = t;
-      return out;
-    }).join('');
-    const known = m.tracks.filter((t) => !t.unknown && !t.layered).length;
-    const others = (m.players || []).filter((p) => !embed || p.kind !== embed.kind)
-      .map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${{ youtube: 'YouTube', soundcloud: 'SoundCloud', mixcloud: 'Mixcloud' }[p.kind]} ↗</a>`).join('');
-    const q1001 = `${m.dj} ${m.event.split(',')[0]}`.trim();
-    box.innerHTML = `
-      <button class="btn ghost small" data-mix-back>← Back</button>
-      <div class="mix-head">
-        <div>
-          <p class="muted small">${esc(prettyDate(m.date))}${m.duration ? ` · ${esc(m.duration)}` : ''}${m.status ? ` · tracklist ${esc(m.status)}` : ''}${{ youtube: ' · found on YouTube', '1001tracklists': ' · pasted from 1001tracklists', pasted: ' · pasted tracklist' }[m.source] || ''}</p>
-          <h1>${esc(m.dj || m.title)}</h1>
-          <p class="muted">${esc(m.event)}</p>
-          ${(m.genres || []).length ? `<p>${m.genres.map((g) => `<span class="badge">${esc(g)}</span>`).join(' ')}</p>` : ''}
-        </div>
-        <div class="crate-pick">
-          <button class="btn ${saved ? '' : 'primary'}" data-mix-save>${saved ? '★ Saved' : '☆ Save'}</button>
-        </div>
-      </div>
-      ${embed ? embed.html : `<p class="muted">No recording linked${m.source === 'pasted' || m.source === '1001tracklists' ? '' : ' on MixesDB'}.</p>`}
-      <div class="links mix-links">
-        ${others}
-        ${!m.source || m.source === 'mixesdb' ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">MixesDB ↗</a>` : ''}
-        <a href="${esc(m.source === '1001tracklists' ? m.url : Mixes.tracklistsSearch(q1001))}" target="_blank" rel="noopener">1001tracklists ↗</a>
-      </div>
-      ${m.tracks.length ? `
-        <p class="muted small">${known} track${known === 1 ? '' : 's'}${timed ? (canSeek ? '. Tap a time to play the set from there, or ▶ Hear the transition to start just before the next track comes in.' : '. Times are when each track starts.') : '. This tracklist has no times.'} BPM and key show for songs in your library.</p>
-        <div class="tlist mix-tracks">${rows}</div>`
-        : `<p class="empty">${m.source === 'youtube' ? 'This video’s description has no tracklist. Try the 1001tracklists link above.' : 'No tracklist yet. MixesDB users fill these in over time; check back later.'}</p>`}
-    `;
-    mixStatus('');
-    syncPlayButtons();
+    if (Watch.set && Watch.set.url === m.url && $('#view-watch').classList.contains('active')) return;
+    $('#mix-detail').hidden = true;
+    $('#mix-list').hidden = false;
+    showWatch(m);
   }
 
   $('#mix-form').addEventListener('submit', (e) => { e.preventDefault(); searchMixes($('#mix-q').value); });
@@ -1210,17 +1167,7 @@
     if (go) { e.preventDefault(); showView(go.dataset.go); return; }
     const card = e.target.closest('[data-mix-title]');
     if (card) { openMix(card.dataset.mixTitle); return; }
-    if (e.target.closest('[data-mix-back]')) { pauseMix(); mix.open = null; mix.openReq++; renderMixList(); return; }
-    const seek = e.target.closest('[data-mix-seek]');
-    if (seek) { seekMix(Number(seek.dataset.mixSeek)); return; }
-    if (e.target.closest('[data-mix-save]') && mix.open) {
-      if (Store.isMixSaved(mix.open.url)) { Store.removeMix(mix.open.url); toast('Removed from saved sets'); }
-      else { Store.saveMix(mixRecord(mix.open)); toast('Saved. It syncs to your other devices.'); }
-      renderMixDetail();
-      return;
-    }
-    if (e.target.closest('.mrow .play')) pauseMix(); // a preview and the set shouldn't play over each other
-    trackRowClick(e, mix.rows);
+    if (e.target.closest('[data-mix-back]')) { mix.open = null; mix.openReq++; renderMixList(); }
   });
   let mixStarted = false;
   function showMixes() {
@@ -2324,6 +2271,7 @@
   });
   const start = location.hash.slice(1);
   if (['discover', 'feed', 'mixes', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  else if (start.startsWith('watch/')) openWatchFromHash();
   // Fill in info for saved tracks that haven't been looked up yet.
   setTimeout(() => autoFill(), 1500);
   // Once a day, check followed artists for new releases in the background.
