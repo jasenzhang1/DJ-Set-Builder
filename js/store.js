@@ -13,7 +13,7 @@ const Store = (() => {
   const listeners = [];
 
   function blank() {
-    return { version: 1, tracks: [], sets: [], crates: [], follows: [], myTags: structuredClone(DEFAULT_TAGS), updatedAt: new Date().toISOString() };
+    return { version: 1, tracks: [], sets: [], crates: [], follows: [], savedMixes: [], myTags: structuredClone(DEFAULT_TAGS), updatedAt: new Date().toISOString() };
   }
 
   function load() {
@@ -237,6 +237,26 @@ const Store = (() => {
     save();
   }
 
+  // DJ sets saved from the DJ Sets tab (MixesDB), with their tracklists, so they open offline and sync.
+  const savedMixes = () => (state.savedMixes = state.savedMixes || []);
+  const isMixSaved = (url) => savedMixes().some((m) => m.url === url);
+  function saveMix(mix) {
+    if (isMixSaved(mix.url)) return;
+    savedMixes().unshift({ ...mix, savedAt: new Date().toISOString() });
+    save();
+  }
+  // A saved set's tracklist was filled in on MixesDB: keep the newer copy, and when it was saved.
+  function updateMix(url, data) {
+    const m = savedMixes().find((x) => x.url === url);
+    if (!m) return;
+    Object.assign(m, data, { url, savedAt: m.savedAt });
+    save();
+  }
+  function removeMix(url) {
+    state.savedMixes = savedMixes().filter((m) => m.url !== url);
+    save();
+  }
+
   // ---- My Tag ----
   const groups = () => (state.myTags = state.myTags || structuredClone(DEFAULT_TAGS));
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -315,6 +335,7 @@ const Store = (() => {
       if (!state.sets.find((x) => x.id === s.id)) state.sets.push(s);
     }
     for (const a of data.follows || []) if (!isFollowing(a.id)) follows().push(a);
+    for (const m of data.savedMixes || []) if (!isMixSaved(m.url)) savedMixes().push(m);
     for (const g of data.myTags || []) for (const t of g.tags || []) if (!tagExists(t)) {
       let mine = groups().find((x) => x.group === g.group);
       if (!mine) { mine = { group: g.group, tags: [] }; groups().push(mine); }
@@ -339,6 +360,6 @@ const Store = (() => {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
-    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, replaceAll, merge, reload, uid,
+    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, replaceAll, merge, reload, uid,
   };
 })();

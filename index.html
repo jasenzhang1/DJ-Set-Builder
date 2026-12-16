@@ -20,6 +20,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-view="discover"><span class="ti">🔎</span><span class="tl">Discover</span></button>
       <button class="tab" data-view="feed"><span class="ti">🔔</span><span class="tl">Feed</span> <span id="feed-count" class="pill" hidden>0</span></button>
+      <button class="tab" data-view="mixes"><span class="ti">🎧</span><span class="tl">DJ Sets</span></button>
       <button class="tab" data-view="library"><span class="ti">♥</span><span class="tl">Library</span> <span id="lib-count" class="pill">0</span></button>
       <button class="tab" data-view="builder"><span class="ti">⚡</span><span class="tl">Set Builder</span></button>
       <button class="tab" data-view="sync"><span class="ti">☁</span><span class="tl">Connect</span></button>
@@ -71,6 +72,26 @@
         </div>
       </div>
     </section>
+
+    <!-- DJ SETS -->
+    <section id="view-mixes" class="view">
+      <div class="view-head">
+        <div>
+          <h1>DJ sets</h1>
+          <p class="muted">Find sets with tracklists, hear how each transition was mixed, and save your favorites. Sets and tracklists come from <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, a community-edited database.</p>
+        </div>
+      </div>
+      <form id="mix-form" class="catalog-bar" autocomplete="off">
+        <input id="mix-q" type="search" placeholder="DJ, festival, club or radio show: FISHER, Tomorrowland, Boiler Room…" aria-label="Search DJ sets">
+        <button class="btn primary" type="submit">Search</button>
+      </form>
+      <div id="mix-quick" class="filters"></div>
+      <div id="mix-cats" class="filters" hidden></div>
+      <p id="mix-status" class="muted small" aria-live="polite"></p>
+      <div id="mix-list"></div>
+      <div id="mix-detail" hidden></div>
+    </section>
+
 
     <!-- FEED -->
     <section id="view-feed" class="view">
@@ -431,6 +452,7 @@
   <script src="js/rekordbox.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/feed.js"></script>
+  <script src="js/mixes.js"></script>
   <script src="js/curator.js"></script>
   <script src="js/app.js"></script>
 </body>

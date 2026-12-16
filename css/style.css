@@ -176,14 +176,14 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
   /* bottom tab bar */
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0;
     background: rgba(17, 17, 24, 0.97); backdrop-filter: blur(10px);
     border-top: 1px solid var(--line);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   }
   .tab {
     display: flex; flex-direction: column; align-items: center; gap: 2px;
-    border-radius: 10px; padding: 6px 2px; font-size: 11px; position: relative;
+    border-radius: 10px; padding: 6px 2px; font-size: 10px; position: relative; white-space: nowrap; overflow: hidden;
   }
   .tab .ti { display: block; font-size: 20px; line-height: 1.1; }
   .tab.active { background: none; color: var(--accent); }
@@ -566,3 +566,35 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .dupe-row:has(input:checked) { background: rgba(255, 61, 127, 0.1); }
 .dupe-row .sub { display: block; margin-top: 2px; }
 .dupe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+/* ---------- DJ sets ---------- */
+.mix-card { display: grid; grid-template-columns: 92px 1fr auto; gap: 12px; align-items: center; cursor: pointer; }
+.mix-card:hover { border-color: var(--muted); }
+.mix-date { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mix-star { color: var(--warn); }
+.mix-card .drop-act { align-items: center; }
+.mix-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin: 12px 0; }
+.mix-head h1 { margin: 0; }
+.mix-head p { margin: 2px 0; }
+.mix-video { position: relative; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; }
+.mix-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mix-audio { width: 100%; max-width: 760px; height: 120px; border: 0; border-radius: var(--radius); display: block; }
+.mix-links { margin: 10px 0 14px; }
+.mix-part { font-size: 14px; color: var(--muted); margin: 14px 0 4px; }
+.trow.mrow, .mrow { display: grid; grid-template-columns: 64px 40px 1fr auto; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 10px; border: 1px solid transparent; }
+.mrow.unknown { color: var(--muted); }
+.mrow.unknown .tmeta b { color: var(--muted); font-weight: 600; }
+.mrow.layered { margin-left: 28px; }
+.mix-time { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 4px 0; text-align: left; font-family: inherit; }
+button.mix-time { color: var(--accent-2); cursor: pointer; text-decoration: underline dotted; }
+.mix-facts { color: var(--text); }
+.mix-trans { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 0 74px; padding: 2px 10px; font-size: 12px; color: var(--muted); border-left: 2px solid var(--line); }
+.mix-trans .warn { color: var(--warn); }
+.mix-trans .btn.small { padding: 3px 9px; font-size: 12px; }
+@media (max-width: 640px) {
+  .mix-card { grid-template-columns: 1fr auto; }
+  .mix-date { grid-column: 1 / -1; margin-bottom: -8px; }
+  .trow.mrow, .mrow { grid-template-columns: 52px 36px 1fr auto; gap: 8px; padding: 5px 4px; }
+  .mrow.layered { margin-left: 16px; }
+  .mix-trans { margin-left: 30px; }
+}

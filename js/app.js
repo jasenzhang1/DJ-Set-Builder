@@ -61,6 +61,7 @@
       updateFeedBadge();
     }
     if (name === 'builder') { renderSavedSets(); fillSetTagSelect(); }
+    if (name === 'mixes') showMixes();
     if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; }
     location.hash = name;
   }
@@ -684,6 +685,332 @@
       } catch (err) { toast(err.message); }
       renderFeed();
     }
+  });
+
+  // ---------- DJ sets: browse sets and tracklists (MixesDB), hear transitions, save favorites ----------
+  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, open: null, rows: [], loading: false, req: 0, openReq: 0 };
+  const hms = (s) => {
+    if (s == null) return '';
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+  };
+  const prettyDate = (d) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d.replace(/-XX/g, '');
+    return new Date(`${d}T12:00:00`).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+  };
+  const mixStatus = (m) => { $('#mix-status').textContent = m; };
+
+  function renderMixQuick() {
+    const saved = Store.savedMixes().length;
+    const djs = (Store.state.follows || []).slice(0, 12);
+    $('#mix-quick').innerHTML = `
+      <button class="chip ${mix.mode === 'saved' ? 'active' : ''}" data-mix-mode="saved">★ Saved (${saved})</button>
+      <button class="chip ${mix.mode === 'latest' ? 'active' : ''}" data-mix-mode="latest">🆕 Latest</button>
+      ${djs.map((a) => `<button class="chip ${mix.mode === 'search' && mix.q.toLowerCase() === a.name.toLowerCase() ? 'active' : ''}" data-mix-q="${esc(a.name)}">${esc(a.name)}</button>`).join('')}
+      <label class="check" title="Hide sets that don't have a tracklist yet"><input type="checkbox" id="mix-only" ${mix.onlyLists ? 'checked' : ''}> Only with tracklists</label>`;
+    const cats = $('#mix-cats');
+    cats.hidden = !(mix.mode === 'search' && mix.cats.length > 1);
+    cats.innerHTML = `<span class="muted small">Matches:</span>` + mix.cats.map((c) =>
+      `<button class="chip ${c === mix.cat ? 'active' : ''}" data-mix-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  }
+
+  function mixCard(x) {
+    const saved = Store.isMixSaved(x.url);
+    const noList = x.size != null && x.size < Mixes.MIN_SIZE && !x.tracks;
+    const count = x.tracks ? `${x.tracks.filter((t) => !t.layered && !t.unknown).length} tracks` : '';
+    return `
+      <article class="drop mix-card" data-mix-title="${esc(x.title)}">
+        <div class="mix-date">${esc(prettyDate(x.date))}</div>
+        <div class="drop-meta">
+          <b>${esc(x.dj || x.title)}</b>
+          <span class="muted">${esc(x.event)}${count ? ` · ${count}` : ''}</span>
+        </div>
+        <div class="drop-act">
+          ${noList ? '<span class="badge">no tracklist yet</span>' : ''}
+          ${saved ? '<span class="mix-star" title="Saved">★</span>' : ''}
+          <span class="muted">›</span>
+        </div>
+      </article>`;
+  }
+
+  function renderMixList() {
+    $('#mix-detail').hidden = true;
+    const list = $('#mix-list');
+    list.hidden = false;
+    renderMixQuick();
+    if (mix.mode === 'saved') {
+      const saved = Store.savedMixes();
+      mixStatus(saved.length ? `${saved.length} saved set${saved.length === 1 ? '' : 's'}. They open without a connection and sync to your other devices.` : '');
+      list.innerHTML = saved.length ? saved.map(mixCard).join('')
+        : `<p class="empty">No saved sets yet. Search for a DJ, festival or radio show above, open a set and press <b>☆ Save</b>.<br>Try <a href="#" data-mix-q="Tomorrowland">Tomorrowland</a>, <a href="#" data-mix-q="Boiler Room">Boiler Room</a> or <a href="#" data-mix-mode="latest">the latest sets</a>.</p>`;
+      return;
+    }
+    const keep = (x) => !mix.onlyLists || x.size >= Mixes.MIN_SIZE;
+    const items = mix.items.filter(keep);
+    const hidden = mix.items.length - items.length;
+    const more = items.length > mix.shown ? `<button class="btn" data-mix-more>Show more (${items.length - mix.shown} left)</button>` : '';
+    const mentions = mix.mentions.filter(keep).filter((x) => !mix.items.some((i) => i.url === x.url));
+    const ext = mix.q ? `<p class="muted small">Not here? <a href="${esc(Mixes.tracklistsSearch(mix.q))}" target="_blank" rel="noopener">Search “${esc(mix.q)}” on 1001tracklists ↗</a></p>` : '';
+    if (mix.loading) return;
+    list.innerHTML = (items.length ? items.slice(0, mix.shown).map(mixCard).join('') + more
+      : `<p class="empty">${mix.items.length ? 'None of these sets has a tracklist yet. Untick “Only with tracklists” to see them anyway.' : 'No sets found.'}</p>`)
+      + (mentions.length ? `<h2 class="section-gap">Sets that mention “${esc(mix.q)}” in their tracklist</h2>${mentions.slice(0, 20).map(mixCard).join('')}` : '')
+      + ext;
+    if (mix.mode === 'latest') mixStatus(`The newest sets on MixesDB${hidden ? `; ${hidden} without a tracklist yet hidden` : ''}.`);
+    else mixStatus(mix.cat ? `${items.length} set${items.length === 1 ? '' : 's'} filed under “${mix.cat}”${hidden ? ` (${hidden} more without a tracklist yet)` : ''}, newest first.` : '');
+  }
+
+  async function mixLoad(label, fn) {
+    const id = ++mix.req;
+    mix.loading = true;
+    mixStatus(label);
+    $('#mix-list').innerHTML = '<p class="empty">Loading…</p>';
+    $('#mix-detail').hidden = true;
+    $('#mix-list').hidden = false;
+    try {
+      await fn();
+      if (id !== mix.req) return;
+      mix.loading = false;
+      renderMixList();
+    } catch (err) {
+      if (id !== mix.req) return;
+      mix.loading = false;
+      $('#mix-list').innerHTML = '';
+      mixStatus(err.message);
+    }
+  }
+
+  function searchMixes(q) {
+    q = q.trim();
+    if (!q) return;
+    $('#mix-q').value = q;
+    Object.assign(mix, { mode: 'search', q, cats: [], cat: '', items: [], mentions: [], shown: 40 });
+    renderMixQuick();
+    mixLoad(`Searching for “${q}”…`, async () => {
+      const [cats, mentions] = await Promise.all([Mixes.findCategories(q), Mixes.fullText(q).catch(() => [])]);
+      mix.cats = cats;
+      mix.mentions = mentions;
+      // The category named exactly like the search (the DJ, event or show) comes first.
+      mix.cat = cats.find((c) => c.toLowerCase() === q.toLowerCase()) || cats[0] || '';
+      mix.items = mix.cat ? await Mixes.category(mix.cat) : [];
+    });
+  }
+
+  function pickMixCategory(cat) {
+    Object.assign(mix, { cat, items: [], shown: 40 });
+    renderMixQuick();
+    mixLoad(`Loading “${cat}”…`, async () => { mix.items = await Mixes.category(cat); });
+  }
+
+  function latestMixes() {
+    Object.assign(mix, { mode: 'latest', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40 });
+    renderMixQuick();
+    mixLoad('Loading the newest sets…', async () => { mix.items = await Mixes.latest(); });
+  }
+
+  // What we keep of a set when it's saved: enough to show it offline.
+  const mixRecord = (m) => ({
+    url: m.url, title: m.title, date: m.date, dj: m.dj, event: m.event, players: m.players, status: m.status,
+    genres: m.genres, duration: m.duration,
+    tracks: m.tracks.map(({ time, approx, artist, title, label, unknown, layered, part }) => ({ time, approx, artist, title, label, unknown, layered, part })),
+  });
+
+  async function openMix(title) {
+    const req = ++mix.openReq;
+    mix.req++; // a search still loading shouldn't replace the set view
+    mix.loading = false;
+    const saved = Store.savedMixes().find((m) => m.title === title);
+    $('#mix-list').hidden = true;
+    const box = $('#mix-detail');
+    box.hidden = false;
+    window.scrollTo({ top: 0 });
+    if (saved) { mix.open = saved; renderMixDetail(); }
+    else { box.innerHTML = '<p class="empty">Loading the tracklist…</p>'; mixStatus(''); }
+    try {
+      const fresh = await Mixes.page(title);
+      if (req !== mix.openReq || $('#mix-detail').hidden) return; // moved on
+      if (saved) {
+        // Tracklists get filled in over time: keep the saved copy up to date.
+        const known = (s) => s.tracks.filter((t) => !t.unknown).length;
+        if (known(fresh) > known(saved) || fresh.players.length !== (saved.players || []).length) {
+          Store.updateMix(saved.url, mixRecord(fresh));
+          mix.open = Store.savedMixes().find((m) => m.url === saved.url);
+          renderMixDetail();
+          toast('This tracklist was filled in since you saved it');
+        }
+      } else {
+        mix.open = fresh;
+        renderMixDetail();
+      }
+    } catch (err) {
+      if (!saved && req === mix.openReq) box.innerHTML = `<p class="empty">${esc(err.message)}</p><p><button class="btn" data-mix-back>← Back</button></p>`;
+    }
+  }
+
+  // The recording: YouTube or SoundCloud can be sent to a time; Mixcloud only plays.
+  function mixEmbed(players) {
+    const yt = players.find((p) => p.kind === 'youtube');
+    const sc = players.find((p) => p.kind === 'soundcloud');
+    const mc = players.find((p) => p.kind === 'mixcloud');
+    if (yt) return { kind: 'youtube', html: `<div class="mix-video"><iframe id="mix-embed" data-kind="youtube" src="https://www.youtube.com/embed/${esc(yt.id)}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}" title="Set recording" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` };
+    if (sc) return { kind: 'soundcloud', html: `<iframe id="mix-embed" class="mix-audio" data-kind="soundcloud" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(sc.url)}&color=%23ff3d7f&visual=false&show_comments=false&show_teaser=false" title="Set recording" allow="autoplay"></iframe>` };
+    if (mc) return { kind: 'mixcloud', html: `<iframe id="mix-embed" class="mix-audio" data-kind="mixcloud" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&light=0&feed=${encodeURIComponent(mc.feed)}" title="Set recording" allow="autoplay"></iframe>` };
+    return null;
+  }
+
+  function seekMix(sec) {
+    const f = $('#mix-embed');
+    if (!f) return;
+    Player.stop();
+    const send = (msg, origin = '*') => f.contentWindow?.postMessage(JSON.stringify(msg), origin);
+    if (f.dataset.kind === 'youtube') {
+      send({ event: 'command', func: 'seekTo', args: [sec, true] });
+      send({ event: 'command', func: 'playVideo', args: [] });
+    } else if (f.dataset.kind === 'soundcloud') {
+      send({ method: 'play' });
+      send({ method: 'seekTo', value: sec * 1000 });
+      setTimeout(() => send({ method: 'seekTo', value: sec * 1000 }), 800); // again once it has started loading
+    }
+    f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function pauseMix() {
+    const f = $('#mix-embed');
+    if (!f) return;
+    const send = (msg) => f.contentWindow?.postMessage(JSON.stringify(msg), '*');
+    if (f.dataset.kind === 'youtube') send({ event: 'command', func: 'pauseVideo', args: [] });
+    else if (f.dataset.kind === 'soundcloud') send({ method: 'pause' });
+  }
+
+  // Between two tracks: when the next one comes in, and how BPM and key move (for songs in your library).
+  function transitionNote(a, b, canSeek) {
+    const la = Store.findByFingerprint(a), lb = Store.findByFingerprint(b);
+    const bits = [];
+    if (la?.bpm && lb?.bpm) {
+      const d = Math.round((lb.bpm - la.bpm) * 10) / 10;
+      bits.push(`${Math.round(la.bpm)} → ${Math.round(lb.bpm)} BPM${d ? ` (${d > 0 ? '+' : ''}${d})` : ''}`);
+    }
+    if (la?.key && lb?.key) {
+      const k = Camelot.describe(la.key, lb.key);
+      bits.push(`<span class="${k.ok ? '' : 'warn'}">${esc(la.key)} → ${esc(lb.key)} ${esc(k.label)}</span>`);
+    }
+    const at = b.time != null ? `mixes in at ${b.approx ? '~' : ''}${hms(b.time)}` : '';
+    if (!at && !bits.length) return '';
+    const hear = canSeek && b.time != null ? `<button class="btn small" data-mix-seek="${Math.max(0, b.time - 30)}" title="Starts 30 seconds before the next track comes in">▶ Hear the transition</button>` : '';
+    return `<div class="mix-trans"><span>↳ ${[at, ...bits].filter(Boolean).join(' · ')}</span>${hear}</div>`;
+  }
+
+  function renderMixDetail() {
+    const m = mix.open;
+    if (!m) return;
+    const box = $('#mix-detail');
+    const saved = Store.isMixSaved(m.url);
+    const embed = mixEmbed(m.players || []);
+    const canSeek = embed && embed.kind !== 'mixcloud';
+    const timed = m.tracks.some((t) => t.time != null);
+    mix.rows = [];
+    let part = '';
+    let prev = null;
+    const rows = m.tracks.map((t) => {
+      let out = '';
+      if (t.part && t.part !== part) { part = t.part; out += `<h3 class="mix-part">${esc(part)}</h3>`; }
+      if (prev && !t.layered && !t.unknown && !prev.unknown) out += transitionNote(prev, t, canSeek);
+      const time = t.time != null
+        ? (canSeek ? `<button class="mix-time" data-mix-seek="${t.time}" title="Play from here">${t.approx ? '~' : ''}${hms(t.time)}</button>` : `<span class="mix-time">${t.approx ? '~' : ''}${hms(t.time)}</span>`)
+        : `<span class="mix-time"></span>`;
+      if (t.unknown) {
+        out += `<div class="mrow unknown${t.layered ? ' layered' : ''}">${time}<span></span><div class="tmeta"><b>ID</b><span>${t.artist ? esc(t.artist) : 'Unknown track'}${t.title && !/^\?+$/.test(t.title) ? ` · ${esc(t.title)}` : ''}</span></div><span></span></div>`;
+      } else {
+        const tr = { artist: t.artist, title: t.title, label: t.label };
+        const i = mix.rows.push(tr) - 1;
+        const lib = Store.findByFingerprint(tr);
+        const facts = lib ? [lib.bpm ? `${Math.round(lib.bpm)} BPM` : '', lib.key || ''].filter(Boolean).join(' · ') : '';
+        out += `
+        <div class="trow mrow${t.layered ? ' layered' : ''}" data-ci="${i}">
+          ${time}
+          <button class="play" data-key="${esc(Player.keyOf(tr))}" aria-label="Play a preview"></button>
+          <div class="tmeta"><b>${t.layered ? '<span class="muted">w/ </span>' : ''}${esc(t.title)}</b><span>${esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}${facts ? ` · <span class="mix-facts">${esc(facts)}</span>` : ''}</span></div>
+          <span class="tact">
+            <a class="hide-sm" href="https://www.beatport.com/search?q=${encodeURIComponent(`${t.artist} ${t.title}`)}" target="_blank" rel="noopener" title="Find on Beatport">BP</a>
+            <button class="tsave ${lib ? 'saved' : ''}" title="${lib ? 'In your library' : 'Save to library'}">${lib ? '♥' : '♡'}</button>
+          </span>
+        </div>`;
+      }
+      if (!t.layered) prev = t;
+      return out;
+    }).join('');
+    const known = m.tracks.filter((t) => !t.unknown && !t.layered).length;
+    const others = (m.players || []).filter((p) => !embed || p.kind !== embed.kind)
+      .map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${{ youtube: 'YouTube', soundcloud: 'SoundCloud', mixcloud: 'Mixcloud' }[p.kind]} ↗</a>`).join('');
+    const q1001 = `${m.dj} ${m.event.split(',')[0]}`.trim();
+    box.innerHTML = `
+      <button class="btn ghost small" data-mix-back>← Back</button>
+      <div class="mix-head">
+        <div>
+          <p class="muted small">${esc(prettyDate(m.date))}${m.duration ? ` · ${esc(m.duration)}` : ''}${m.status ? ` · tracklist ${esc(m.status)}` : ''}</p>
+          <h1>${esc(m.dj || m.title)}</h1>
+          <p class="muted">${esc(m.event)}</p>
+          ${(m.genres || []).length ? `<p>${m.genres.map((g) => `<span class="badge">${esc(g)}</span>`).join(' ')}</p>` : ''}
+        </div>
+        <div class="crate-pick">
+          <button class="btn ${saved ? '' : 'primary'}" data-mix-save>${saved ? '★ Saved' : '☆ Save'}</button>
+        </div>
+      </div>
+      ${embed ? embed.html : '<p class="muted">No recording linked on MixesDB.</p>'}
+      <div class="links mix-links">
+        ${others}
+        <a href="${esc(m.url)}" target="_blank" rel="noopener">MixesDB ↗</a>
+        <a href="${esc(Mixes.tracklistsSearch(q1001))}" target="_blank" rel="noopener">1001tracklists ↗</a>
+      </div>
+      ${m.tracks.length ? `
+        <p class="muted small">${known} track${known === 1 ? '' : 's'}${timed ? (canSeek ? '. Tap a time to play the set from there, or ▶ Hear the transition to start just before the next track comes in.' : '. Times are when each track starts.') : '. This tracklist has no times.'} BPM and key show for songs in your library.</p>
+        <div class="tlist mix-tracks">${rows}</div>`
+        : '<p class="empty">No tracklist yet. MixesDB users fill these in over time; check back later.</p>'}
+    `;
+    mixStatus('');
+    syncPlayButtons();
+  }
+
+  $('#mix-form').addEventListener('submit', (e) => { e.preventDefault(); searchMixes($('#mix-q').value); });
+  $('#view-mixes').addEventListener('change', (e) => {
+    if (e.target.id === 'mix-only') { mix.onlyLists = e.target.checked; renderMixList(); }
+  });
+  $('#view-mixes').addEventListener('click', (e) => {
+    const q = e.target.closest('[data-mix-q]');
+    if (q) { e.preventDefault(); searchMixes(q.dataset.mixQ); return; }
+    const mode = e.target.closest('[data-mix-mode]');
+    if (mode) {
+      e.preventDefault();
+      if (mode.dataset.mixMode === 'latest') latestMixes();
+      else { mix.mode = 'saved'; mix.req++; mix.loading = false; renderMixList(); }
+      return;
+    }
+    const cat = e.target.closest('[data-mix-cat]');
+    if (cat) { pickMixCategory(cat.dataset.mixCat); return; }
+    if (e.target.closest('[data-mix-more]')) { mix.shown += 40; renderMixList(); return; }
+    const card = e.target.closest('[data-mix-title]');
+    if (card) { openMix(card.dataset.mixTitle); return; }
+    if (e.target.closest('[data-mix-back]')) { pauseMix(); mix.open = null; mix.openReq++; renderMixList(); return; }
+    const seek = e.target.closest('[data-mix-seek]');
+    if (seek) { seekMix(Number(seek.dataset.mixSeek)); return; }
+    if (e.target.closest('[data-mix-save]') && mix.open) {
+      if (Store.isMixSaved(mix.open.url)) { Store.removeMix(mix.open.url); toast('Removed from saved sets'); }
+      else { Store.saveMix(mixRecord(mix.open)); toast('Saved. It syncs to your other devices.'); }
+      renderMixDetail();
+      return;
+    }
+    if (e.target.closest('.mrow .play')) pauseMix(); // a preview and the set shouldn't play over each other
+    trackRowClick(e, mix.rows);
+  });
+  let mixStarted = false;
+  function showMixes() {
+    if (mixStarted) return;
+    mixStarted = true;
+    if (Store.savedMixes().length) renderMixList(); else latestMixes();
+  }
+  // Saved sets can change from another device: keep the counts and the saved list current.
+  Store.onChange(() => {
+    if (!mixStarted) return;
+    if (mix.mode === 'saved' && $('#mix-detail').hidden && !mix.loading) renderMixList(); else renderMixQuick();
   });
 
   // ---------- library (Rekordbox-style spreadsheet) ----------
@@ -1731,7 +2058,7 @@
     const data = JSON.parse(remote);
     const s = Store.state;
     // A device with nothing saved yet just takes the synced library, as it is.
-    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length) return remote;
+    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length && !(s.savedMixes || []).length) return remote;
     // Both sides changed: keep this device's edits and add what only the other device has.
     Store.merge(data);
     return localStorage.getItem('crate.v1');
@@ -1741,6 +2068,7 @@
     renderDiscover();
     renderSavedSets();
     renderCrateSelect($('#drop-select').value);
+    if (mixStarted && mix.open && !$('#mix-detail').hidden) renderMixDetail();
   };
   window.addEventListener('crate-sync', (e) => {
     if (!e.detail.files.includes(CrateSync.LIB)) return;
@@ -1765,7 +2093,7 @@
     showView('sync');
   });
   const start = location.hash.slice(1);
-  if (['discover', 'feed', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  if (['discover', 'feed', 'mixes', 'library', 'builder', 'sync'].includes(start)) showView(start);
   // Fill in info for saved tracks that haven't been looked up yet.
   setTimeout(() => autoFill(), 1500);
   // Once a day, check followed artists for new releases in the background.

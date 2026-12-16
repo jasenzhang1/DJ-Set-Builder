@@ -9,6 +9,23 @@ const EXAMPLE = `# DJ Example - Warehouse Set 2026-06-14
 03. ID - ID
 04. Artist Three - Third Track | 126 | 8A | 7`;
 
+/** DJ sets saved in the main app's DJ Sets tab (same site, so same localStorage). */
+interface SavedMix {
+  url: string;
+  dj: string;
+  event: string;
+  date: string;
+  tracks: { artist: string; title: string; unknown?: boolean; layered?: boolean }[];
+}
+function savedMixes(): SavedMix[] {
+  try {
+    return (JSON.parse(localStorage.getItem('crate.v1') || '{}').savedMixes || []) as SavedMix[];
+  } catch {
+    return [];
+  }
+}
+const mixSource = (m: SavedMix) => `mixesdb:${m.url}`;
+
 export function DataTab({ data }: { data: AppData }) {
   const { graph, imported, setImported, useDemo, setUseDemo, libraryText, setLibraryText, libraryTracks } = data;
   const [paste, setPaste] = useState('');
@@ -31,6 +48,23 @@ export function DataTab({ data }: { data: AppData }) {
     setImported({ sets: [...imported.sets, ...res.sets], tracks });
     setMsg(`Imported ${res.sets.length} set${res.sets.length === 1 ? '' : 's'}, ${res.tracks.length} tracks${res.skipped ? ` (skipped ${res.skipped} unreadable/ID lines)` : ''}.`);
     setPaste('');
+  };
+
+  // Saved DJ sets become mined sets: each played-in-order pair is a transition.
+  const saved = savedMixes();
+  const newSaved = saved.filter((m) => !imported.sets.some((s) => s.source === mixSource(m)));
+  const importSaved = () => {
+    const sets = [...imported.sets];
+    const tracks = { ...imported.tracks };
+    let n = 0;
+    for (const m of newSaved) {
+      const lines = m.tracks.filter((t) => !t.unknown && !t.layered && t.artist && t.title).map((t) => `${t.artist} - ${t.title}`);
+      const res = parseTracklists(`# ${m.dj} - ${m.event} ${m.date}\n${lines.join('\n')}`, 'mixesdb');
+      for (const set of res.sets) { sets.push({ ...set, id: mixSource(m), source: mixSource(m) }); n++; }
+      for (const t of res.tracks) tracks[t.id] = { ...t, ...tracks[t.id] };
+    }
+    setImported({ sets, tracks });
+    setMsg(n ? `Imported ${n} saved DJ set${n === 1 ? '' : 's'}.` : 'Those saved sets have no usable tracklists yet.');
   };
 
   const exportJson = () => {
@@ -85,6 +119,14 @@ export function DataTab({ data }: { data: AppData }) {
       <section className="card">
         <h2>Import tracklists</h2>
         <p className="hint">Paste one or more tracklists. Start each set with a “#” header line (DJ name, title, optional date). Numbering, timestamps, [labels] and ID lines are handled.</p>
+        {saved.length > 0 && (
+          <div className="row">
+            <button className="primary" onClick={importSaved} disabled={!newSaved.length}>
+              {newSaved.length ? `Import my saved DJ sets (${newSaved.length})` : 'Saved DJ sets imported'}
+            </button>
+            <span className="hint">From the DJ Sets tab in the main app.</span>
+          </div>
+        )}
         <textarea rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={EXAMPLE} />
         <div className="row">
           <button className="primary" onClick={importText} disabled={!paste.trim()}>Import</button>
