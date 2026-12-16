@@ -688,7 +688,8 @@
   });
 
   // ---------- DJ sets: browse sets and tracklists (MixesDB), hear transitions, save favorites ----------
-  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, open: null, rows: [], loading: false, req: 0, openReq: 0 };
+  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, open: null, rows: [], loading: false, req: 0, openReq: 0, fest: null, ytCache: new Map() };
+  const FESTIVALS = ['EDC Las Vegas', 'Ultra', 'Tomorrowland', 'Coachella', 'Creamfields', 'Electric Zoo', 'CRSSD', 'Beyond Wonderland', 'Awakenings', 'Boiler Room'];
   const hms = (s) => {
     if (s == null) return '';
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -706,10 +707,13 @@
     $('#mix-quick').innerHTML = `
       <button class="chip ${mix.mode === 'saved' ? 'active' : ''}" data-mix-mode="saved">★ Saved (${saved})</button>
       <button class="chip ${mix.mode === 'latest' ? 'active' : ''}" data-mix-mode="latest">🆕 Latest</button>
-      ${djs.map((a) => `<button class="chip ${mix.mode === 'search' && mix.q.toLowerCase() === a.name.toLowerCase() ? 'active' : ''}" data-mix-q="${esc(a.name)}">${esc(a.name)}</button>`).join('')}
       <label class="check" title="Hide sets that don't have a tracklist yet"><input type="checkbox" id="mix-only" ${mix.onlyLists ? 'checked' : ''}> Only with tracklists</label>`;
+    const on = (name) => (mix.mode === 'search' || mix.mode === 'festival') && mix.q.toLowerCase() === name.toLowerCase();
+    $('#mix-fests').innerHTML = `<span class="muted small">Festivals:</span>` + FESTIVALS.map((f) => `<button class="chip ${on(f) ? 'active' : ''}" data-mix-q="${esc(f)}">${esc(f)}</button>`).join('');
+    $('#mix-djs').hidden = !djs.length;
+    $('#mix-djs').innerHTML = `<span class="muted small">DJs you follow:</span>` + djs.map((a) => `<button class="chip ${on(a.name) ? 'active' : ''}" data-mix-q="${esc(a.name)}">${esc(a.name)}</button>`).join('');
     const cats = $('#mix-cats');
-    cats.hidden = !(mix.mode === 'search' && mix.cats.length > 1);
+    cats.hidden = !((mix.mode === 'search' || mix.mode === 'festival') && mix.cats.length > 1);
     cats.innerHTML = `<span class="muted small">Matches:</span>` + mix.cats.map((c) =>
       `<button class="chip ${c === mix.cat ? 'active' : ''}" data-mix-cat="${esc(c)}">${esc(c)}</button>`).join('');
   }
@@ -752,6 +756,7 @@
     const mentions = mix.mentions.filter(keep).filter((x) => !mix.items.some((i) => i.url === x.url));
     const ext = mix.q ? `<p class="muted small">Not here? <a href="${esc(Mixes.tracklistsSearch(mix.q))}" target="_blank" rel="noopener">Search “${esc(mix.q)}” on 1001tracklists ↗</a></p>` : '';
     if (mix.loading) return;
+    if (mix.mode === 'festival' && mix.fest) { renderFestival(); return; }
     list.innerHTML = (items.length ? items.slice(0, mix.shown).map(mixCard).join('') + more
       : `<p class="empty">${mix.items.length ? 'None of these sets has a tracklist yet. Untick “Only with tracklists” to see them anyway.' : 'No sets found.'}</p>`)
       + (mentions.length ? `<h2 class="section-gap">Sets that mention “${esc(mix.q)}” in their tracklist</h2>${mentions.slice(0, 20).map(mixCard).join('')}` : '')
@@ -784,26 +789,126 @@
     q = q.trim();
     if (!q) return;
     $('#mix-q').value = q;
-    Object.assign(mix, { mode: 'search', q, cats: [], cat: '', items: [], mentions: [], shown: 40 });
+    Object.assign(mix, { mode: 'search', q, cats: [], cat: '', items: [], mentions: [], shown: 40, fest: null });
     renderMixQuick();
     mixLoad(`Searching for “${q}”…`, async () => {
-      const [cats, mentions] = await Promise.all([Mixes.findCategories(q), Mixes.fullText(q).catch(() => [])]);
-      mix.cats = cats;
+      // "EDC Las Vegas 2024": the category (Electric Daisy Carnival), then a place and year to narrow it.
+      const [res, mentions] = await Promise.all([Mixes.resolve(q), Mixes.fullText(q).catch(() => [])]);
+      mix.cats = res.cats;
       mix.mentions = mentions;
-      // The category named exactly like the search (the DJ, event or show) comes first.
-      mix.cat = cats.find((c) => c.toLowerCase() === q.toLowerCase()) || cats[0] || '';
+      mix.cat = res.cat;
       mix.items = mix.cat ? await Mixes.category(mix.cat) : [];
+      setFestival(res.head, res.rest);
     });
   }
 
   function pickMixCategory(cat) {
-    Object.assign(mix, { cat, items: [], shown: 40 });
+    Object.assign(mix, { mode: 'search', cat, items: [], shown: 40, fest: null });
     renderMixQuick();
-    mixLoad(`Loading “${cat}”…`, async () => { mix.items = await Mixes.category(cat); });
+    mixLoad(`Loading “${cat}”…`, async () => { mix.items = await Mixes.category(cat); setFestival(cat, ''); });
+  }
+
+  // A festival (or club night, or series): editions by year and city, each with its lineup.
+  function setFestival(head, rest) {
+    const ev = mix.cat ? Mixes.asEvent(mix.items, mix.cat) : null;
+    if (!ev) { mix.fest = null; if (mix.mode === 'festival') mix.mode = 'search'; return; }
+    mix.mode = 'festival';
+    const year = rest.match(/\b(19|20)\d{2}\b/)?.[0] || '';
+    const place = rest.replace(/\b(19|20)\d{2}\b/, '').trim().toLowerCase();
+    const inPlace = (e) => !place || e.city.toLowerCase().includes(place);
+    const first = ev.editions.find((e) => inPlace(e) && (!year || e.year === year)) || ev.editions.find(inPlace) || ev.editions[0];
+    mix.fest = { ...ev, head, place, edition: first.key };
+  }
+
+  const ytKeyOf = (f, ed) => `${f.head}|${ed.city}|${ed.year}`;
+  async function loadFestYouTube(f, ed) {
+    const k = ytKeyOf(f, ed);
+    if (mix.ytCache.has(k) || !Player.settings.ytKey) return;
+    mix.ytCache.set(k, { loading: true });
+    try {
+      const phrase = `${f.head} ${ed.city.split(',')[0]}`.replace(/\s+/g, ' ').trim();
+      mix.ytCache.set(k, { acts: await Mixes.ytEdition(phrase, ed.year, Player.settings.ytKey) });
+    } catch (err) {
+      mix.ytCache.set(k, { error: err.message });
+    }
+    if (mix.mode === 'festival' && mix.fest === f && f.edition === ed.key && $('#mix-detail').hidden && !mix.loading) renderMixList();
+  }
+
+  function renderFestival() {
+    const f = mix.fest;
+    const list = $('#mix-list');
+    const ed = f.edition === 'all' ? null : f.editions.find((e) => e.key === f.edition);
+    const keep = (x) => !mix.onlyLists || x.size >= Mixes.MIN_SIZE;
+    // "EDC Las Vegas": only the Las Vegas editions, unless you ask for the other cities.
+    const inPlace = (city) => !f.place || city.toLowerCase().includes(f.place);
+    const editions = f.editions.filter((e) => inPlace(e.city));
+    const otherCities = f.editions.length - editions.length;
+    const all = ed ? ed.sets : f.sets.filter((x) => inPlace(x.place.city));
+    const sets = all.filter(keep);
+    const hiddenCount = all.length - sets.length;
+    const edLabel = (e) => `${e.year}${e.city ? ` · ${e.city}` : ''}`;
+    const dayOf = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x.date)
+      ? new Date(`${x.date}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }) : 'Day not listed');
+    // One edition reads like a timetable, by day; all years list the newest first.
+    const groups = new Map();
+    const sorted = [...sets].sort((a, b) => (ed ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) || a.dj.localeCompare(b.dj));
+    for (const x of sorted) {
+      const g = ed ? dayOf(x) : edLabel({ year: x.date.slice(0, 4), city: x.place.city });
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(x);
+    }
+    const act = (x) => `
+      <div class="act" data-mix-title="${esc(x.title)}">
+        <b>${esc(x.dj)}</b>
+        <span class="muted act-stage">${esc(x.place.stage)}</span>
+        <span class="act-badges">${x.size < Mixes.MIN_SIZE ? '<span class="badge">no tracklist yet</span>' : ''}${Store.isMixSaved(x.url) ? '<span class="mix-star">★</span>' : ''}</span>
+        <span class="muted">›</span>
+      </div>`;
+    // YouTube: full sets the festival or fans posted, for artists MixesDB doesn't have.
+    let ytHtml = '';
+    if (ed) {
+      if (!Player.settings.ytKey) {
+        ytHtml = `<p class="muted small fest-note">Festivals post many more full sets on YouTube. Add a free YouTube API key in <a href="#sync" data-go="sync">Connect</a> to add them to this lineup, with tracklists from the video descriptions.</p>`;
+      } else {
+        const y = mix.ytCache.get(ytKeyOf(f, ed));
+        if (!y) loadFestYouTube(f, ed);
+        const known = new Set(ed.sets.map((x) => x.dj.toLowerCase()));
+        if (!y || y.loading) ytHtml = '<p class="muted small fest-note">Looking for more sets on YouTube…</p>';
+        else if (y.error) ytHtml = `<p class="muted small fest-note">${esc(y.error)}</p>`;
+        else {
+          const more = y.acts.filter((a) => !known.has(a.act.toLowerCase()));
+          ytHtml = more.length ? `<h3 class="fest-day">On YouTube <span class="muted small">full sets posted from ${esc(edLabel(ed))}</span></h3>${more.map((a) => `
+            <div class="act" data-yt-id="${esc(a.id)}" data-yt-act="${esc(a.act)}">
+              <b>${esc(a.act)}</b>
+              <span class="muted act-stage">${esc(a.stage)}</span>
+              <span class="act-badges"><span class="badge yt">YouTube</span>${Store.isMixSaved(`https://www.youtube.com/watch?v=${a.id}`) ? '<span class="mix-star">★</span>' : ''}</span>
+              <span class="muted">›</span>
+            </div>`).join('')}` : '<p class="muted small fest-note">No other full sets from this edition found on YouTube.</p>';
+        }
+      }
+    }
+    const djs = new Set(sets.map((x) => x.dj.toLowerCase())).size;
+    const q1001 = `${f.head}${ed ? ` ${ed.year}` : ''}`;
+    list.innerHTML = `
+      <div class="fest-head">
+        <h2>${esc(f.cat)}</h2>
+        <input id="fest-filter" type="search" placeholder="Find an artist in this lineup…" aria-label="Find an artist">
+      </div>
+      <div class="filters fest-eds">
+        ${editions.map((e) => `<button class="chip ${e.key === f.edition ? 'active' : ''}" data-fest-ed="${esc(e.key)}">${esc(edLabel(e))} <span class="muted">${e.sets.length}</span></button>`).join('')}
+        <button class="chip ${f.edition === 'all' ? 'active' : ''}" data-fest-ed="all">All years</button>
+        ${otherCities ? `<button class="chip" data-fest-cities>Other cities (${otherCities})</button>` : ''}
+      </div>
+      <p class="muted small">${djs} artist${djs === 1 ? '' : 's'}${ed ? ` at ${esc(edLabel(ed))}` : ' across all years'}${hiddenCount ? ` (${hiddenCount} more without a tracklist yet)` : ''}. This lineup is built from the sets people have posted, so it isn't the full bill. <a href="${esc(Mixes.tracklistsSearch(q1001))}" target="_blank" rel="noopener">More on 1001tracklists ↗</a></p>
+      <div class="fest-lineup">
+        ${[...groups].map(([g, xs]) => `<h3 class="fest-day">${esc(g)}</h3>${xs.map(act).join('')}`).join('') || '<p class="empty">No sets with tracklists for this one. Untick “Only with tracklists” to see the rest.</p>'}
+        ${ytHtml}
+      </div>`;
+    mixStatus('');
   }
 
   function latestMixes() {
-    Object.assign(mix, { mode: 'latest', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40 });
+    Object.assign(mix, { mode: 'latest', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, fest: null });
     renderMixQuick();
     mixLoad('Loading the newest sets…', async () => { mix.items = await Mixes.latest(); });
   }
@@ -811,7 +916,7 @@
   // What we keep of a set when it's saved: enough to show it offline.
   const mixRecord = (m) => ({
     url: m.url, title: m.title, date: m.date, dj: m.dj, event: m.event, players: m.players, status: m.status,
-    genres: m.genres, duration: m.duration,
+    genres: m.genres, duration: m.duration, source: m.source || 'mixesdb',
     tracks: m.tracks.map(({ time, approx, artist, title, label, unknown, layered, part }) => ({ time, approx, artist, title, label, unknown, layered, part })),
   });
 
@@ -826,6 +931,7 @@
     window.scrollTo({ top: 0 });
     if (saved) { mix.open = saved; renderMixDetail(); }
     else { box.innerHTML = '<p class="empty">Loading the tracklist…</p>'; mixStatus(''); }
+    if (saved?.source === 'youtube') return; // not a MixesDB page
     try {
       const fresh = await Mixes.page(title);
       if (req !== mix.openReq || $('#mix-detail').hidden) return; // moved on
@@ -844,6 +950,31 @@
       }
     } catch (err) {
       if (!saved && req === mix.openReq) box.innerHTML = `<p class="empty">${esc(err.message)}</p><p><button class="btn" data-mix-back>← Back</button></p>`;
+    }
+  }
+
+  // A set found on YouTube: its tracklist comes from the video description.
+  async function openYouTubeSet(id, act) {
+    const url = `https://www.youtube.com/watch?v=${id}`;
+    const req = ++mix.openReq;
+    mix.req++;
+    mix.loading = false;
+    $('#mix-list').hidden = true;
+    const box = $('#mix-detail');
+    box.hidden = false;
+    window.scrollTo({ top: 0 });
+    const saved = Store.savedMixes().find((m) => m.url === url);
+    if (saved) { mix.open = saved; renderMixDetail(); return; }
+    box.innerHTML = '<p class="empty">Loading the set…</p>';
+    try {
+      const ed = mix.fest?.editions.find((e) => e.key === mix.fest.edition);
+      const event = mix.fest ? `${mix.fest.cat}${ed?.city ? `, ${ed.city}` : ''}` : '';
+      const set = await Mixes.ytSet(id, Player.settings.ytKey, { act, event });
+      if (req !== mix.openReq) return;
+      mix.open = set;
+      renderMixDetail();
+    } catch (err) {
+      if (req === mix.openReq) box.innerHTML = `<p class="empty">${esc(err.message)}</p><p><button class="btn" data-mix-back>← Back</button></p>`;
     }
   }
 
@@ -946,7 +1077,7 @@
       <button class="btn ghost small" data-mix-back>← Back</button>
       <div class="mix-head">
         <div>
-          <p class="muted small">${esc(prettyDate(m.date))}${m.duration ? ` · ${esc(m.duration)}` : ''}${m.status ? ` · tracklist ${esc(m.status)}` : ''}</p>
+          <p class="muted small">${esc(prettyDate(m.date))}${m.duration ? ` · ${esc(m.duration)}` : ''}${m.status ? ` · tracklist ${esc(m.status)}` : ''}${m.source === 'youtube' ? ' · found on YouTube' : ''}</p>
           <h1>${esc(m.dj || m.title)}</h1>
           <p class="muted">${esc(m.event)}</p>
           ${(m.genres || []).length ? `<p>${m.genres.map((g) => `<span class="badge">${esc(g)}</span>`).join(' ')}</p>` : ''}
@@ -958,19 +1089,31 @@
       ${embed ? embed.html : '<p class="muted">No recording linked on MixesDB.</p>'}
       <div class="links mix-links">
         ${others}
-        <a href="${esc(m.url)}" target="_blank" rel="noopener">MixesDB ↗</a>
+        ${m.source === 'youtube' ? '' : `<a href="${esc(m.url)}" target="_blank" rel="noopener">MixesDB ↗</a>`}
         <a href="${esc(Mixes.tracklistsSearch(q1001))}" target="_blank" rel="noopener">1001tracklists ↗</a>
       </div>
       ${m.tracks.length ? `
         <p class="muted small">${known} track${known === 1 ? '' : 's'}${timed ? (canSeek ? '. Tap a time to play the set from there, or ▶ Hear the transition to start just before the next track comes in.' : '. Times are when each track starts.') : '. This tracklist has no times.'} BPM and key show for songs in your library.</p>
         <div class="tlist mix-tracks">${rows}</div>`
-        : '<p class="empty">No tracklist yet. MixesDB users fill these in over time; check back later.</p>'}
+        : `<p class="empty">${m.source === 'youtube' ? 'This video’s description has no tracklist. Try the 1001tracklists link above.' : 'No tracklist yet. MixesDB users fill these in over time; check back later.'}</p>`}
     `;
     mixStatus('');
     syncPlayButtons();
   }
 
   $('#mix-form').addEventListener('submit', (e) => { e.preventDefault(); searchMixes($('#mix-q').value); });
+  // Find an artist in a festival lineup.
+  $('#view-mixes').addEventListener('input', (e) => {
+    if (e.target.id !== 'fest-filter') return;
+    const q = e.target.value.trim().toLowerCase();
+    $$('#mix-list .act').forEach((a) => { a.hidden = !!q && !a.querySelector('b').textContent.toLowerCase().includes(q); });
+    $$('#mix-list .fest-day').forEach((h) => {
+      let n = h.nextElementSibling;
+      let any = false;
+      while (n && !n.classList.contains('fest-day')) { if (n.classList.contains('act') && !n.hidden) any = true; n = n.nextElementSibling; }
+      h.hidden = !!q && !any;
+    });
+  });
   $('#view-mixes').addEventListener('change', (e) => {
     if (e.target.id === 'mix-only') { mix.onlyLists = e.target.checked; renderMixList(); }
   });
@@ -987,6 +1130,13 @@
     const cat = e.target.closest('[data-mix-cat]');
     if (cat) { pickMixCategory(cat.dataset.mixCat); return; }
     if (e.target.closest('[data-mix-more]')) { mix.shown += 40; renderMixList(); return; }
+    const fed = e.target.closest('[data-fest-ed]');
+    if (fed) { mix.fest.edition = fed.dataset.festEd; renderMixList(); return; }
+    if (e.target.closest('[data-fest-cities]')) { mix.fest.place = ''; renderMixList(); return; }
+    const yta = e.target.closest('[data-yt-id]');
+    if (yta) { openYouTubeSet(yta.dataset.ytId, yta.dataset.ytAct); return; }
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); showView(go.dataset.go); return; }
     const card = e.target.closest('[data-mix-title]');
     if (card) { openMix(card.dataset.mixTitle); return; }
     if (e.target.closest('[data-mix-back]')) { pauseMix(); mix.open = null; mix.openReq++; renderMixList(); return; }
@@ -1293,13 +1443,14 @@
       <fieldset class="tag-groupbox" data-group="${esc(g.group)}">
         <legend><input class="group-name" value="${esc(g.group)}" aria-label="Group name"> <button type="button" class="btn ghost small danger" data-delgroup>Delete group</button></legend>
         <div class="filters">${g.tags.map((t) => `<span class="tag-edit"><input value="${esc(t)}" data-tagname="${esc(t)}" size="${Math.max(4, t.length)}" aria-label="Tag name"><button type="button" data-deltag="${esc(t)}" aria-label="Delete ${esc(t)}">×</button></span>`).join('')}
-          <form class="tag-add"><input placeholder="+ tag" aria-label="New tag in ${esc(g.group)}"></form></div>
+          <span class="tag-add"><input placeholder="+ tag" aria-label="New tag in ${esc(g.group)}"></span></div>
       </fieldset>`).join('');
   }
   function openTagsDialog() { closeTagPop(); renderTagsDialog(); tagsDlg.showModal(); }
   tagsDlg.addEventListener('close', () => renderLibrary());
   $('#tags-groups').addEventListener('change', (e) => {
     const box = e.target.closest('[data-group]');
+    if (e.target.matches('.tag-add input')) return; // added on Enter, not on blur
     if (e.target.matches('.group-name')) {
       if (!Store.renameGroup(box.dataset.group, e.target.value)) toast('Give the group a new, unused name');
     } else if (e.target.dataset.tagname !== undefined) {
@@ -1323,13 +1474,21 @@
       renderTagsDialog();
     }
   });
-  $('#tags-groups').addEventListener('submit', (e) => {
+  // The whole dialog is one <form method="dialog">, so Enter in any of its boxes would close it.
+  // Enter instead adds the tag ("+ tag"), adds the group, or saves a rename.
+  tagsDlg.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
     e.preventDefault();
-    const input = e.target.querySelector('input');
-    if (!Store.addTag(e.target.closest('[data-group]').dataset.group, input.value)) { toast('That tag is empty or already exists'); return; }
-    renderTagsDialog();
-    const box = [...$('#tags-groups').querySelectorAll('.tag-add input')].find((x) => x.getAttribute('aria-label').endsWith(e.target.closest('[data-group]').dataset.group));
-    box?.focus();
+    if (e.target.matches('.tag-add input')) {
+      const group = e.target.closest('[data-group]').dataset.group;
+      if (!Store.addTag(group, e.target.value)) { toast('That tag is empty or already exists'); return; }
+      renderTagsDialog();
+      [...$('#tags-groups').querySelectorAll('[data-group]')].find((x) => x.dataset.group === group)?.querySelector('.tag-add input')?.focus();
+    } else if (e.target.id === 'new-group') {
+      $('#add-group').click();
+    } else {
+      e.target.blur(); // commits a rename through the change handler
+    }
   });
   $('#add-group').addEventListener('click', () => {
     if (!Store.addGroup($('#new-group').value)) { toast('Give the group a new, unused name'); return; }

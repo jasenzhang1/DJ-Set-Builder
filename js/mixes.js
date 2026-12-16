@@ -115,7 +115,7 @@ const Mixes = (() => {
     if (dash < 0) return { time, approx, artist: '', title: s, label, unknown: false, raw: s };
     const artist = s.slice(0, dash).trim();
     const title = s.slice(dash + 3).trim();
-    const unknown = /^\?+$/.test(title) || /^\?+$/.test(artist);
+    const unknown = /^(\?+|id)$/i.test(title) || /^(\?+|id)$/i.test(artist);
     return { time, approx, artist, title, label, unknown, raw: s };
   }
 
@@ -183,6 +183,157 @@ const Mixes = (() => {
     return set;
   }
 
-  return { findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
+  // ---- festivals and other events ----
+  // Short names people search by, and the MixesDB category they mean.
+  const ALIASES = {
+    edc: 'Electric Daisy Carnival',
+    umf: 'Ultra Music Festival', ultra: 'Ultra Music Festival',
+    ezoo: 'Electric Zoo', 'e zoo': 'Electric Zoo', ade: 'Amsterdam Dance Event', tml: 'Tomorrowland',
+    coachella: 'Coachella Festival', crssd: 'CRSSD Festival', 'hard summer': 'Hard Summer Music Festival',
+    'day trip': 'Day Trip Festival', demf: 'Movement', 'movement detroit': 'Movement', 'beyond': 'Beyond Wonderland',
+  };
+
+  // "EDC Las Vegas 2024" -> category "Electric Daisy Carnival", place "Las Vegas", year "2024".
+  // The longest leading phrase that names a category wins; the words after it narrow the results.
+  async function resolve(q) {
+    const words = q.trim().split(/\s+/).slice(0, 6);
+    const tries = words.map((_, i) => {
+      const head = words.slice(0, words.length - i).join(' ');
+      return { head, rest: words.slice(words.length - i).join(' '), name: ALIASES[head.toLowerCase()] || head };
+    });
+    const found = await Promise.all(tries.map((t) => findCategories(t.name).catch(() => [])));
+    for (let i = 0; i < tries.length; i++) {
+      const exact = found[i].find((c) => c.toLowerCase() === tries[i].name.toLowerCase());
+      if (exact) return { cats: found[i], cat: exact, head: tries[i].head, rest: tries[i].rest };
+    }
+    return { cats: found[0], cat: found[0][0] || '', head: q.trim(), rest: '' };
+  }
+
+  // Where a set was played: the stage before the event's name and the city after it.
+  // "circuitGROUNDS, Electric Daisy Carnival, Las Vegas" -> stage circuitGROUNDS, city Las Vegas.
+  function placeOf(item, cat) {
+    const segs = item.event.replace(/\s*\([^)]*\)?/g, '').split(/,\s*/);
+    const names = [cat, ...Object.keys(ALIASES).filter((k) => ALIASES[k] === cat && !k.includes(' '))].map((n) => n.toLowerCase());
+    const first = cat.toLowerCase().split(' ').slice(0, 2).join(' ');
+    const i = segs.findIndex((x) => { const l = x.toLowerCase(); return names.some((n) => l.includes(n)) || l.startsWith(first); });
+    if (i < 0) return null;
+    let stage = segs.slice(0, i).join(', ');
+    const own = segs[i].split(/\s+[-–]\s+/);
+    if (!stage && own.length > 1) stage = own.slice(1).join(' - ');
+    const city = segs.slice(i + 1).join(', ').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+    return { stage, city };
+  }
+
+  // A category is an event (festival, club night, series) when many different DJs played at it.
+  function asEvent(items, cat) {
+    const played = items.map((x) => ({ ...x, place: placeOf(x, cat) })).filter((x) => x.place && x.date);
+    const djs = new Set(played.map((x) => x.dj.toLowerCase()));
+    if (played.length < 6 || djs.size < 5 || played.length < items.length * 0.4) return null;
+    // Sets with no city join that year's main edition (most festivals list the city only sometimes).
+    const mainCity = new Map();
+    for (const x of played) {
+      if (!x.place.city) continue;
+      const y = x.date.slice(0, 4);
+      const c = mainCity.get(y) || {};
+      c[x.place.city] = (c[x.place.city] || 0) + 1;
+      mainCity.set(y, c);
+    }
+    for (const x of played) {
+      if (x.place.city) continue;
+      const c = mainCity.get(x.date.slice(0, 4));
+      if (c) x.place.city = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+    }
+    const editions = new Map();
+    for (const x of played) {
+      const year = x.date.slice(0, 4);
+      const key = `${year}|${x.place.city}`;
+      if (!editions.has(key)) editions.set(key, { key, year, city: x.place.city, sets: [] });
+      editions.get(key).sets.push(x);
+    }
+    return { cat, sets: played, editions: [...editions.values()].sort((a, b) => b.year.localeCompare(a.year) || b.sets.length - a.sets.length) };
+  }
+
+  // ---- YouTube: festivals post full sets there, often with a tracklist in the description ----
+  async function yt(path, params, key) {
+    const u = new URL(`https://www.googleapis.com/youtube/v3/${path}`);
+    for (const [k, v] of Object.entries({ ...params, key })) u.searchParams.set(k, v);
+    const res = await fetch(u);
+    const j = await res.json();
+    if (!res.ok) throw new Error(`YouTube: ${j.error?.message || res.status}`);
+    return j;
+  }
+  const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+  // "JOHN SUMMIT LIVE @ EDC LAS VEGAS 2025 | KINETICFIELD STAGE" -> John Summit, kineticFIELD.
+  function ytAct(title, festWords) {
+    const fest = new RegExp(festWords.filter((w) => w.length > 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '^$', 'i');
+    const t = decode(title).replace(/[【\[][^】\]]*[】\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    const parts = t.split(/\s+(?:@|-|–|—|\||live at|live @|live from|live in|at)\s+|:\s+|\s+\|\s*/i).filter(Boolean);
+    let act = parts.length > 1 && fest.test(parts[0]) ? parts[1] : parts[0];
+    act = (act || '').replace(/\([^)]*\)/g, ' ').replace(/\b(live|full set|full|dj set|set|hd|4k|official|stream|livestream)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (!act || act.length > 48 || fest.test(act) || /\b(19|20)\d{2}\b/.test(act)) return null;
+    const stage = t.match(/\b([a-z]*(?:field|grounds|meadow|bloom|garden|beach|park|dome|stage|tent|arena))\b/i)?.[1] || '';
+    return { act, stage: /^stage$/i.test(stage) ? '' : stage };
+  }
+
+  // Full sets from one edition of a festival on YouTube.
+  async function ytEdition(phrase, year, key) {
+    const j = await yt('search', {
+      part: 'snippet', type: 'video', maxResults: 50, videoDuration: 'long', q: `${phrase} ${year} set`,
+      publishedAfter: `${year}-01-01T00:00:00Z`, publishedBefore: `${Number(year) + 1}-03-01T00:00:00Z`,
+    }, key);
+    const words = phrase.toLowerCase().split(/\s+/);
+    const seen = new Set();
+    return (j.items || []).map((v) => {
+      const title = decode(v.snippet.title);
+      if (!words.some((w) => w.length > 2 && title.toLowerCase().includes(w))) return null;
+      const a = ytAct(title, words);
+      if (!a || seen.has(a.act.toLowerCase())) return null;
+      seen.add(a.act.toLowerCase());
+      return { ...a, id: v.id.videoId, title, channel: v.snippet.channelTitle, date: v.snippet.publishedAt.slice(0, 10) };
+    }).filter(Boolean);
+  }
+
+  // A tracklist in a video description: "00:00 Artist - Title", "[1:02:03] Artist - Title", "1. Artist - Title 12:30".
+  function parseDescription(text) {
+    const out = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const l = raw.trim();
+      let m = l.match(/^[[(]?(\d{1,2}:\d{2}(?::\d{2})?)[\])]?\s*[-–—|:.]?\s*(.+)$/);
+      let time, rest;
+      if (m) { time = m[1]; rest = m[2]; }
+      else if ((m = l.match(/^(?:\d{1,3}[.)]\s*)?(.+?)\s*[-–—|([]*\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*[)\]]?$/))) { rest = m[1]; time = m[2]; }
+      else continue;
+      rest = rest.replace(/^\d{1,3}[.)]\s+/, '');
+      if (!/\s[-–—]\s/.test(rest) && !/^(id|\?+)$/i.test(rest)) continue;
+      const t = parseTrackLine(`[${time}] ${rest}`);
+      if (t) out.push({ ...t, layered: false, part: '' });
+    }
+    return out.length >= 3 ? out : [];
+  }
+
+  function isoDuration(d) {
+    const m = (d || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!m) return '';
+    const [h, mi, se] = [m[1], m[2], m[3]].map((x) => Number(x || 0));
+    return `${h}:${String(mi).padStart(2, '0')}:${String(se).padStart(2, '0')}`;
+  }
+
+  // One YouTube set, shaped like a MixesDB set.
+  async function ytSet(id, key, hint = {}) {
+    const j = await yt('videos', { part: 'snippet,contentDetails', id }, key);
+    const v = j.items?.[0];
+    if (!v) throw new Error('That video is no longer on YouTube');
+    const title = decode(v.snippet.title);
+    const tracks = parseDescription(v.snippet.description || '');
+    return {
+      title, dj: hint.act || title, event: hint.event || v.snippet.channelTitle, date: v.snippet.publishedAt.slice(0, 10),
+      url: `https://www.youtube.com/watch?v=${id}`, players: [{ kind: 'youtube', id, url: `https://www.youtube.com/watch?v=${id}` }],
+      tracks, status: tracks.length ? 'from the video description' : '', genres: [], duration: isoDuration(v.contentDetails?.duration),
+      source: 'youtube',
+    };
+  }
+
+  return { resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
 })();
 if (typeof module !== 'undefined') module.exports = Mixes;
