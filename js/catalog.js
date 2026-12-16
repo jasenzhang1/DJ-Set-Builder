@@ -23,8 +23,10 @@ const Catalog = (() => {
     return m ? { artist: m[1].trim(), title: m[2].trim() } : { artist: ch, title: t };
   }
 
+  // Remixers named in a title join the artist credit (Store.creditRemixers).
+  const credit = (t) => ({ ...t, artist: Store.creditRemixers(t.artist, t.title) });
   const ytTrack = (id, rawTitle, channel, art) => ({
-    ...splitYtTitle(rawTitle, channel),
+    ...credit(splitYtTitle(rawTitle, channel)),
     ytId: id,
     channel: String(channel || '').replace(/\s*-\s*Topic$/i, ''),
     art: art || `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
@@ -34,7 +36,7 @@ const Catalog = (() => {
   const dzTrack = (r) => ({
     title: r.title,
     // Artist top-track lists include every contributor; search results only the main artist (filled in later).
-    artist: r.contributors ? Meta.deezerCredit(r.contributors, r.artist?.name || '') : (r.artist?.name || ''),
+    artist: Store.creditRemixers(r.contributors ? Meta.deezerCredit(r.contributors, r.artist?.name || '') : (r.artist?.name || ''), r.title),
     credited: !!r.contributors,
     deezerId: r.id,
     isrc: r.isrc || '',
@@ -57,7 +59,7 @@ const Catalog = (() => {
   async function appleTracks(q) {
     const data = await Player.jsonp(`https://itunes.apple.com/search?media=music&entity=song&limit=25&term=${encodeURIComponent(q)}`);
     return (data.results || []).map((r) => ({
-      title: r.trackName, artist: r.artistName, album: r.collectionName,
+      title: r.trackName, artist: Store.creditRemixers(r.artistName, r.trackName), album: r.collectionName,
       duration: r.trackTimeMillis ? Math.round(r.trackTimeMillis / 1000) : null,
       art: (r.artworkUrl100 || '').replace('100x100', '200x200'), source: r.trackViewUrl,
       _info: r.previewUrl ? { provider: 'apple', url: r.previewUrl, link: r.trackViewUrl, art: r.artworkUrl100, name: r.trackName, artist: r.artistName } : null,

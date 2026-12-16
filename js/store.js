@@ -71,6 +71,55 @@ const Store = (() => {
     return !!titleKey(a.title) && ka === songKey(b) && closeLength(a, b);
   }
 
+  // ---- Remixers are artists ----
+  // "Anti-Hero (ILLENIUM Remix)" by Taylor Swift is credited "Taylor Swift, ILLENIUM".
+  // Names come from "(X Remix)", "[X Flip]", "- X Edit" ...; version tags like "(Radio Edit)" or "(Extended Mix)" name no one.
+  const NOT_A_NAME = new Set(('original extended radio club album single main clean explicit dirty dub instrumental vocal vocals short long full '
+    + 'festival acoustic live version vip mix remix edit re the official special bonus alternate alt intro outro mono stereo remaster remastered '
+    + 'sped up slowed reverb nightcore extended 12 7 inch tv acapella a cappella capella piano orchestral unplugged deluxe dance house techno '
+    + 'trap dubstep hardstyle drum bass dnb lofi lo fi chill workout cut short rework flip bootleg refix').split(' '));
+  function remixersIn(title) {
+    const out = [];
+    const parts = [...String(title || '').matchAll(/[([]([^)\]]+)[)\]]/g)].map((m) => m[1]);
+    const dash = String(title || '').match(/\s[-–—]\s([^()[\]]+)$/);
+    if (dash) parts.push(dash[1]);
+    for (const p of parts) {
+      const m = p.trim().match(/^(.+?)(?:'s)?\s+(?:(?:19|20)\d{2}\s+)?(?:remix|flip|bootleg|rework|refix|re-?edit|edit|mix|vip)(?:\s+(?:edit|mix|vip))?$/i);
+      if (!m) continue;
+      // "Tiësto's Club Remix", "Nero 2014 Extended Remix": the name is the part before the descriptors.
+      let name = m[1].trim(), prev;
+      do { prev = name; name = name.replace(/(?:'s|’s)$/i, '').replace(/\s+(?:(?:19|20)\d{2}|club|extended|radio|dub|vocal|instrumental|original|festival|special|official|short|long|main|vip|deluxe)$/i, '').trim(); } while (name !== prev);
+      const words = name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+      if (!words.length || words.every((w) => NOT_A_NAME.has(w)) || /^(feat|ft|featuring|with)\b/i.test(name)) continue;
+      out.push(name);
+    }
+    return out;
+  }
+  function creditRemixers(artist, title, remixer) {
+    let credit = String(artist || '').trim();
+    const names = [...remixersIn(title), ...String(remixer || '').split(/\s*[;/]\s*/)].map((s) => s.trim()).filter(Boolean);
+    const have = () => plain(credit).replace(/[^a-z0-9]+/g, ' ');
+    const has = (n) => ` ${have()} `.includes(` ${plain(n).replace(/[^a-z0-9]+/g, ' ').trim()} `);
+    for (const n of names) {
+      // Already credited, whole ("ILLENIUM & NURKO") or name by name ("ILLENIUM, NURKO")? Or the artist's own mix ("Kaskade Let's Make Out Mix")?
+      if (has(n) || n.split(/\s*(?:&|,|\band\b)\s*/i).every(has)) continue;
+      const own = mainArtist(credit);
+      if (own && `${plain(n).replace(/[^a-z0-9]+/g, ' ').trim()} `.startsWith(`${own} `)) continue;
+      if (!credit) { credit = n; continue; }
+      const feat = credit.match(/\s+(?:feat\.?|ft\.?|featuring)\s/i);
+      credit = feat ? `${credit.slice(0, feat.index)}, ${n}${credit.slice(feat.index)}` : `${credit}, ${n}`;
+    }
+    return credit;
+  }
+  function creditTrack(t) {
+    t.remixer ||= remixersIn(t.title).join(', ');
+    t.artist = creditRemixers(t.artist, t.title, t.remixer);
+    return t;
+  }
+  // Library tracks saved before remixers were credited, and ones arriving from a backup or another device.
+  const creditAll = () => { for (const t of state.tracks || []) creditTrack(t); };
+  creditAll();
+
   // Find the library copy of a song: the exact recording first, then the same song in another release.
   function findByFingerprint(t) {
     return state.tracks.find((x) => exactSame(t, x)) || state.tracks.find((x) => x !== t && sameSong(t, x));
@@ -182,7 +231,7 @@ const Store = (() => {
       sources: t.sources || {},
       addedAt: new Date().toISOString(),
     };
-    state.tracks.unshift(track);
+    state.tracks.unshift(creditTrack(track));
     save();
     return track;
   }
@@ -192,6 +241,7 @@ const Store = (() => {
     if (!t) return;
     Object.assign(t, patch);
     if ('key' in patch) t.key = Camelot.normalize(patch.key);
+    if ('artist' in patch || 'title' in patch || 'remixer' in patch) creditTrack(t);
     save();
   }
 
@@ -321,6 +371,7 @@ const Store = (() => {
   function replaceAll(data) {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     state = { ...blank(), ...data };
+    creditAll();
     save();
   }
 
@@ -329,7 +380,7 @@ const Store = (() => {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     let added = 0;
     for (const t of data.tracks) {
-      if (!findByFingerprint(t)) { state.tracks.push(t); added++; }
+      if (!findByFingerprint(t)) { state.tracks.push(creditTrack(t)); added++; }
     }
     for (const s of data.sets || []) {
       if (!state.sets.find((x) => x.id === s.id)) state.sets.push(s);
@@ -353,12 +404,13 @@ const Store = (() => {
   // Another device's changes arrived (js/sync.js wrote them to localStorage): read them in.
   function reload() {
     state = load();
+    creditAll();
     listeners.forEach((fn) => fn(state));
   }
 
   return {
     get state() { return state; },
-    onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey,
+    onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey, remixersIn, creditRemixers,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
     saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, replaceAll, merge, reload, uid,
   };

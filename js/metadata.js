@@ -215,7 +215,7 @@ const Meta = (() => {
         try {
           let c = creditCache.get(t.deezerId);
           if (!c) { const d = await dz(`track/${t.deezerId}`); c = deezerCredit(d.contributors, t.artist); creditCache.set(t.deezerId, c); }
-          t.artist = c;
+          t.artist = Store.creditRemixers(c, t.title);
         } catch { /* keep the main artist */ }
         t.credited = true;
       }));
