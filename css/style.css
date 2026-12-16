@@ -704,6 +704,9 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .w-part-play { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--accent-2); background: none; color: var(--accent-2); font-size: 10px; cursor: pointer; padding: 0; }
 .w-part-play:hover { background: var(--accent-2); color: #000; }
 .w-part .w-save { font-size: 16px; width: 26px; height: 26px; }
+.w-part-play.off { display: inline-flex; align-items: center; justify-content: center; border-color: #3a3a48; color: var(--muted); cursor: default; }
+.w-part.unknown .w-part-name { color: var(--muted); }
+.w-role { flex: none; font-size: 10px; color: var(--muted); border: 1px solid #3a3a48; border-radius: 8px; padding: 0 6px; }
 
 @media (max-width: 1000px) {
   .watch-grid { grid-template-columns: 1fr; }

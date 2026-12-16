@@ -35,6 +35,13 @@ const Watch = (() => {
       segs.push({ start: t.time, end: 0, track: t, layered: [] });
     }
     segs.sort((a, b) => a.start - b.start);
+    // Songs given the same cue time were played together: fold them into one section.
+    segs = segs.reduce((out, g) => {
+      const last = out[out.length - 1];
+      if (last && g.start === last.start) last.layered.push(g.track, ...g.layered);
+      else out.push(g);
+      return out;
+    }, []);
     const est = parseDur(s.duration) || (segs.length ? segs[segs.length - 1].start + 300 : 0);
     setDuration(est);
   }
@@ -189,19 +196,33 @@ const Watch = (() => {
   }
   function saveBtn(t, where) {
     if (t.unknown || Mixes.mashupParts(t).length) return ''; // a mashup is saved song by song
-
     const on = !!Store.findByFingerprint(t);
     return `<button class="w-save ${on ? 'on' : ''}" data-save="${where}" title="${on ? 'In your library' : 'Save to library'}" aria-label="${on ? 'In your library' : 'Save to library'}">${on ? '♥' : '♡'}</button>`;
   }
 
-  // A mashup's songs, each with its own preview and save. ref names the mashup track (see trackFor).
-  function mashBlock(t, ref) {
-    const ps = Mixes.mashupParts(t);
-    if (!ps.length) return '';
-    return `<span class="w-mash"><span class="w-mash-label">Mashup of</span>${ps.map((p, k) => `
-      <span class="w-part"><button class="w-part-play" data-preview="mash:${ref}:${k}" title="Pause the set and play a 30-second clip of this song" aria-label="Play ${esc(p.title)}">▶</button>
-        <span class="w-part-name">${esc(`${p.artist} – ${p.title}`)}</span>${saveBtn(p, `mash:${ref}:${k}`)}</span>`).join('')}</span>`;
+  // Every song in a section: the main track, the songs layered over it ("w/" lines or the same cue time),
+  // and the songs inside any mashup, each with its own preview and save. refs are read by trackFor.
+  function songsIn(t, ref, layered = [], layRef = () => '') {
+    const out = [];
+    const add = (x, r, role) => {
+      const ps = Mixes.mashupParts(x);
+      if (ps.length) ps.forEach((p, k) => out.push({ song: p, ref: `mash:${r}:${k}`, role: role === 'main' ? 'mashup' : 'w/ · mashup' }));
+      else out.push({ song: x, ref: r, role });
+    };
+    add(t, ref, 'main');
+    layered.forEach((l, j) => add(l, layRef(j), 'w/'));
+    return out;
   }
+  // Shown when a section holds more than one song; a single plain track keeps its usual buttons.
+  function breakdown(songs) {
+    if (songs.length < 2) return '';
+    return `<span class="w-mash"><span class="w-mash-label">In this section · ${songs.length} songs</span>${songs.map(({ song, ref, role }) => `
+      <span class="w-part ${song.unknown ? 'unknown' : ''}">${song.unknown ? '<span class="w-part-play off" aria-hidden="true">?</span>'
+        : `<button class="w-part-play" data-preview="${ref}" title="Pause the set and play a 30-second clip of this song" aria-label="Play ${esc(song.title)}">▶</button>`}
+        <span class="w-part-name">${song.unknown ? 'ID <span class="muted">unknown track</span>' : esc(`${song.artist} – ${song.title}`)}</span>
+        ${role === 'main' ? '' : `<span class="w-role">${esc(role)}</span>`}${saveBtn(song, ref)}</span>`).join('')}</span>`;
+  }
+  const segSongs = (g) => songsIn(g.track, `seg:${g.i}`, g.layered, (j) => `lay:${g.i}:${j}`);
 
   function renderNow() {
     const box = $('#watch-now');
@@ -218,6 +239,7 @@ const Watch = (() => {
     const facts = libFacts(t);
     const prev = segs[now - 1];
     const mixIn = prev && !t.unknown && !prev.track.unknown ? deps.transitionInfo(prev.track, t) : '';
+    const parts = breakdown(segSongs(g));
     box.innerHTML = `
       <div class="now-card" style="--h:${hue(t)}">
         <div class="now-num">${g.i + 1}<small>/${segs.length}</small></div>
@@ -225,14 +247,13 @@ const Watch = (() => {
           <span class="now-label">Now playing · ${hms(g.start)}</span>
           <div class="now-title">${trackName(t)}</div>
           ${facts ? `<span class="now-facts">${esc(facts)}</span>` : ''}
-          ${g.layered.length ? `<span class="now-with">with ${g.layered.map((l) => esc(`${l.artist} – ${l.title}`)).join(', ')}</span>` : ''}
-          ${mashBlock(t, `seg:${g.i}`)}
+          ${parts}
           ${mixIn ? `<span class="now-mixin">Mixed in: ${esc(mixIn)}</span>` : ''}
           ${player ? `<div class="w-scrub now-scrub" data-scrub="${g.i}" title="Tap or drag to play any part of this track"><div class="w-bar"><i></i><b></b></div><span class="w-len">${hms(g.end - g.start)}</span></div>` : ''}
         </div>
         <div class="now-act">
-          ${saveBtn(t, `seg:${g.i}`)}
-          ${t.unknown || Mixes.mashupParts(t).length ? '' : `<button class="btn small ghost" data-preview="seg:${g.i}" title="Pause the set and play a 30-second clip of the studio version">▶ Original</button>`}
+          ${parts ? '' : saveBtn(t, `seg:${g.i}`)}
+          ${t.unknown || parts ? '' : `<button class="btn small ghost" data-preview="seg:${g.i}" title="Pause the set and play a 30-second clip of the studio version">▶ Original</button>`}
         </div>
       </div>
       ${next ? `<button class="now-next" data-seg-go="${next.i}"><span class="muted small">Next <span id="watch-countdown"></span></span>${trackName(next.track)}</button>` : '<div class="now-next muted small">Last track</div>'}`;
@@ -244,14 +265,14 @@ const Watch = (() => {
     const row = (g) => {
       const t = g.track;
       const facts = libFacts(t);
+      const parts = breakdown(segSongs(g));
       return `
       <li class="w-row ${t.unknown ? 'unknown' : ''}" data-seg="${g.i}" style="--h:${hue(t)}">
         <button class="w-time" data-seg-go="${g.i}" ${player ? '' : 'disabled'}>${t.approx ? '~' : ''}${hms(g.start)}</button>
         <div class="w-meta" data-seg-go="${g.i}">${trackName(t)}${facts ? `<span class="w-facts">${esc(facts)}</span>` : ''}
-          ${mashBlock(t, `seg:${g.i}`)}
-          ${g.layered.map((l, j) => `<span class="w-with">w/ ${esc(`${l.artist} – ${l.title}`)} ${saveBtn(l, `lay:${g.i}:${j}`)}</span>${mashBlock(l, `lay:${g.i}:${j}`)}`).join('')}
+          ${parts}
         </div>
-        <div class="w-act">${saveBtn(t, `seg:${g.i}`)}</div>
+        <div class="w-act">${parts ? '' : saveBtn(t, `seg:${g.i}`)}</div>
         ${player ? `<div class="w-scrub" data-scrub="${g.i}" title="Tap or drag to play any part of this track">
           <div class="w-bar"><i></i><b></b></div><span class="w-len">${hms(g.end - g.start)}</span>
         </div>` : ''}
@@ -259,7 +280,7 @@ const Watch = (() => {
     };
     const plain = untimed.map((t, k) => `
       <li class="w-row ${t.unknown ? 'unknown' : ''}" style="--h:${hue(t)}">
-        <span class="w-time"></span><div class="w-meta">${trackName(t)}${mashBlock(t, `un:${k}`)}</div><div class="w-act">${saveBtn(t, `un:${k}`)}</div>
+        <span class="w-time"></span><div class="w-meta">${trackName(t)}${breakdown(songsIn(t, `un:${k}`))}</div><div class="w-act">${saveBtn(t, `un:${k}`)}</div>
       </li>`).join('');
     box.innerHTML = `<ol class="w-list">${segs.map(row).join('')}${plain}</ol>`;
   }
