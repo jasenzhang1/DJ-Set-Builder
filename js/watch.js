@@ -217,7 +217,7 @@ const Watch = (() => {
           ${facts ? `<span class="now-facts">${esc(facts)}</span>` : ''}
           ${g.layered.length ? `<span class="now-with">with ${g.layered.map((l) => esc(`${l.artist} – ${l.title}`)).join(', ')}</span>` : ''}
           ${mixIn ? `<span class="now-mixin">Mixed in: ${esc(mixIn)}</span>` : ''}
-          <div class="now-prog"><i style="width:0"></i></div>
+          ${player ? `<div class="w-scrub now-scrub" data-scrub="${g.i}" title="Tap or drag to play any part of this track"><div class="w-bar"><i></i><b></b></div><span class="w-len">${hms(g.end - g.start)}</span></div>` : ''}
         </div>
         <div class="now-act">
           ${saveBtn(t, `seg:${g.i}`)}
@@ -240,7 +240,9 @@ const Watch = (() => {
           ${g.layered.map((l) => `<span class="w-with">w/ ${esc(`${l.artist} – ${l.title}`)} ${saveBtn(l, `lay:${g.i}:${g.layered.indexOf(l)}`)}</span>`).join('')}
         </div>
         <div class="w-act">${saveBtn(t, `seg:${g.i}`)}</div>
-        <div class="w-prog"><i></i></div>
+        ${player ? `<div class="w-scrub" data-scrub="${g.i}" title="Tap or drag to play any part of this track">
+          <div class="w-bar"><i></i><b></b></div><span class="w-len">${hms(g.end - g.start)}</span>
+        </div>` : ''}
       </li>`;
     };
     const plain = untimed.map((t, k) => `
@@ -270,6 +272,12 @@ const Watch = (() => {
       now = k;
       renderNow();
       document.querySelectorAll('.w-row.on, .tl-seg.on').forEach((el) => el.classList.remove('on'));
+      // Tracks already played show a full bar; the playing one fills as it goes.
+      document.querySelectorAll('.w-row[data-seg]').forEach((el) => {
+        const i = Number(el.dataset.seg);
+        el.classList.toggle('past', i < k);
+        if (i !== k) { const bar = el.querySelector('.w-bar i'); if (bar) bar.style.width = i < k ? '100%' : '0'; }
+      });
       if (k >= 0) {
         document.querySelectorAll(`[data-seg="${k}"]`).forEach((el) => el.classList.add('on'));
         const row = document.querySelector(`.w-row[data-seg="${k}"]`);
@@ -290,8 +298,10 @@ const Watch = (() => {
     const g = segs[now];
     if (g) {
       const f = `${Math.min(100, ((current - g.start) / Math.max(1, g.end - g.start)) * 100)}%`;
-      const np = $('.now-prog i'); if (np) np.style.width = f;
-      const rp = document.querySelector(`.w-row[data-seg="${g.i}"] .w-prog i`); if (rp) rp.style.width = f;
+      document.querySelectorAll(`[data-scrub="${g.i}"] .w-bar`).forEach((bar) => {
+        bar.querySelector('i').style.width = f;
+        bar.querySelector('b').style.left = f;
+      });
       const cd = $('#watch-countdown');
       if (cd && segs[now + 1]) cd.textContent = `in ${hms(segs[now + 1].start - current)}`;
     }
@@ -306,6 +316,8 @@ const Watch = (() => {
     tick(true);
   }
   function jump(d) {
+    // Back, a few seconds into a track, restarts it (like a music player); press again for the one before.
+    if (d < 0 && segs[now] && current - segs[now].start > 4) { seekTo(segs[now].start); return; }
     const k = Math.max(0, Math.min(segs.length - 1, (now < 0 ? -1 : now) + d));
     if (segs[k]) seekTo(segs[k].start);
   }
@@ -427,6 +439,45 @@ const Watch = (() => {
       tip.innerHTML = g ? `<b>${g.i + 1}. ${g.track.unknown ? 'ID' : esc(g.track.title)}</b><span>${g.track.unknown ? '' : esc(g.track.artist)} · ${hms(g.start)}</span>` : `<span>${hms(t)}</span>`;
     });
     page.addEventListener('pointerleave', () => { const tip = $('.tl-tip'); if (tip) tip.hidden = true; });
+
+    // Each track's own bar: tap or drag along it to play any part of that track.
+    // While dragging only the screen follows; the player jumps once, when you let go.
+    let drag = null;
+    const scrubTime = (e, el) => {
+      const g = segs[Number(el.dataset.scrub)];
+      const r = el.querySelector('.w-bar').getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      el.style.setProperty('--x', `${f * 100}%`); // where the time label sits
+      return Math.min(g.end - 1, g.start + f * (g.end - g.start));
+    };
+    const showAt = (s) => {
+      current = s;
+      seekHold = { to: s, until: Date.now() + 4000 };
+      tick(false);
+    };
+    page.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('[data-scrub]');
+      if (!el || !player || e.button > 0) return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('dragging');
+      drag = el;
+      showAt(scrubTime(e, el));
+    });
+    page.addEventListener('pointermove', (e) => {
+      const el = e.target.closest('[data-scrub]');
+      if (drag) { showAt(scrubTime(e, drag)); drag.dataset.at = hms(current); return; }
+      if (el) el.dataset.at = hms(scrubTime(e, el)); // hovering shows the time you'd jump to
+    });
+    const endDrag = (e) => {
+      if (!drag) return;
+      const s = scrubTime(e, drag);
+      drag.classList.remove('dragging');
+      drag = null;
+      seekTo(s);
+    };
+    page.addEventListener('pointerup', endDrag);
+    page.addEventListener('pointercancel', (e) => { if (drag) { drag.classList.remove('dragging'); drag = null; seekTo(current); } });
     page.addEventListener('submit', async (e) => {
       if (e.target.id !== 'watch-addrec') return;
       e.preventDefault();

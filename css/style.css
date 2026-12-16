@@ -668,8 +668,6 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .now-facts { color: var(--text); }
 .now-mixin { color: var(--accent-2); }
 .now-with { color: var(--muted); }
-.now-prog { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); margin-top: 8px; overflow: hidden; }
-.now-prog i { display: block; height: 100%; background: hsl(var(--h) 80% 65%); transition: width 0.25s linear; }
 .now-act { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .now-next { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--line); background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .now-next:hover { border-color: var(--muted); }
@@ -699,9 +697,6 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .w-facts { color: var(--text) !important; }
 .w-with { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 2px; }
 .w-with .w-save { font-size: 16px; width: 26px; height: 26px; }
-.w-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; }
-.w-prog i { display: block; height: 100%; width: 0; background: hsl(var(--h) 80% 62%); }
-.w-row:not(.on) .w-prog i { width: 0 !important; }
 
 @media (max-width: 1000px) {
   .watch-grid { grid-template-columns: 1fr; }
@@ -720,4 +715,22 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
   .now-title b { font-size: 17px; }
   .w-row { grid-template-columns: 48px minmax(0, 1fr) auto; }
   .watch-controls .hide-sm { display: none; }
+}
+
+/* each track's own scrub bar: tap or drag to play any part of it */
+.w-scrub { grid-column: 2 / -1; position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 0 3px; cursor: pointer; touch-action: none; user-select: none; }
+.now-scrub { margin-top: 6px; }
+.w-bar { position: relative; flex: 1; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); transition: height 0.12s; }
+.w-scrub:hover .w-bar, .w-scrub.dragging .w-bar { height: 7px; }
+.w-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: hsl(var(--h) 75% 58%); transition: width 0.25s linear; }
+.w-row.past .w-bar i { opacity: 0.4; }
+.w-bar b { position: absolute; top: 50%; left: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.15s, left 0.25s linear; pointer-events: none; }
+.w-row.on .w-bar b, .now-scrub .w-bar b { opacity: 1; }
+.w-scrub.dragging .w-bar i, .w-scrub.dragging .w-bar b { transition: none; }
+.w-len { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+.w-scrub[data-at]:hover::after, .w-scrub.dragging::after { content: attr(data-at); position: absolute; bottom: 100%; left: var(--x, 0); transform: translateX(-50%); margin-bottom: 2px;
+  background: #000; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; z-index: 2; }
+@media (max-width: 640px) {
+  .w-scrub { padding: 11px 0 5px; } /* a bigger target for fingers */
+  .w-bar { height: 5px; }
 }
