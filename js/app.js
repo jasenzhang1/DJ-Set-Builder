@@ -320,7 +320,7 @@
           <span class="muted small">New releases show up in your Feed.</span></div></div>
           <div class="tabs-inline" role="tablist">
             <button role="tab" class="chip${p.tab !== 'disco' ? ' active' : ''}" data-atab="top">Top tracks</button>
-            <button role="tab" class="chip${p.tab === 'disco' ? ' active' : ''}" data-atab="disco">Discography${Array.isArray(p.disco) ? ` (${p.disco.length})` : ''}</button>
+            <button role="tab" class="chip${p.tab === 'disco' ? ' active' : ''}" data-atab="disco">Discography${Array.isArray(p.disco) ? ` (${p.disco.length + (Array.isArray(p.remixes) ? p.remixes.length : 0)})` : ''}</button>
           </div>`;
         html += p.tab === 'disco' ? discoHtml(p)
           : `<div class="cat-sec"><h2>Top tracks</h2>${trackRows(p.tracks)}</div>
@@ -401,12 +401,15 @@
     discoItems = [];
     if (p.disco === 'loading' || !p.disco) return '<p class="muted">Loading discography…</p>';
     if (typeof p.disco === 'string') return `<p class="empty">${esc(p.disco)}</p>`;
-    if (!p.disco.length) return '<p class="empty">Deezer lists no releases for this artist.</p>';
+    // The artist's own releases plus their remixes of other artists' songs, in one timeline.
+    const all = Array.isArray(p.remixes) && p.remixes.length
+      ? [...p.disco, ...p.remixes].sort((a, b) => b.date.localeCompare(a.date)) : p.disco;
+    if (!all.length) return p.remixes === 'loading' ? '<p class="muted">Loading discography…</p>' : '<p class="empty">Deezer lists no releases for this artist.</p>';
     const f = p.discoFilter || 'all';
-    const counts = { all: p.disco.length };
-    for (const r of p.disco) counts[r.type] = (counts[r.type] || 0) + 1;
-    const names = { all: 'All', album: 'Albums', ep: 'EPs', single: 'Singles', compile: 'Compilations' };
-    let list = p.disco.filter((r) => f === 'all' || r.type === f);
+    const counts = { all: all.length };
+    for (const r of all) counts[r.type] = (counts[r.type] || 0) + 1;
+    const names = { all: 'All', album: 'Albums', ep: 'EPs', single: 'Singles', compile: 'Compilations', remix: 'Remixes' };
+    let list = all.filter((r) => f === 'all' || r.type === f);
     if (p.discoOrder === 'old') list = list.slice().reverse();
     const years = [];
     for (const r of list) {
@@ -427,7 +430,7 @@
       return `<div class="rel${open ? ' open' : ''}">
         <button class="rel-head" data-rel="${r.id}" aria-expanded="${!!open}">
           ${r.art ? `<img src="${esc(r.art)}" alt="" loading="lazy">` : '<span class="rel-noart"></span>'}
-          <span class="rel-meta"><b>${esc(r.title)}</b><span class="muted small">${d}</span></span>
+          <span class="rel-meta"><b>${esc(r.title)}</b><span class="muted small">${r.by ? `${esc(r.by)}${d ? ' · ' : ''}` : ''}${d}</span></span>
           <span class="badge rel-${r.type}">${r.typeLabel}</span>
           <span class="rel-caret">▾</span>
         </button>
@@ -438,6 +441,7 @@
       <div class="disco-bar">
         <div class="filters">${Object.keys(names).filter((k) => counts[k]).map((k) =>
           `<button class="chip${f === k ? ' active' : ''}" data-dfilter="${k}">${names[k]} <span class="muted">${counts[k]}</span></button>`).join('')}</div>
+        ${p.remixes === 'loading' ? '<span class="muted small">Finding remixes…</span>' : ''}
         <button class="btn small ghost" data-dorder>${p.discoOrder === 'old' ? 'Oldest first ↑' : 'Newest first ↓'}</button>
       </div>
       <div class="timeline">${years.map((y) => `<section class="tl-year"><h3>${y.y}<span class="muted small"> · ${y.rels.length}</span></h3>${y.rels.map(rel).join('')}</section>`).join('')}</div>
@@ -448,14 +452,28 @@
     if (!p?.artist || p.disco) return;
     p.disco = 'loading';
     renderCatalog();
+    p.remixes = 'loading';
+    // Remixes take longer (a search, then a date per track): show the releases first.
+    Catalog.remixes(p.artist.id, p.artist.name)
+      .then((list) => { p.remixes = list; })
+      .catch(() => { p.remixes = []; })
+      .then(() => { if (cat.artistPage === p && Array.isArray(p.disco)) renderCatalog(); });
     try { p.disco = await Catalog.discography(p.artist.id); } catch (e) { p.disco = `Couldn't load the discography: ${e.message}`; }
     if (cat.artistPage === p) renderCatalog();
   }
   async function toggleRelease(id) {
     const p = cat.artistPage;
-    const r = Array.isArray(p?.disco) && p.disco.find((x) => String(x.id) === String(id));
+    const r = Array.isArray(p?.disco) && [...p.disco, ...(Array.isArray(p.remixes) ? p.remixes : [])].find((x) => String(x.id) === String(id));
     if (!r) return;
     if (relOpen.has(r.id) && relOpen.get(r.id) !== 'loading') { relOpen.delete(r.id); renderCatalog(); return; }
+    if (r.track) {
+      // A remix is one song on someone else's release: open just that song.
+      relOpen.set(r.id, [r.track]);
+      renderCatalog();
+      await Meta.credits([r.track]).catch(() => {});
+      renderCatalog();
+      return;
+    }
     relOpen.set(r.id, 'loading');
     renderCatalog();
     try {

@@ -5,6 +5,7 @@
 //             otherwise public Invidious/Piped mirrors. Pasted YouTube links need nothing.
 const Catalog = (() => {
   const LS_YT = 'crate.ytSearchCache.v1';
+  const LS_DATES = 'crate.trackDates.v1';
   const decode = (s) => { const el = document.createElement('textarea'); el.innerHTML = s || ''; return el.value; };
 
   function ytIdFrom(s) {
@@ -104,6 +105,49 @@ const Catalog = (() => {
       .sort((a, b) => b.date.localeCompare(a.date))
       .filter((a) => { const k = `${a.title.toLowerCase().trim()}|${a.type}|${a.date}`; return !seen.has(k) && seen.add(k); });
   }
+  // The artist's remixes of other people's songs. Deezer files these under the original artist,
+  // so search "<name> remix" / "<name> edit" and keep tracks credited "(… <name> … Remix)" by someone else.
+  // Search results carry no release date: each remix's track page supplies it.
+  async function remixes(id, name) {
+    const rx = new RegExp(`[\\[(][^\\])]*(?<![\\w])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])[^\\])]*\\b(?:remix|edit|flip|bootleg|rework|vip|refix|re-?edit)\\b`, 'i');
+    const found = new Map();
+    for (const q of [`${name} remix`, `${name} edit`]) {
+      for (let index = 0; index < 300; index += 100) {
+        const page = await deezer(`search?limit=100&index=${index}&q=${encodeURIComponent(q)}`).catch(() => null);
+        for (const t of page?.data || []) {
+          // Skip the artist's own tracks, including ones filed under a duplicate profile of the same name.
+          if (String(t.artist?.id) === String(id) || (t.artist?.name || '').toLowerCase() === name.toLowerCase() || !rx.test(t.title)) continue;
+          // The same remix often sits on a single and on a remix EP: keep the first.
+          const k = `${t.artist?.name}|${t.title}`.toLowerCase();
+          if (!found.has(k)) found.set(k, t);
+        }
+        if (!page?.next || !(page.data || []).length) break;
+      }
+    }
+    const list = [...found.values()].slice(0, 150);
+    // Deezer allows about 50 requests per 5 seconds: fetch 10 at a time, about a second apart,
+    // and give the ones it turned away a second try. Dates never change, so they're kept.
+    let dates = {};
+    try { dates = JSON.parse(localStorage.getItem(LS_DATES) || '{}'); } catch { /* ignore */ }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const todo = list.filter((t) => !(t.id in dates));
+      for (let i = 0; i < todo.length; i += 10) {
+        if (i) await new Promise((r) => setTimeout(r, 1100));
+        await Promise.all(todo.slice(i, i + 10).map((t) => deezer(`track/${t.id}`)
+          .then((d) => { dates[t.id] = d.release_date || d.album?.release_date || ''; }).catch(() => {})));
+      }
+      if (!list.some((t) => !(t.id in dates))) break;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+    const keys = Object.keys(dates);
+    if (keys.length > 5000) keys.slice(0, keys.length - 5000).forEach((k) => delete dates[k]);
+    try { localStorage.setItem(LS_DATES, JSON.stringify(dates)); } catch { /* full */ }
+    return list.map((t) => ({
+      id: `t${t.id}`, title: t.title, by: t.artist?.name || '', type: 'remix', typeLabel: 'Remix',
+      date: dates[t.id] || '', art: t.album?.cover_medium || t.album?.cover || '', link: t.link, track: dzTrack(t),
+    }));
+  }
+
   async function releaseTracks(rel) {
     const data = await deezer(`album/${rel.id}/tracks?limit=100`);
     return (data.data || []).map((r) => dzTrack({ ...r, album: { title: rel.title, cover_medium: rel.art } }));
@@ -203,5 +247,5 @@ const Catalog = (() => {
     }
   }
 
-  return { search, artistTop, discography, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
+  return { search, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();
