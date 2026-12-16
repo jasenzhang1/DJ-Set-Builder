@@ -202,7 +202,8 @@ When you have the list, call save_crate exactly once with the whole crate. Do no
   }
 
   return {
-    create,
+    create, MODEL,
+    sdk: loadSdk, // the Anthropic SDK, loaded on first use (js/ask.js shares it)
     get key() { return getKey(); },
     set key(v) { setKey(v); },
   };

@@ -368,6 +368,23 @@ const Store = (() => {
     save();
   }
 
+  // ---- Taste profile (the Ask page learns it) ----
+  // items: { id, kind: 'definition'|'like'|'dislike'|'note', term, text, track: {artist,title}|null, from: 'you'|'claude', at }
+  const taste = () => (state.taste = state.taste || { items: [] });
+  const tasteKey = (x) => (x.track ? `track:${songKey(x.track)}` : `${x.kind}:${plain(x.term)}:${plain(x.text)}`);
+  function addTaste(item) {
+    const items = taste().items;
+    const key = tasteKey(item);
+    // A song has one verdict (a new thumbs replaces the old); a definition of the same word is replaced by the newer one.
+    const old = items.findIndex((x) => tasteKey(x) === key || (item.kind === 'definition' && x.kind === 'definition' && plain(x.term) === plain(item.term)));
+    if (old >= 0) items.splice(old, 1);
+    items.unshift({ id: uid(), term: '', text: '', track: null, from: 'you', ...item, at: new Date().toISOString() });
+    save();
+  }
+  function removeTaste(id) { taste().items = taste().items.filter((x) => x.id !== id); save(); }
+  function removeTasteFor(track) { const k = tasteKey({ track }); taste().items = taste().items.filter((x) => tasteKey(x) !== k); save(); }
+  function clearTaste() { state.taste = { items: [] }; save(); }
+
   function replaceAll(data) {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     state = { ...blank(), ...data };
@@ -392,6 +409,9 @@ const Store = (() => {
       if (!mine) { mine = { group: g.group, tags: [] }; groups().push(mine); }
       mine.tags.push(t);
     }
+    const have = new Set(taste().items.map((x) => x.id));
+    for (const x of data.taste?.items || []) if (!have.has(x.id)) taste().items.push(x);
+    taste().items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     state.notDupes = [...new Set([...(state.notDupes || []), ...(data.notDupes || [])])];
     state.crates = state.crates || [];
     for (const c of data.crates || []) {
@@ -413,5 +433,6 @@ const Store = (() => {
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey, remixersIn, creditRemixers,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
     saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, replaceAll, merge, reload, uid,
+    taste, addTaste, removeTaste, removeTasteFor, clearTaste,
   };
 })();

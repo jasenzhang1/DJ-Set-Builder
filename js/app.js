@@ -63,6 +63,7 @@
     }
     if (name === 'builder') { renderSavedSets(); fillSetTagSelect(); }
     if (name === 'mixes') showMixes();
+    if (name === 'ask') Ask.show();
     if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; }
     location.hash = name;
   }
@@ -1045,13 +1046,15 @@
     }
     leaveWatch();
   }
-  const TABS = ['discover', 'feed', 'library', 'builder', 'sync'];
+  const TABS = ['discover', 'ask', 'feed', 'library', 'builder', 'sync'];
   window.addEventListener('popstate', () => {
     if (location.hash.startsWith('#watch/')) { openWatchFromHash(); return; }
     if (!$('#view-watch').classList.contains('active')) return;
     const v = location.hash.slice(1);
     if (TABS.includes(v)) { Watch.close(); showView(v); } else leaveWatch();
   });
+
+  Ask.init({ esc, toast, toggleLibrary, syncPlayButtons, go: showView });
 
   Watch.init({
     esc, toast, hms, prettyDate, toggleLibrary, transitionInfo, back: leaveWatch,
@@ -2270,7 +2273,7 @@
     showView('sync');
   });
   const start = location.hash.slice(1);
-  if (['discover', 'feed', 'mixes', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  if (['discover', 'ask', 'feed', 'mixes', 'library', 'builder', 'sync'].includes(start)) showView(start);
   else if (start.startsWith('watch/')) openWatchFromHash();
   // Fill in info for saved tracks that haven't been looked up yet.
   setTimeout(() => autoFill(), 1500);

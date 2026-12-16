@@ -19,6 +19,7 @@
     <div class="brand"><span class="logo">◉</span> Crate <small>DJ set builder</small></div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-view="discover"><span class="ti">🔎</span><span class="tl">Discover</span></button>
+      <button class="tab" data-view="ask"><span class="ti">💬</span><span class="tl">Ask</span></button>
       <button class="tab" data-view="feed"><span class="ti">🔔</span><span class="tl">Feed</span> <span id="feed-count" class="pill" hidden>0</span></button>
       <button class="tab" data-view="mixes"><span class="ti">🎧</span><span class="tl">DJ Sets</span></button>
       <button class="tab" data-view="library"><span class="ti">♥</span><span class="tl">Library</span> <span id="lib-count" class="pill">0</span></button>
@@ -72,6 +73,9 @@
         </div>
       </div>
     </section>
+
+    <!-- ASK: a conversation about music (js/ask.js renders it) -->
+    <section id="view-ask" class="view"></section>
 
     <!-- DJ SETS -->
     <section id="view-mixes" class="view">
@@ -487,6 +491,7 @@
   <script src="js/mixes.js"></script>
   <script src="js/watch.js"></script>
   <script src="js/curator.js"></script>
+  <script src="js/ask.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
