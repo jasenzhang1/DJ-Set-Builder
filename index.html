@@ -354,6 +354,33 @@
   </dialog>
 
   <!-- New crate dialog -->
+  <dialog id="paste-dialog">
+    <form method="dialog" id="paste-form">
+      <h2>Paste a tracklist</h2>
+      <p class="muted small">Open the set on 1001tracklists (or anywhere), select the tracklist, copy it and paste it below. On a phone: long-press the first track, then drag the handle down to the last one.</p>
+      <label class="field wide">1001tracklists link <span class="muted">(optional)</span>
+        <input id="paste-url" type="url" placeholder="https://www.1001tracklists.com/tracklist/…" autocomplete="off">
+      </label>
+      <label class="field wide">Tracklist
+        <textarea id="paste-text" rows="8" placeholder="00:00  Artist - Title  LABEL&#10;03:12  Artist - Title&#10;…" required></textarea>
+      </label>
+      <p id="paste-preview" class="muted small" aria-live="polite"></p>
+      <div class="paste-meta">
+        <label class="field">DJ <input id="paste-dj" type="text" placeholder="FISHER"></label>
+        <label class="field">Event <input id="paste-event" type="text" placeholder="kineticFIELD, EDC Las Vegas"></label>
+        <label class="field">Date <input id="paste-date" type="date"></label>
+      </div>
+      <label class="field wide">Recording link <span class="muted">(optional: YouTube, SoundCloud or Mixcloud, for the transition buttons)</span>
+        <input id="paste-rec" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+      </label>
+      <menu>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button value="save" class="btn primary" id="paste-save">Save set</button>
+      </menu>
+    </form>
+  </dialog>
+
   <dialog id="crate-dialog">
     <form method="dialog" id="crate-form">
       <h2>New crate</h2>

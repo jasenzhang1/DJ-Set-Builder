@@ -706,6 +706,7 @@
     $('#mix-quick').innerHTML = `
       <button class="chip ${mix.mode === 'saved' ? 'active' : ''}" data-mix-mode="saved">★ Saved (${saved})</button>
       <button class="chip ${mix.mode === 'latest' ? 'active' : ''}" data-mix-mode="latest">🆕 Latest</button>
+      <button class="chip" data-mix-paste title="Add a set from a tracklist you copied, e.g. from 1001tracklists">＋ Paste a tracklist</button>
       <label class="check" title="Hide sets that don't have a tracklist yet"><input type="checkbox" id="mix-only" ${mix.onlyLists ? 'checked' : ''}> Only with tracklists</label>`;
     const on = (name) => (mix.mode === 'search' || mix.mode === 'festival') && mix.q.toLowerCase() === name.toLowerCase();
     $('#mix-fests').innerHTML = `<span class="muted small">Festivals:</span>` + FESTIVALS.map((f) => `<button class="chip ${on(f) ? 'active' : ''}" data-mix-q="${esc(f)}">${esc(f)}</button>`).join('');
@@ -930,7 +931,7 @@
     window.scrollTo({ top: 0 });
     if (saved) { mix.open = saved; renderMixDetail(); }
     else { box.innerHTML = '<p class="empty">Loading the tracklist…</p>'; mixStatus(''); }
-    if (saved?.source === 'youtube') return; // not a MixesDB page
+    if (saved?.source && saved.source !== 'mixesdb') return; // YouTube or pasted: not a MixesDB page
     try {
       const fresh = await Mixes.page(title);
       if (req !== mix.openReq || $('#mix-detail').hidden) return; // moved on
@@ -1076,7 +1077,7 @@
       <button class="btn ghost small" data-mix-back>← Back</button>
       <div class="mix-head">
         <div>
-          <p class="muted small">${esc(prettyDate(m.date))}${m.duration ? ` · ${esc(m.duration)}` : ''}${m.status ? ` · tracklist ${esc(m.status)}` : ''}${m.source === 'youtube' ? ' · found on YouTube' : ''}</p>
+          <p class="muted small">${esc(prettyDate(m.date))}${m.duration ? ` · ${esc(m.duration)}` : ''}${m.status ? ` · tracklist ${esc(m.status)}` : ''}${{ youtube: ' · found on YouTube', '1001tracklists': ' · pasted from 1001tracklists', pasted: ' · pasted tracklist' }[m.source] || ''}</p>
           <h1>${esc(m.dj || m.title)}</h1>
           <p class="muted">${esc(m.event)}</p>
           ${(m.genres || []).length ? `<p>${m.genres.map((g) => `<span class="badge">${esc(g)}</span>`).join(' ')}</p>` : ''}
@@ -1085,11 +1086,11 @@
           <button class="btn ${saved ? '' : 'primary'}" data-mix-save>${saved ? '★ Saved' : '☆ Save'}</button>
         </div>
       </div>
-      ${embed ? embed.html : '<p class="muted">No recording linked on MixesDB.</p>'}
+      ${embed ? embed.html : `<p class="muted">No recording linked${m.source === 'pasted' || m.source === '1001tracklists' ? '' : ' on MixesDB'}.</p>`}
       <div class="links mix-links">
         ${others}
-        ${m.source === 'youtube' ? '' : `<a href="${esc(m.url)}" target="_blank" rel="noopener">MixesDB ↗</a>`}
-        <a href="${esc(Mixes.tracklistsSearch(q1001))}" target="_blank" rel="noopener">1001tracklists ↗</a>
+        ${!m.source || m.source === 'mixesdb' ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">MixesDB ↗</a>` : ''}
+        <a href="${esc(m.source === '1001tracklists' ? m.url : Mixes.tracklistsSearch(q1001))}" target="_blank" rel="noopener">1001tracklists ↗</a>
       </div>
       ${m.tracks.length ? `
         <p class="muted small">${known} track${known === 1 ? '' : 's'}${timed ? (canSeek ? '. Tap a time to play the set from there, or ▶ Hear the transition to start just before the next track comes in.' : '. Times are when each track starts.') : '. This tracklist has no times.'} BPM and key show for songs in your library.</p>
@@ -1101,6 +1102,58 @@
   }
 
   $('#mix-form').addEventListener('submit', (e) => { e.preventDefault(); searchMixes($('#mix-q').value); });
+  // ---- paste a tracklist (from 1001tracklists or anywhere) ----
+  const pasteDlg = $('#paste-dialog');
+  const pasteEdited = new Set(); // fields you typed in yourself, which the parser leaves alone
+  let pasted = null;
+  function updatePaste() {
+    pasted = Mixes.parsePasted($('#paste-text').value, $('#paste-url').value.trim());
+    for (const [f, v] of [['dj', pasted.dj], ['event', pasted.event], ['date', pasted.date]]) {
+      if (!pasteEdited.has(f) && v) $(`#paste-${f}`).value = v;
+    }
+    const n = pasted.tracks.filter((t) => !t.layered).length;
+    const timed = pasted.tracks.filter((t) => t.time != null).length;
+    const sample = pasted.tracks.slice(0, 4).map((t) => `<li>${t.time != null ? `${hms(t.time)} ` : ''}${t.unknown ? 'ID' : `${esc(t.artist)} – ${esc(t.title)}`}${t.label ? ` <span class="muted">[${esc(t.label)}]</span>` : ''}</li>`).join('');
+    $('#paste-preview').innerHTML = $('#paste-text').value.trim()
+      ? (n ? `Found <b>${n}</b> track${n === 1 ? '' : 's'}${timed ? `, ${timed} with times` : ', no times'}.<ol class="paste-preview-list">${sample}</ol>${pasted.tracks.length > 4 ? '…' : ''}` : 'No tracks found yet. Each track needs an “Artist - Title” line.')
+      : '';
+  }
+  function openPaste() {
+    $('#paste-form').reset();
+    pasteEdited.clear();
+    pasted = null;
+    $('#paste-preview').textContent = '';
+    pasteDlg.showModal();
+  }
+  ['paste-text', 'paste-url'].forEach((id) => $(`#${id}`).addEventListener('input', updatePaste));
+  ['dj', 'event', 'date'].forEach((f) => $(`#paste-${f}`).addEventListener('input', () => pasteEdited.add(f)));
+  $('#paste-form').addEventListener('submit', (e) => {
+    if (e.submitter?.value !== 'save') return;
+    updatePaste();
+    if (!pasted || pasted.tracks.filter((t) => !t.unknown).length < 2) {
+      e.preventDefault();
+      $('#paste-preview').textContent = 'Paste at least two tracks (“Artist - Title” lines) to save the set.';
+      return;
+    }
+    const link = $('#paste-url').value.trim();
+    const is1001 = /1001tracklists\.com/i.test(link);
+    const url = link || `pasted:${Store.uid()}`;
+    const existing = Store.savedMixes().find((m) => m.url === url);
+    if (existing) { toast('You already saved this set'); openMix(existing.title); return; }
+    const dj = $('#paste-dj').value.trim() || 'Unknown DJ';
+    const event = $('#paste-event').value.trim();
+    const date = $('#paste-date').value;
+    const title = `${date || 'Undated'} - ${dj}${event ? ` @ ${event}` : ''}`;
+    const rec = $('#paste-rec').value.trim();
+    Store.saveMix(mixRecord({
+      url, title, date, dj, event, players: rec ? Mixes.players(rec) : [], status: '', genres: [], duration: '',
+      source: is1001 ? '1001tracklists' : 'pasted', tracks: pasted.tracks,
+    }));
+    toast('Set saved. It syncs to your other devices.');
+    mix.mode = 'saved';
+    openMix(title);
+  });
+
   // Find an artist in a festival lineup.
   $('#view-mixes').addEventListener('input', (e) => {
     if (e.target.id !== 'fest-filter') return;
@@ -1129,6 +1182,7 @@
     const cat = e.target.closest('[data-mix-cat]');
     if (cat) { pickMixCategory(cat.dataset.mixCat); return; }
     if (e.target.closest('[data-mix-more]')) { mix.shown += 40; renderMixList(); return; }
+    if (e.target.closest('[data-mix-paste]')) { openPaste(); return; }
     const fed = e.target.closest('[data-fest-ed]');
     if (fed) { mix.fest.edition = fed.dataset.festEd; renderMixList(); return; }
     if (e.target.closest('[data-fest-cities]')) { mix.fest.place = ''; renderMixList(); return; }

@@ -1,6 +1,6 @@
 // DJ sets and their tracklists, from MixesDB (mixesdb.com), a community wiki of DJ mixes.
 // Its MediaWiki API can be read straight from the browser. 1001tracklists has no API and refuses
-// apps, so the app only links to its search.
+// apps, so the app links to it, and reads tracklists you copy from it yourself (parsePasted).
 const Mixes = (() => {
   const API = 'https://www.mixesdb.com/w/api.php';
   const SITE = 'https://www.mixesdb.com/w/';
@@ -183,6 +183,81 @@ const Mixes = (() => {
     return set;
   }
 
+  // ---- a tracklist you copied from a page (1001tracklists or anywhere) ----
+  // Copied text often puts the cue time, track number, "Artist - Title" and label on separate lines,
+  // mixed with button text. Times attach to the next track; a capitalised line right after a track is its label.
+  const TIME = /^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?$/;
+  const NOISE = /^(save|play|buy|download|share|more|less|show|hide|edit|report|track ?id|id request|tracklist|media|links?|comments?|login|log in|sign up|\d+\s*(likes?|views?|comments?|plays?|tracks?)?|[-–—•·|]+)$/i;
+  const looksLikeLabel = (l) => {
+    const letters = l.replace(/[^A-Za-zÀ-ÿ]/g, '');
+    return letters.length >= 2 && l.length <= 60 && !/\s[-–—]\s/.test(l) && letters.replace(/[^A-ZÀ-Þ]/g, '').length / letters.length >= 0.6;
+  };
+
+  // From a 1001tracklists link: ".../tracklist/2k9vq3w1/fisher-kineticfield-edc-las-vegas-united-states-2024-05-18.html"
+  function fromTracklistUrl(url) {
+    const m = (url || '').match(/1001tracklists\.com\/tracklist\/[^/]+\/([^/?#]+?)(?:\.html)?(?:[?#].*)?$/i);
+    if (!m) return null;
+    const slug = decodeURIComponent(m[1]);
+    const date = slug.match(/(\d{4}-\d{2}-\d{2})$/)?.[1] || '';
+    const words = slug.replace(/-?\d{4}-\d{2}-\d{2}$/, '').split('-').filter(Boolean);
+    return { date, title: words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') };
+  }
+
+  function parsePasted(text, url = '') {
+    const lines = text.split(/\r?\n/).map((l) => l.replace(/ /g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const tracks = [];
+    let header = null;
+    let pendingTime = null;
+    let last = null; // the track just read, waiting for its label
+    // Do times come before their track (the usual) or after it?
+    const firstTime = lines.findIndex((l) => TIME.test(l));
+    const firstTrack = lines.findIndex((l) => /\s[-–—]\s/.test(l) && !/ @ /.test(l));
+    const timesAfter = firstTime > -1 && firstTrack > -1 && firstTrack < firstTime;
+    let lastTrack = null;
+    for (const raw of lines) {
+      const tm = raw.match(TIME);
+      if (tm) {
+        const pt = parseTime(tm[1]);
+        if (timesAfter) { if (lastTrack && lastTrack.time == null) { lastTrack.time = pt.time; lastTrack.approx = pt.approx; } }
+        else pendingTime = pt;
+        last = null;
+        continue;
+      }
+      if (/^\d{1,3}\.?$/.test(raw) || NOISE.test(raw)) continue;
+      // The title line: "FISHER @ kineticFIELD, EDC Las Vegas, United States 2024-05-18".
+      if (!tracks.length && !header && / @ /.test(raw) && !/^w\//i.test(raw)) { header = raw; continue; }
+      const layered = /^(w\/|with\s)/i.test(raw);
+      let line = raw.replace(/^(w\/|with\s)\s*/i, '');
+      line = line.replace(/^\d{1,3}[.)]?\s+(?=\S)/, '');
+      const t = parseTrackLine(line);
+      const isTrack = t && (t.unknown || (t.artist && t.title)) && /\s[-–—]\s/.test(line);
+      if (isTrack) {
+        if (t.time == null && pendingTime) { t.time = pendingTime.time; t.approx = pendingTime.approx; }
+        pendingTime = null;
+        t.layered = layered && tracks.length > 0;
+        t.part = '';
+        tracks.push(t);
+        last = t;
+        lastTrack = t;
+        continue;
+      }
+      if (last && !last.label && looksLikeLabel(raw)) { last.label = raw; last = null; continue; }
+      last = null;
+    }
+    const fromUrl = fromTracklistUrl(url);
+    let dj = '', event = '', date = fromUrl?.date || '';
+    if (header) {
+      date = header.match(/\b(\d{4}-\d{2}-\d{2})\b/)?.[1] || date;
+      const h = header.replace(/\b\d{4}-\d{2}-\d{2}\b/, '').replace(/\s*[-–|]\s*1001\s*tracklists.*$/i, '').trim();
+      const at = h.indexOf(' @ ');
+      dj = h.slice(0, at).trim();
+      event = h.slice(at + 3).trim();
+    } else if (fromUrl) {
+      event = fromUrl.title;
+    }
+    return { dj, event, date, tracks };
+  }
+
   // ---- festivals and other events ----
   // Short names people search by, and the MixesDB category they mean.
   const ALIASES = {
@@ -334,6 +409,6 @@ const Mixes = (() => {
     };
   }
 
-  return { resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
+  return { parsePasted, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
 })();
 if (typeof module !== 'undefined') module.exports = Mixes;
