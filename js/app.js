@@ -285,9 +285,6 @@
     const links = `<div class="links">
       <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Search YouTube ↗</a>
       <a href="https://soundcloud.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">Search SoundCloud ↗</a></div>`;
-    if (!Player.settings.ytKey) {
-      return `<div class="cat-sec">${head}<p class="muted small">Add a free YouTube API key in <a href="#sync" data-go="sync">Connect</a> to search YouTube right here. Without a key you can still paste any YouTube link into the search bar to play and save it.</p>${links}</div>`;
-    }
     let body;
     if (y.q === q && y.status === 'done') body = trackRows(y.items);
     else if (y.q === q && y.status === 'loading') body = '<p class="muted">Searching YouTube…</p>';
@@ -378,7 +375,9 @@
       }
       renderCatalog();
     }
-    if (youtube && Player.settings.ytKey) searchYouTube(q);
+    // Enter searches YouTube too; so does a query streaming services have nothing for (underground remixes, bootlegs).
+    if (seq !== cat.seq || cat.view !== 'results') return;
+    if (youtube || !cat.results.tracks.length) { if (!(cat.yt?.q === q && cat.yt.status !== 'error')) searchYouTube(q); }
   }
 
   async function searchYouTube(q) {

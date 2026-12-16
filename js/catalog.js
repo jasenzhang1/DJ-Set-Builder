@@ -1,8 +1,8 @@
 // Catalog search: any artist or track, not just the curated crates.
 //   Deezer  : full catalog search, artist pages and 30-second clips (no key).
 //   Apple   : fallback track search if Deezer is unreachable (no key).
-//   YouTube : remixes, edits and bootlegs that only exist there (user's API key),
-//             plus pasted YouTube links, which need no key at all.
+//   YouTube : remixes, edits and bootlegs that only exist there: the user's API key if set,
+//             otherwise public Invidious/Piped mirrors. Pasted YouTube links need nothing.
 const Catalog = (() => {
   const LS_YT = 'crate.ytSearchCache.v1';
   const decode = (s) => { const el = document.createElement('textarea'); el.innerHTML = s || ''; return el.value; };
@@ -109,18 +109,79 @@ const Catalog = (() => {
     return (data.data || []).map((r) => dzTrack({ ...r, album: { title: rel.title, cover_medium: rel.art } }));
   }
 
-  // YouTube search with the user's API key. Each search costs 100 of the 10,000 free daily units, so cache it.
+  // Keyless YouTube search through public Invidious / Piped mirrors (they allow cross-origin requests).
+  // Mirrors come and go: try the one that worked last, then race the rest, plus any the Invidious directory lists.
+  const LS_MIRROR = 'crate.ytMirror.v1';
+  const MIRRORS = [
+    'inv:https://invidious.f5.si',
+    'piped:https://api.piped.private.coffee',
+    'inv:https://iv.melmac.space',
+    'inv:https://invidious.privacyredirect.com',
+    'inv:https://yt.artemislena.eu',
+    'inv:https://invidious.jing.rocks',
+    'piped:https://pipedapi.kavin.rocks',
+  ];
+  let directory = null;
+  function mirrorList() {
+    directory ||= fetch('https://api.invidious.io/instances.json?sort_by=health')
+      .then((r) => r.json())
+      .then((d) => d.filter(([, i]) => i.type === 'https' && i.api && i.cors).map(([, i]) => `inv:${i.uri.replace(/\/$/, '')}`))
+      .catch(() => []);
+    return directory.then((found) => [...new Set([...MIRRORS, ...found])]);
+  }
+  async function mirrorSearch(m, q) {
+    const [kind, base] = [m.slice(0, m.indexOf(':')), m.slice(m.indexOf(':') + 1)];
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 7000);
+    try {
+      const url = kind === 'inv'
+        ? `${base}/api/v1/search?type=video&q=${encodeURIComponent(q)}`
+        : `${base}/search?filter=videos&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { signal: ctl.signal });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      const list = kind === 'inv' ? data : data?.items;
+      if (!Array.isArray(list)) throw new Error('bad response');
+      const items = kind === 'inv'
+        ? list.filter((v) => v.type === 'video' && v.videoId).map((v) => ytTrack(v.videoId, v.title, v.author))
+        : list.filter((v) => v.type === 'stream' && v.url).map((v) => ytTrack(ytIdFrom(`https://www.youtube.com${v.url}`), v.title, v.uploaderName));
+      return items.filter((t) => t.ytId).slice(0, 20);
+    } finally { clearTimeout(timer); }
+  }
+  async function youtubeKeyless(q) {
+    const last = localStorage.getItem(LS_MIRROR);
+    if (last) {
+      try { return await mirrorSearch(last, q); } catch { /* try the others */ }
+    }
+    const rest = (await mirrorList()).filter((m) => m !== last);
+    try {
+      return await Promise.any(rest.map((m) => mirrorSearch(m, q).then((items) => {
+        try { localStorage.setItem(LS_MIRROR, m); } catch { /* ignore */ }
+        return items;
+      })));
+    } catch {
+      throw new Error('YouTube search is unreachable right now (the public mirrors are down). Try again later, add a YouTube API key in Connect, or paste a YouTube link.');
+    }
+  }
+
+  // YouTube search: the user's API key if they have one (100 of 10,000 free daily units per search),
+  // otherwise, or when the key's quota runs out, the public mirrors. Cached either way.
   async function youtube(q) {
     const key = Player.settings.ytKey;
-    if (!key) throw new Error('Add a YouTube API key in Connect to search YouTube');
     let cache = {};
     try { cache = JSON.parse(localStorage.getItem(LS_YT) || '{}'); } catch { /* ignore */ }
     const ck = q.toLowerCase().trim();
     if (cache[ck] && Date.now() - cache[ck].ts < 7 * 864e5) return cache[ck].items;
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=20&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(`YouTube: ${data.error?.message || res.status}`);
-    const items = (data.items || []).map((v) => ytTrack(v.id.videoId, v.snippet.title, v.snippet.channelTitle, v.snippet.thumbnails?.medium?.url));
+    let items = null;
+    if (key) {
+      try {
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=20&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(`YouTube: ${data.error?.message || res.status}`);
+        items = (data.items || []).map((v) => ytTrack(v.id.videoId, v.snippet.title, v.snippet.channelTitle, v.snippet.thumbnails?.medium?.url));
+      } catch { /* quota used up or key broken: fall back to the mirrors */ }
+    }
+    if (!items) items = await youtubeKeyless(q);
     cache[ck] = { ts: Date.now(), items };
     const keys = Object.keys(cache);
     if (keys.length > 200) keys.sort((a, b) => cache[a].ts - cache[b].ts).slice(0, keys.length - 200).forEach((k) => delete cache[k]);
