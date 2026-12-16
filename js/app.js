@@ -64,7 +64,7 @@
     if (name === 'builder') { renderSavedSets(); fillSetTagSelect(); }
     if (name === 'mixes') showMixes();
     if (name === 'ask') Ask.show();
-    if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; }
+    if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; if (Player.settings.ytKey) testYouTube(); }
     location.hash = name;
   }
 
@@ -2193,7 +2193,20 @@
     Player.saveSettings();
     Player.stop();
   }));
-  $('#yt-key').addEventListener('change', (e) => { S.ytKey = e.target.value.trim(); Player.saveSettings(); renderConnections(); });
+  async function testYouTube() {
+    const out = $('#yt-test-result');
+    out.hidden = false; out.className = 'key-test small'; out.textContent = 'Testing…';
+    const r = await Player.testYouTubeKey(S.ytKey);
+    out.className = `key-test small ${r.ok ? 'good' : 'bad'}`;
+    out.textContent = `${r.ok ? '✓' : '✕'} ${r.message}`;
+    $('#yt-status').className = `status-dot ${r.ok ? 'on' : S.ytKey ? 'bad' : ''}`;
+    $('#yt-status').textContent = r.ok ? 'working' : S.ytKey ? 'not working' : 'not connected';
+  }
+  $('#yt-key').addEventListener('change', (e) => {
+    S.ytKey = e.target.value.trim(); Player.saveSettings(); Player.clearCache(); renderConnections();
+    if (S.ytKey) testYouTube(); else $('#yt-test-result').hidden = true;
+  });
+  $('#yt-test').addEventListener('click', testYouTube);
   $('#sp-client').addEventListener('change', (e) => { S.spClientId = e.target.value.trim(); Player.saveSettings(); });
   $('#sp-copy-redirect').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(Player.Spotify.redirectUri()); toast('Redirect URI copied'); } catch { toast('Copy failed: select the text and copy it'); }

@@ -181,6 +181,28 @@ const Player = (() => {
     return hit;
   }
 
+  // Check a YouTube API key with the cheapest call there is (1 quota unit; a search costs 100),
+  // and turn Google's error into what to fix.
+  async function testYouTubeKey(key) {
+    if (!key) return { ok: false, message: 'No key saved yet.' };
+    let res, data;
+    try {
+      res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=${encodeURIComponent(key)}`);
+      data = await res.json().catch(() => ({}));
+    } catch {
+      return { ok: false, message: 'Couldn\'t reach YouTube. Check your connection and try again.' };
+    }
+    if (res.ok) return { ok: true, message: 'The key works: YouTube search, previews, Feed remixes and festival sets are on.' };
+    const e = data.error || {};
+    const why = [e.status, e.message, ...(e.errors || []).map((x) => x.reason), ...(e.details || []).map((x) => x.reason)].join(' ');
+    if (/REFERRER_BLOCKED|referer/i.test(why)) return { ok: false, message: `The key's website restriction blocks this site. In Google Cloud → Credentials, add ${location.origin}/* under Website restrictions (changes can take 5 minutes).` };
+    if (/SERVICE_DISABLED|accessNotConfigured|has not been used|is disabled/i.test(why)) return { ok: false, message: 'YouTube Data API v3 isn\'t enabled in this key\'s Google Cloud project. Open the YouTube Data API v3 link above and click Enable.' };
+    if (/SERVICE_BLOCKED|API_KEY_SERVICE_BLOCKED/i.test(why)) return { ok: false, message: 'The key is restricted to other APIs. In Credentials, add YouTube Data API v3 to the key\'s API restrictions.' };
+    if (/quotaExceeded|dailyLimitExceeded|RATE_LIMIT|rateLimitExceeded/i.test(why)) return { ok: true, message: 'The key is valid, but today\'s free quota is used up. It resets at midnight Pacific time.' };
+    if (/API_KEY_INVALID|keyInvalid|API key not valid/i.test(why)) return { ok: false, message: 'Google doesn\'t recognize this key. Copy it again from Google Cloud → Credentials (it starts with AIza).' };
+    return { ok: false, message: `YouTube said: ${e.message || res.status}` };
+  }
+
   let ytReady = null;
   function loadYouTubeApi() {
     if (window.YT?.Player) return Promise.resolve();
@@ -550,7 +572,7 @@ const Player = (() => {
   }
 
   return {
-    keyOf, jsonp, score, toggle, play, pause, resume, stop, seek, Spotify, loadYouTubeApi,
+    keyOf, jsonp, score, testYouTubeKey, toggle, play, pause, resume, stop, seek, Spotify, loadYouTubeApi,
     onChange: (fn) => listeners.push(fn),
     get state() { return state; },
     get settings() { return settings; },

@@ -803,3 +803,9 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .ask-ab { grid-column: 1 / -1; }
 .ask-ab .tact a { display: none; }
 .ask-guess { align-self: start; }
+.key-row { display: flex; align-items: flex-end; gap: 8px; }
+.key-row .field { flex: 1; }
+.key-test { margin: 6px 0 0; }
+.key-test.good { color: var(--accent-2); }
+.key-test.bad { color: #ff6b6b; }
+.status-dot.bad::before { background: #ff6b6b; }
