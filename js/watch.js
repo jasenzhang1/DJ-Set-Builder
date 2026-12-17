@@ -5,7 +5,9 @@ const Watch = (() => {
   let deps = null;   // helpers from app.js: esc, toast, hms, toggleLibrary, saveSet, isSetSaved, back
   let set = null;    // the set on screen
   let segs = [];     // timed tracks: { i, start, end, track, layered: [...] }
-  let untimed = [];  // tracks without a time
+  let untimed = [];  // sections without a time: { track, layered, start: null, u }
+  let rows = [];     // every section in tracklist order (timed ones are also in segs)
+  const TIMES_KEY = 'crate.setTimes.v1'; // start times you typed in, per set: { [url]: { [song key]: seconds } }
   let duration = 0;
   let now = -1;      // index into segs of what's playing
   let player = null; // { kind, time(), seek(s), play(), pause(), toggle(), destroy() }
@@ -25,23 +27,18 @@ const Watch = (() => {
   }
 
   // ---------- the timeline model ----------
+  // Sections in tracklist order. "w/" songs join the section before them, timed or not;
+  // songs given the same cue time as the one before were played together and join it too.
   function build(s) {
-    const list = s.tracks || [];
-    segs = [];
-    untimed = [];
-    for (const t of list) {
-      if (t.layered) { if (segs.length) segs[segs.length - 1].layered.push(t); continue; }
-      if (t.time == null) { untimed.push(t); continue; }
-      segs.push({ start: t.time, end: 0, track: t, layered: [] });
+    rows = [];
+    for (const t of s.tracks || []) {
+      const prev = rows[rows.length - 1];
+      if (prev && (t.layered || (t.time != null && t.time === prev.start))) { prev.layered.push(t); continue; }
+      rows.push({ track: t, layered: [], start: t.time ?? null, end: 0 });
     }
-    segs.sort((a, b) => a.start - b.start);
-    // Songs given the same cue time were played together: fold them into one section.
-    segs = segs.reduce((out, g) => {
-      const last = out[out.length - 1];
-      if (last && g.start === last.start) last.layered.push(g.track, ...g.layered);
-      else out.push(g);
-      return out;
-    }, []);
+    segs = rows.filter((r) => r.start != null).sort((a, b) => a.start - b.start);
+    untimed = rows.filter((r) => r.start == null);
+    untimed.forEach((r, k) => { r.u = k; });
     const est = parseDur(s.duration) || (segs.length ? segs[segs.length - 1].start + 300 : 0);
     setDuration(est);
   }
@@ -268,7 +265,7 @@ const Watch = (() => {
       const parts = breakdown(segSongs(g));
       return `
       <li class="w-row ${t.unknown ? 'unknown' : ''}" data-seg="${g.i}" style="--h:${hue(t)}">
-        <button class="w-time" data-seg-go="${g.i}" ${player ? '' : 'disabled'}>${t.approx ? '~' : ''}${hms(g.start)}</button>
+        ${t.manual ? timeInput(t, hms(g.start)) : `<button class="w-time" data-seg-go="${g.i}" ${player ? '' : 'disabled'}>${t.approx ? '~' : ''}${hms(g.start)}</button>`}
         <div class="w-meta" data-seg-go="${g.i}">${trackName(t)}${facts ? `<span class="w-facts">${esc(facts)}</span>` : ''}
           ${parts}
         </div>
@@ -278,11 +275,29 @@ const Watch = (() => {
         </div>` : ''}
       </li>`;
     };
-    const plain = untimed.map((t, k) => `
-      <li class="w-row ${t.unknown ? 'unknown' : ''}" style="--h:${hue(t)}">
-        <span class="w-time"></span><div class="w-meta">${trackName(t)}${breakdown(songsIn(t, `un:${k}`))}</div><div class="w-act">${saveBtn(t, `un:${k}`)}</div>
-      </li>`).join('');
-    box.innerHTML = `<ol class="w-list">${segs.map(row).join('')}${plain}</ol>`;
+    // No time yet: the same row, with a blank time to fill in.
+    const blank = (r) => {
+      const t = r.track;
+      const facts = libFacts(t);
+      const parts = breakdown(songsIn(t, `un:${r.u}`, r.layered, (j) => `unlay:${r.u}:${j}`));
+      return `
+      <li class="w-row untimed ${t.unknown ? 'unknown' : ''}" style="--h:${hue(t)}">
+        ${timeInput(t, '')}
+        <div class="w-meta">${trackName(t)}${facts ? `<span class="w-facts">${esc(facts)}</span>` : ''}
+          ${parts}
+        </div>
+        <div class="w-act">${parts ? '' : saveBtn(t, `un:${r.u}`)}</div>
+      </li>`;
+    };
+    box.innerHTML = `<ol class="w-list">${rows.map((r) => (r.start != null ? row(r) : blank(r))).join('')}</ol>`;
+  }
+  // A time you can type (blank, or one you typed before). ⏱ fills in where the recording is now.
+  function timeInput(t, value) {
+    const k = (set.tracks || []).indexOf(t);
+    return `<span class="w-time-edit">
+      <input class="w-time-in" data-time-in="${k}" value="${esc(value)}" placeholder="--:--" inputmode="numeric" autocomplete="off" aria-label="Start time" title="When this starts in the recording, e.g. 12:34 or 1:02:03">
+      ${player ? `<button class="w-now" data-time-now="${k}" title="Use where the recording is now" aria-label="Use the current time">⏱</button>` : ''}
+    </span>`;
   }
 
   function renderPlayState() {
@@ -363,8 +378,48 @@ const Watch = (() => {
     }
     if (kind === 'seg') return segs[Number(a)]?.track;
     if (kind === 'lay') return segs[Number(a)]?.layered[Number(b)];
-    if (kind === 'un') return untimed[Number(a)];
+    if (kind === 'un') return untimed[Number(a)]?.track;
+    if (kind === 'unlay') return untimed[Number(a)]?.layered[Number(b)];
     return null;
+  }
+
+  // ---------- typed-in start times ----------
+  const songKey = (t, n) => `${(t.artist || '').toLowerCase()}|${(t.title || '').toLowerCase()}|${n}`;
+  // Key each track by artist, title and which repeat it is, so times survive the tracklist being refreshed.
+  function keysOf(tracks) {
+    const seen = {};
+    return tracks.map((t) => { const b = songKey(t, 0); seen[b] = (seen[b] || 0) + 1; return songKey(t, seen[b] - 1); });
+  }
+  const loadTimes = () => { try { return JSON.parse(localStorage.getItem(TIMES_KEY) || '{}'); } catch { return {}; } };
+  function applyTimes(s) {
+    const mine = loadTimes()[s.url] || {};
+    keysOf(s.tracks || []).forEach((k, i) => {
+      const t = s.tracks[i];
+      if (k in mine && (t.time == null || t.manual)) { t.time = mine[k]; t.approx = false; t.manual = true; }
+    });
+  }
+  // "12:34", "1:02:03", "12" (minutes) or "12m34s" -> seconds; '' clears; null if it can't be read.
+  function parseTyped(v) {
+    v = String(v || '').trim().toLowerCase();
+    if (!v) return '';
+    let m = v.match(/^(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s?)?$/);
+    if (m && (m[1] || m[2]) ) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+    if (/^\d+$/.test(v)) return Number(v) * 60;
+    const p = v.split(/[:.]/).map(Number);
+    if (p.length < 2 || p.length > 3 || p.some((n) => !Number.isFinite(n)) || p.slice(1).some((n) => n >= 60)) return null;
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
+  }
+  function setTime(i, value) {
+    const t = set.tracks[i];
+    if (!t) return;
+    const all = loadTimes();
+    const mine = all[set.url] || (all[set.url] = {});
+    const k = keysOf(set.tracks)[i];
+    if (value === '') { t.time = null; t.manual = false; delete mine[k]; } else { t.time = Math.max(0, Math.round(value)); t.approx = false; t.manual = true; mine[k] = t.time; }
+    try { localStorage.setItem(TIMES_KEY, JSON.stringify(all)); } catch { /* storage full */ }
+    deps.updateTracks?.(set); // a saved set keeps them too, and syncs them
+    build(set);
+    renderTimeline(); renderNow(); renderList(); tick(true);
   }
 
   // ---------- open / close ----------
@@ -396,7 +451,7 @@ const Watch = (() => {
           <div id="watch-now" class="watch-now"></div>
         </div>
         <aside class="watch-side">
-          <h2>Tracklist <span class="muted small">${segs.length + untimed.length} tracks</span></h2>
+          <h2>Tracklist <span class="muted small">${rows.length} tracks${untimed.length ? ` · ${untimed.length} without a time: type one in` : ''}</span></h2>
           <div id="watch-list" class="watch-listbox"></div>
         </aside>
       </div>`;
@@ -412,6 +467,7 @@ const Watch = (() => {
     now = -1;
     playing = false;
     seekHold = null;
+    applyTimes(set);
     build(set);
     render();
     mount();
@@ -431,6 +487,16 @@ const Watch = (() => {
   function init(d) {
     deps = d;
     const page = $('#view-watch');
+    page.addEventListener('change', (e) => {
+      const box = e.target.closest('[data-time-in]');
+      if (!box) return;
+      const v = parseTyped(box.value);
+      if (v === null) { deps.toast('Type a time like 12:34 or 1:02:03'); box.focus(); return; }
+      setTime(Number(box.dataset.timeIn), v);
+    });
+    page.addEventListener('keydown', (e) => {
+      if (e.target.matches?.('.w-time-in') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    });
     page.addEventListener('click', (e) => {
       const el = (sel) => e.target.closest(sel);
       if (el('[data-watch-back]')) { deps.back(); return; }
@@ -442,6 +508,9 @@ const Watch = (() => {
         ss.classList.toggle('primary', !on);
         return;
       }
+      const nowBtn = el('[data-time-now]');
+      if (nowBtn) { setTime(Number(nowBtn.dataset.timeNow), current); return; }
+      if (el('.w-time-in')) return; // typing a time, not seeking
       const sv = el('[data-save]');
       if (sv) {
         const t = trackFor(sv.dataset.save);

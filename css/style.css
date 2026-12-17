@@ -685,7 +685,7 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .watch-side h2 { margin: 0 0 8px; }
 .watch-listbox { max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
 .w-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.w-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 8px 8px 10px; border-radius: 10px; border: 1px solid transparent; border-left: 3px solid hsl(var(--h) 55% 40%); background: var(--panel); overflow: hidden; }
+.w-row { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 8px 8px 10px; border-radius: 10px; border: 1px solid transparent; border-left: 3px solid hsl(var(--h) 55% 40%); background: var(--panel); overflow: hidden; }
 .w-row:hover { border-color: var(--line); border-left-color: hsl(var(--h) 70% 55%); }
 .w-row.on { background: hsl(var(--h) 45% 16%); border-color: hsl(var(--h) 50% 35%); border-left-color: hsl(var(--h) 80% 62%); }
 .w-row.unknown { border-left-color: #3a3a48; }
@@ -809,3 +809,12 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .key-test.good { color: var(--accent-2); }
 .key-test.bad { color: #ff6b6b; }
 .status-dot.bad::before { background: #ff6b6b; }
+.w-time-edit { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.w-time-in { width: 100%; min-width: 0; background: transparent; border: 1px dashed var(--line); border-radius: 6px; padding: 3px 4px; color: var(--accent-2); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+.w-time-in::placeholder { color: var(--muted); }
+.w-time-in:focus { outline: none; border-style: solid; border-color: var(--accent-2); background: var(--bg); }
+.w-time-in:not(:placeholder-shown) { border-color: transparent; }
+.w-time-in:not(:placeholder-shown):hover { border-color: var(--line); }
+.w-now { flex: none; background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 13px; opacity: 0.6; }
+.w-now:hover { opacity: 1; }
+.w-row.untimed { border-left-style: dashed; }

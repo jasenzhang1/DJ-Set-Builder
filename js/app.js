@@ -937,7 +937,7 @@
   const mixRecord = (m) => ({
     url: m.url, title: m.title, date: m.date, dj: m.dj, event: m.event, players: m.players, status: m.status,
     genres: m.genres, duration: m.duration, source: m.source || 'mixesdb',
-    tracks: m.tracks.map(({ time, approx, artist, title, label, unknown, layered, part }) => ({ time, approx, artist, title, label, unknown, layered, part })),
+    tracks: m.tracks.map(({ time, approx, artist, title, label, unknown, layered, part, manual }) => ({ time, approx, artist, title, label, unknown, layered, part, ...(manual ? { manual } : {}) })),
   });
 
   async function openMix(title) {
@@ -959,6 +959,9 @@
         // Tracklists get filled in over time: keep the saved copy up to date.
         const known = (s) => s.tracks.filter((t) => !t.unknown).length;
         if (known(fresh) > known(saved) || fresh.players.length !== (saved.players || []).length) {
+          // Keep start times you typed in where the refreshed tracklist still has none.
+          const typed = new Map(saved.tracks.filter((t) => t.manual).map((t) => [`${t.artist}|${t.title}`, t.time]));
+          for (const t of fresh.tracks) if (t.time == null && typed.has(`${t.artist}|${t.title}`)) { t.time = typed.get(`${t.artist}|${t.title}`); t.manual = true; }
           Store.updateMix(saved.url, mixRecord(fresh));
           mix.open = Store.savedMixes().find((m) => m.url === saved.url);
           renderMixDetail();
@@ -1063,6 +1066,7 @@
       if (Store.isMixSaved(s.url)) { Store.removeMix(s.url); toast('Removed from saved sets'); }
       else { Store.saveMix(mixRecord(s)); toast('Saved. It syncs to your other devices.'); }
     },
+    updateTracks: (s) => { if (Store.isMixSaved(s.url)) Store.updateMix(s.url, { tracks: mixRecord(s).tracks }); },
     addRecording: (s, players) => {
       if (Store.isMixSaved(s.url)) Store.updateMix(s.url, { players });
       return { ...s, players };
