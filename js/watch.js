@@ -256,6 +256,12 @@ const Watch = (() => {
       ${next ? `<button class="now-next" data-seg-go="${next.i}"><span class="muted small">Next <span id="watch-countdown"></span></span>${trackName(next.track)}</button>` : '<div class="now-next muted small">Last track</div>'}`;
   }
 
+  // A one-song section: its preview and save buttons, the same ones a song in a bigger section has.
+  function soloActs(t, ref) {
+    if (t.unknown) return '';
+    return `<button class="w-part-play" data-preview="${ref}" title="Pause the set and play a 30-second clip of this song" aria-label="Play ${esc(t.title)}">▶</button>${saveBtn(t, ref)}`;
+  }
+
   function renderList() {
     const box = $('#watch-list');
     if (!box) return;
@@ -269,7 +275,7 @@ const Watch = (() => {
         <div class="w-meta" data-seg-go="${g.i}">${trackName(t)}${facts ? `<span class="w-facts">${esc(facts)}</span>` : ''}
           ${parts}
         </div>
-        <div class="w-act">${parts ? '' : saveBtn(t, `seg:${g.i}`)}</div>
+        <div class="w-act">${parts ? '' : soloActs(t, `seg:${g.i}`)}</div>
         ${player ? `<div class="w-scrub" data-scrub="${g.i}" title="Tap or drag to play any part of this track">
           <div class="w-bar"><i></i><b></b></div><span class="w-len">${hms(g.end - g.start)}</span>
         </div>` : ''}
@@ -286,7 +292,7 @@ const Watch = (() => {
         <div class="w-meta">${trackName(t)}${facts ? `<span class="w-facts">${esc(facts)}</span>` : ''}
           ${parts}
         </div>
-        <div class="w-act">${parts ? '' : saveBtn(t, `un:${r.u}`)}</div>
+        <div class="w-act">${parts ? '' : soloActs(t, `un:${r.u}`)}</div>
       </li>`;
     };
     box.innerHTML = `<ol class="w-list">${rows.map((r) => (r.start != null ? row(r) : blank(r))).join('')}</ol>`;

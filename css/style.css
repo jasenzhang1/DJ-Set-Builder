@@ -818,3 +818,4 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .w-now { flex: none; background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 13px; opacity: 0.6; }
 .w-now:hover { opacity: 1; }
 .w-row.untimed { border-left-style: dashed; }
+.w-act { display: flex; align-items: center; gap: 6px; }
