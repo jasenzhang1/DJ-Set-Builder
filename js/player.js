@@ -148,15 +148,18 @@ const Player = (() => {
     };
   }
 
-  async function findPreview(t) {
+  // skip: a provider whose clip just failed to load, so the other one is tried instead.
+  async function findPreview(t, skip = '') {
     const k = keyOf(t);
     const c = cache[k];
-    if (c?.provider === 'apple') return c;
-    if (c?.provider === 'deezer' && Date.now() - c.ts < DEEZER_TTL) return c;
+    if (!skip) {
+      if (c?.provider === 'apple') return c;
+      if (c?.provider === 'deezer' && Date.now() - c.ts < DEEZER_TTL) return c;
+    }
     let hit = null;
-    try { hit = await findApple(t); } catch (e) { console.warn('Apple lookup failed', e); }
-    if (!hit) { try { hit = await findDeezer(t); } catch (e) { console.warn('Deezer lookup failed', e); } }
-    if (hit) { cache[k] = hit; saveCache(); }
+    if (skip !== 'apple') { try { hit = await findApple(t); } catch (e) { console.warn('Apple lookup failed', e); } }
+    if (!hit && skip !== 'deezer') { try { hit = await findDeezer(t); } catch (e) { console.warn('Deezer lookup failed', e); } }
+    if (hit) { cache[k] = hit; saveCache(); } else if (skip && c?.provider === skip) { delete cache[k]; saveCache(); }
     return hit;
   }
 
@@ -432,11 +435,20 @@ const Player = (() => {
     emit({ key: null, status: 'stopped', info: null, track: null, progress: 0 });
   }
 
+  // A clip's first load sometimes fails on a cold connection (the server resets it) and works a moment later:
+  // retry before calling it a failure.
+  const LOAD_FAILED = new Set(['NotSupportedError', 'AbortError', 'NetworkError']);
   async function playAudio(info, id) {
-    if (id !== reqId) return;
-    audio.src = info.url;
-    audio.currentTime = 0;
-    await audio.play();
+    for (let attempt = 0; ; attempt++) {
+      if (id !== reqId) return;
+      audio.src = info.url; // setting src again starts a fresh load
+      audio.currentTime = 0;
+      try { await audio.play(); return; } catch (e) {
+        if (id !== reqId) return; // another track was tapped meanwhile
+        if (!LOAD_FAILED.has(e.name) || attempt >= 2) throw e;
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
   }
 
   async function playYouTube(info, id) {
@@ -525,7 +537,20 @@ const Player = (() => {
       emit({ info });
       if (info.provider === 'youtube') await playYouTube(info, id);
       else if (info.provider === 'spotify') await playSpotify(info, id);
-      else await playAudio(info, id);
+      else {
+        try { await playAudio(info, id); } catch (e) {
+          if (!LOAD_FAILED.has(e.name) || id !== reqId) throw e;
+          // The clip still won't load: try the same song from the other preview source.
+          const other = await findPreview(t, info.provider).catch(() => null);
+          if (id !== reqId) return;
+          if (!other) throw new Error(`Found “${t.title}”, but its preview wouldn't load. Check your connection and try again.`);
+          emit({ info: other });
+          await playAudio(other, id).catch((err) => {
+            if (LOAD_FAILED.has(err.name)) throw new Error(`Found “${t.title}”, but its preview wouldn't load. Check your connection and try again.`);
+            throw err;
+          });
+        }
+      }
     } catch (e) {
       if (id !== reqId) return;
       if (e.name === 'NotAllowedError') { emit({ status: 'paused' }); return; } // browser wants another tap
