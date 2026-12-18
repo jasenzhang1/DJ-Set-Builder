@@ -18,6 +18,12 @@ const Briefing = (() => {
   ];
   const TYPES = ['single', 'remix', 'edit', 'mashup', 'bootleg', 'ep', 'album', 'id', 'trend', 'news'];
 
+  const OFFICIAL = new Set(['single', 'remix', 'ep', 'album']);
+  const FAN_SITE = /(^|\.)(youtube\.com|youtu\.be|soundcloud\.com)$/i;
+  const official = (x) => {
+    if (!OFFICIAL.has(x.type)) return false;
+    try { return !FAN_SITE.test(new URL(x.source).hostname); } catch { return true; }
+  };
   const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
   const persist = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, KEEP))); } catch { /* full */ } };
@@ -53,7 +59,7 @@ Use web search to find what's new since the last briefing (or the last few days 
 - new_drops: notable releases out in the last few days, first from artists they follow, then in the styles they play.
 - trending: tracks taking off right now: TikTok and Reels sounds, Shazam and Beatport movers, tracks turning up across recent DJ sets.
 - edits: edits, mashups, bootlegs and IDs going around (SoundCloud free downloads, YouTube, big sets).
-- upcoming: releases announced for the coming weeks, especially from followed artists. Teasers and announcements on Instagram, TikTok and X count; give the release date when one was announced.
+- upcoming: official releases (single, remix, EP, album) announced for the coming weeks, especially from followed artists: announced by the artist or label on Instagram, TikTok or X, in press, or with a pre-save. Give the release date when one was announced. No fan edits, bootlegs or fan uploads here; they belong in edits.
 - news: anything else a DJ should know today (lineups, tours, label news), briefly.
 
 Everything must come from your search results, with its source URL and a date. Only include what you can confirm, and skip or shorten a section rather than pad it; an empty section is fine. Use exact titles as on streaming services with a specific remix or edit in parentheses, so the app can find that version. Weigh what you pick by their taste profile and library; leave out what's already in their library unless it's newly blowing up.
@@ -206,10 +212,11 @@ Call the brief tool once with the whole briefing. Don't write it as text.`;
     get today() { return all().find((b) => b.day === today()) || null; },
     get busy() { return !!building; },
     // Announced releases from followed artists, from the latest briefing.
+    // Following shows official releases only: no edits, bootlegs or mashups, nothing sourced from a fan upload site.
     upcoming() {
       const now = today();
       const b = all()[0];
-      return (b?.data.upcoming || []).filter((x) => followed(x) && (!x.date || x.date >= now));
+      return (b?.data.upcoming || []).filter((x) => official(x) && followed(x) && (!x.date || x.date >= now));
     },
   };
 })();

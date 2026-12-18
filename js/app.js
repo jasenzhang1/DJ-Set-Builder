@@ -611,7 +611,7 @@
     const days = Math.round((Date.now() - new Date(`${d}T12:00:00`).getTime()) / 864e5);
     return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? `${days} days ago` : new Date(`${d}T12:00:00`).toLocaleDateString();
   };
-  const TYPE = { single: 'Single', ep: 'EP', album: 'Album', compile: 'Compilation', YouTube: 'YouTube' };
+  const TYPE = { single: 'Single', ep: 'EP', album: 'Album', compile: 'Compilation' };
 
   function updateFeedBadge() {
     const n = Feed.unseen();
@@ -623,8 +623,8 @@
     const follows = Store.state.follows || [];
     const c = Feed.cached;
     $('#feed-sub').textContent = c?.at
-      ? `Singles, EPs, albums${Player.settings.ytKey ? ' and YouTube remixes' : ''} from ${follows.length} artist${follows.length === 1 ? '' : 's'} you follow. Checked ${new Date(c.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}; it checks again on its own once a day. To unfollow someone, open their artist page.`
-      : 'Singles, EPs, albums and remixes from artists you follow.';
+      ? `Official singles, EPs and albums from ${follows.length} artist${follows.length === 1 ? '' : 's'} you follow. Checked ${new Date(c.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}; it checks again on its own once a day. To unfollow someone, open their artist page.`
+      : 'Official singles, EPs and albums from artists you follow.';
     feedItems = [];
     const list = $('#feed-list');
     if (!follows.length) {
@@ -643,16 +643,14 @@
       return `
       <article class="drop" data-drop="${esc(x.id)}">
         <div class="drop-head">
-          ${x.art ? `<img class="drop-art${x.kind === 'youtube' ? ' wide' : ''}" src="${esc(x.art)}" alt="" loading="lazy">` : ''}
+          ${x.art ? `<img class="drop-art" src="${esc(x.art)}" alt="" loading="lazy">` : ''}
           <div class="drop-meta">
-            <span class="badge ${x.kind === 'youtube' ? 'yt' : ''}">${TYPE[x.type] || x.type}</span>
+            <span class="badge">${TYPE[x.type] || x.type}</span>
             <b>${esc(x.title)}</b>
             <span class="muted">${esc(x.artist)} · ${ago(x.date)}</span>
           </div>
           <div class="drop-act">
-            ${x.kind === 'youtube'
-              ? `<button class="btn small" data-feed-play>▶ Play</button>`
-              : `<button class="btn small" data-feed-open>${open ? 'Hide tracks' : 'Tracks'}</button>`}
+            <button class="btn small" data-feed-open>${open ? 'Hide tracks' : 'Tracks'}</button>
             <a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">↗</a>
           </div>
         </div>
@@ -831,7 +829,6 @@
     if (!card) return;
     const x = (Feed.cached?.items || []).find((i) => i.id === card.dataset.drop);
     if (!x) return;
-    if (e.target.closest('[data-feed-play]')) { Player.toggle(x.track).catch((err) => toast(err.message)); return; }
     if (e.target.closest('[data-feed-open]')) {
       if (feedOpen.has(x.albumId)) { feedOpen.delete(x.albumId); renderFeed(); return; }
       e.target.textContent = 'Loading…';
