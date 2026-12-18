@@ -401,6 +401,32 @@
     </form>
   </dialog>
 
+  <dialog id="setedit-dialog">
+    <form method="dialog" id="setedit-form" novalidate>
+      <h2>Edit set</h2>
+      <div class="paste-meta">
+        <label class="field">DJ <input id="se-dj" type="text" autocomplete="off"></label>
+        <label class="field">Event <input id="se-event" type="text" autocomplete="off"></label>
+        <label class="field">Date <input id="se-date" type="date"></label>
+      </div>
+      <label class="field wide">Recording link <span class="muted">(YouTube, SoundCloud or Mixcloud; leave blank for none)</span>
+        <input id="se-rec" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+      </label>
+      <label class="field wide">1001tracklists link <span class="muted">(optional)</span>
+        <input id="se-1001" type="url" placeholder="https://www.1001tracklists.com/tracklist/…" autocomplete="off">
+      </label>
+      <h3 class="se-head">Tracks <span class="muted small">Time like 12:34 or 1:02:03 (start with ~ if it's a guess). Leave artist and title blank for an ID. Tick “w/” for a song played over the one before.</span></h3>
+      <ol id="se-tracks" class="se-tracks"></ol>
+      <button type="button" class="btn small" id="se-add">＋ Add track</button>
+      <p id="se-error" class="se-error small" aria-live="polite"></p>
+      <menu>
+        <span class="spacer"></span>
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button value="save" class="btn primary">Save changes</button>
+      </menu>
+    </form>
+  </dialog>
+
   <dialog id="crate-dialog">
     <form method="dialog" id="crate-form">
       <h2>New crate</h2>

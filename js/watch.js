@@ -426,23 +426,39 @@ const Watch = (() => {
     try { localStorage.setItem(TIMES_KEY, JSON.stringify(all)); } catch { /* storage full */ }
     deps.updateTracks?.(set); // a saved set keeps them too, and syncs them
     build(set);
+    const head = $('#watch-side-head'); if (head) head.innerHTML = sideHead();
     renderTimeline(); renderNow(); renderList(); tick(true);
   }
 
   // ---------- open / close ----------
-  function render() {
+  // The 1001tracklists page: one you typed in, else the link a pasted set was saved under.
+  const tracklistLink = (s) => ('tracklistUrl' in s ? s.tracklistUrl : (/1001tracklists\.com/i.test(s.url) ? s.url : '')) || '';
+  function headHtml() {
     const saved = deps.isSetSaved(set);
-    const page = $('#view-watch');
-    page.innerHTML = `
-      <div class="watch-top">
+    const t1001 = tracklistLink(set);
+    const links = [
+      set.source === 'mixesdb' || (!set.source && /mixesdb\.com/.test(set.url)) ? `<a href="${esc(set.url)}" target="_blank" rel="noopener">MixesDB ↗</a>` : '',
+      t1001 ? `<a href="${esc(t1001)}" target="_blank" rel="noopener">1001tracklists ↗</a>` : '',
+    ].filter(Boolean).join('');
+    return `
         <button class="btn ghost small" data-watch-back>← DJ Sets</button>
         <div class="watch-title">
           <span class="muted small">${esc([deps.prettyDate(set.date), set.duration].filter(Boolean).join(' · '))}</span>
           <h1>${esc(set.dj || set.title)}</h1>
           <span class="muted">${esc(set.event || '')}</span>
+          ${links ? `<span class="watch-links">${links}</span>` : ''}
         </div>
-        <button class="btn ${saved ? '' : 'primary'}" data-watch-saveset>${saved ? '★ Saved' : '☆ Save set'}</button>
-      </div>
+        <div class="watch-acts">
+          <button class="btn ghost" data-watch-edit title="Edit the DJ, event, date, links and tracklist">✎ Edit</button>
+          <button class="btn ${saved ? '' : 'primary'}" data-watch-saveset>${saved ? '★ Saved' : '☆ Save set'}</button>
+        </div>`;
+  }
+  const sideHead = () => `Tracklist <span class="muted small">${rows.length} tracks${untimed.length ? ` · ${untimed.length} without a time: type one in` : ''}</span>`;
+
+  function render() {
+    const page = $('#view-watch');
+    page.innerHTML = `
+      <div class="watch-top" id="watch-top">${headHtml()}</div>
       <div class="watch-grid">
         <div class="watch-main">
           <div id="watch-stage" class="watch-stage"><div class="watch-video loading"></div></div>
@@ -458,7 +474,7 @@ const Watch = (() => {
           <div id="watch-now" class="watch-now"></div>
         </div>
         <aside class="watch-side">
-          <h2>Tracklist <span class="muted small">${rows.length} tracks${untimed.length ? ` · ${untimed.length} without a time: type one in` : ''}</span></h2>
+          <h2 id="watch-side-head">${sideHead()}</h2>
           <div id="watch-list" class="watch-listbox"></div>
         </aside>
       </div>`;
@@ -490,9 +506,125 @@ const Watch = (() => {
     if (page) page.innerHTML = '';
   }
 
+  // ---------- edit the set: DJ, event, date, links and every track ----------
+  const dlg = () => $('#setedit-dialog');
+  function seRow(t = {}, orig = '') {
+    const time = t.time != null ? `${t.approx ? '~' : ''}${hms(t.time)}` : '';
+    return `<li class="se-row" data-orig="${orig}">
+      <span class="se-num"></span>
+      <input type="text" class="se-time" value="${esc(time)}" placeholder="--:--" inputmode="numeric" aria-label="Start time">
+      <input type="text" class="se-artist" value="${esc(t.unknown ? '' : t.artist || '')}" placeholder="Artist (blank for ID)" aria-label="Artist">
+      <input type="text" class="se-title" value="${esc(t.unknown ? '' : t.title || '')}" placeholder="Title" aria-label="Title">
+      <input type="text" class="se-label" value="${esc(t.label || '')}" placeholder="Label" aria-label="Label">
+      <label class="se-w" title="Played over the track before it"><input type="checkbox" class="se-lay" ${t.layered ? 'checked' : ''}>w/</label>
+      <span class="se-btns">
+        <button type="button" data-se-up title="Move up" aria-label="Move up">↑</button>
+        <button type="button" data-se-down title="Move down" aria-label="Move down">↓</button>
+        <button type="button" data-se-del title="Remove this track" aria-label="Remove this track">✕</button>
+      </span>
+    </li>`;
+  }
+  const renumber = () => dlg().querySelectorAll('.se-row').forEach((r, i) => { r.querySelector('.se-num').textContent = i + 1; });
+
+  function openEditor() {
+    if (!set) return;
+    const d = dlg();
+    $('#se-dj', d).value = set.dj || '';
+    $('#se-event', d).value = set.event || '';
+    $('#se-date', d).value = /^\d{4}-\d{2}-\d{2}$/.test(set.date || '') ? set.date : '';
+    const rec = (set.players || [])[0];
+    $('#se-rec', d).value = rec ? rec.url : '';
+    $('#se-1001', d).value = tracklistLink(set);
+    $('#se-tracks', d).innerHTML = (set.tracks || []).map((t, i) => seRow(t, i)).join('');
+    $('#se-error', d).textContent = '';
+    renumber();
+    d.showModal();
+  }
+
+  // Read the dialog back into a set. Returns null (and says why) when something can't be read.
+  function readEditor() {
+    const d = dlg();
+    const err = (msg, el) => { $('#se-error', d).textContent = msg; el?.focus(); return null; };
+    const recText = $('#se-rec', d).value.trim();
+    const players = recText ? Mixes.players(recText) : [];
+    if (recText && !players.length) return err('The recording link has to be a YouTube, SoundCloud or Mixcloud link.', $('#se-rec', d));
+    const link = $('#se-1001', d).value.trim();
+    if (link && !/^https?:\/\/\S+$/i.test(link)) return err('The 1001tracklists link has to be a web address (https://…).', $('#se-1001', d));
+    const tracks = [];
+    for (const r of d.querySelectorAll('.se-row')) {
+      r.classList.remove('bad');
+      const v = (c) => r.querySelector(c).value.trim();
+      const [timeText, artist, title, label] = [v('.se-time'), v('.se-artist'), v('.se-title'), v('.se-label')];
+      if (!timeText && !artist && !title && !label) continue; // an empty row
+      const approx = timeText.startsWith('~');
+      const time = parseTyped(timeText.replace(/^~\s*/, ''));
+      if (time === null) { r.classList.add('bad'); return err('Type times like 12:34 or 1:02:03.', r.querySelector('.se-time')); }
+      const orig = r.dataset.orig !== '' ? set.tracks[Number(r.dataset.orig)] || {} : {};
+      const unknown = (!artist && !title) || /^(\?+|id|unknown)$/i.test(title) || /^(\?+|id)$/i.test(artist);
+      const t = { ...orig, time: time === '' ? null : time, approx: time !== '' && approx, artist: unknown ? '' : artist, title: unknown ? '' : title, label, unknown, layered: !!tracks.length && r.querySelector('.se-lay').checked };
+      delete t.manual; // the time is part of the tracklist now
+      tracks.push(t);
+    }
+    if (!tracks.length) return err('A set needs at least one track.');
+    const dj = $('#se-dj', d).value.trim();
+    const event = $('#se-event', d).value.trim();
+    const date = $('#se-date', d).value;
+    const out = { ...set, dj: dj || set.dj, event, date: date || (/^\d{4}-\d{2}-\d{2}$/.test(set.date || '') ? '' : set.date), players, tracklistUrl: link, tracks, edited: true };
+    // A MixesDB set is found by its page title, so that stays; a pasted or YouTube set's title follows its details.
+    if (out.source && out.source !== 'mixesdb') out.title = `${out.date || 'Undated'} - ${out.dj || 'Unknown DJ'}${event ? ` @ ${event}` : ''}`;
+    return out;
+  }
+
+  function saveEditor() {
+    const next = readEditor();
+    if (!next) return false;
+    const recChanged = JSON.stringify((next.players || []).map((p) => p.url)) !== JSON.stringify((set.players || []).map((p) => p.url));
+    // Times are part of the saved tracklist now: drop the ones typed in on this page before.
+    const all = loadTimes();
+    if (all[set.url]) { delete all[set.url]; try { localStorage.setItem(TIMES_KEY, JSON.stringify(all)); } catch { /* storage full */ } }
+    const saved = deps.saveEdits(next);
+    if (recChanged) { open(saved); return true; }
+    // Same recording: keep it playing and redraw the rest.
+    set = saved;
+    build(set);
+    $('#watch-top').innerHTML = headHtml();
+    $('#watch-side-head').innerHTML = sideHead();
+    renderTimeline(); renderNow(); renderList(); tick(true);
+    return true;
+  }
+
+  function initEditor() {
+    const d = dlg();
+    if (!d) return;
+    $('#se-add', d).addEventListener('click', () => {
+      const list = $('#se-tracks', d);
+      list.insertAdjacentHTML('beforeend', seRow());
+      renumber();
+      list.lastElementChild.querySelector('.se-time').focus();
+      list.scrollTop = list.scrollHeight;
+    });
+    $('#se-tracks', d).addEventListener('click', (e) => {
+      const r = e.target.closest('.se-row');
+      if (!r) return;
+      if (e.target.closest('[data-se-del]')) r.remove();
+      else if (e.target.closest('[data-se-up]') && r.previousElementSibling) r.previousElementSibling.before(r);
+      else if (e.target.closest('[data-se-down]') && r.nextElementSibling) r.nextElementSibling.after(r);
+      else return;
+      renumber();
+    });
+    $('#setedit-form', d).addEventListener('submit', (e) => {
+      if (e.submitter?.value !== 'save') return;
+      if (!saveEditor()) { e.preventDefault(); return; }
+      deps.toast('Saved your changes. They sync to your other devices.');
+    });
+    // Enter would press the first button (Cancel) and lose your edits: it does nothing instead.
+    $('#setedit-form', d).addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
+  }
+
   // ---------- events ----------
   function init(d) {
     deps = d;
+    initEditor();
     const page = $('#view-watch');
     page.addEventListener('change', (e) => {
       const box = e.target.closest('[data-time-in]');
@@ -507,6 +639,7 @@ const Watch = (() => {
     page.addEventListener('click', (e) => {
       const el = (sel) => e.target.closest(sel);
       if (el('[data-watch-back]')) { deps.back(); return; }
+      if (el('[data-watch-edit]')) { openEditor(); return; }
       const ss = el('[data-watch-saveset]');
       if (ss) {
         deps.saveSet(set);

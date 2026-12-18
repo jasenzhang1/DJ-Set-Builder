@@ -1079,6 +1079,7 @@
   const mixRecord = (m) => ({
     url: m.url, title: m.title, date: m.date, dj: m.dj, event: m.event, players: m.players, status: m.status,
     genres: m.genres, duration: m.duration, source: m.source || 'mixesdb',
+    ...(m.tracklistUrl != null ? { tracklistUrl: m.tracklistUrl } : {}), ...(m.edited ? { edited: true } : {}),
     tracks: m.tracks.map(({ time, approx, artist, title, label, unknown, layered, part, manual }) => ({ time, approx, artist, title, label, unknown, layered, part, ...(manual ? { manual } : {}) })),
   });
 
@@ -1094,6 +1095,7 @@
     if (saved) { mix.open = saved; renderMixDetail(); }
     else { box.innerHTML = '<p class="empty">Loading the tracklist…</p>'; mixStatus(''); }
     if (saved?.source && saved.source !== 'mixesdb') return; // YouTube or pasted: not a MixesDB page
+    if (saved?.edited) return; // you edited it: MixesDB's copy would undo your changes
     try {
       const fresh = await Mixes.page(title);
       if (req !== mix.openReq || $('#mix-detail').hidden) return; // moved on
@@ -1209,6 +1211,12 @@
       else { Store.saveMix(mixRecord(s)); toast('Saved. It syncs to your other devices.'); }
     },
     updateTracks: (s) => { if (Store.isMixSaved(s.url)) Store.updateMix(s.url, { tracks: mixRecord(s).tracks }); },
+    // Changes from the edit dialog. Editing a set you hadn't saved saves it, so the changes stay.
+    saveEdits: (s) => {
+      const rec = mixRecord(s);
+      if (Store.isMixSaved(s.url)) Store.updateMix(s.url, rec); else Store.saveMix(rec);
+      return Store.savedMixes().find((m) => m.url === s.url);
+    },
     addRecording: (s, players) => {
       if (Store.isMixSaved(s.url)) Store.updateMix(s.url, { players });
       return { ...s, players };

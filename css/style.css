@@ -609,6 +609,30 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 @media (max-width: 640px) { .paste-meta { grid-template-columns: 1fr; } }
 .badge.rel-remix { background: rgba(150, 110, 255, 0.2); }
 
+/* edit a set */
+#setedit-dialog { width: min(760px, 96vw); }
+.se-head { font-size: 15px; margin: 16px 0 6px; display: flex; flex-direction: column; gap: 2px; }
+.se-tracks { list-style: none; margin: 0 0 8px; padding: 0; max-height: 46vh; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.se-row { display: grid; grid-template-columns: 22px 78px 1fr 1fr 0.7fr auto auto; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.se-row:last-child { border-bottom: 0; }
+.se-row input[type=text] { min-width: 0; font-size: 13px; padding: 5px 7px; }
+.se-row.bad .se-time { border-color: #ff6b6b; }
+.se-num { color: var(--muted); font-size: 12px; text-align: right; }
+.se-w { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.se-btns { display: flex; gap: 2px; }
+.se-btns button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 5px; border-radius: 6px; }
+.se-btns button:hover { color: var(--text); background: var(--panel-2); }
+.se-btns [data-se-del]:hover { color: #ff6b6b; }
+.se-error { color: #ff6b6b; min-height: 1em; margin: 6px 0 0; }
+.watch-acts { display: flex; gap: 8px; align-items: center; }
+.watch-links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 2px; }
+@media (max-width: 640px) {
+  .se-row { grid-template-columns: 70px 1fr 1fr; grid-template-areas: 'time artist title' 'label label label' 'w w btns'; }
+  .se-num { display: none; }
+  .se-time { grid-area: time; } .se-artist { grid-area: artist; } .se-title { grid-area: title; } .se-label { grid-area: label; }
+  .se-w { grid-area: w; } .se-btns { grid-area: btns; justify-self: end; }
+}
+
 /* ---------- watch a set: video, timeline, now playing, tracklist ---------- */
 #view-watch.active { display: block; }
 .watch-top { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin-bottom: 16px; }
