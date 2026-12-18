@@ -726,8 +726,8 @@
     $('#feed-following').hidden = tab !== 'following';
     if (tab === 'brief') {
       renderBriefing();
-      // Once a day, the first time the briefing is opened, it gets built.
-      if (!Briefing.today && Curator.key && !Briefing.busy && !briefError) buildBriefing();
+      // The morning agent's briefing comes from the site itself: look for a new one.
+      Briefing.refresh().then(() => { if (feedTab === 'brief') renderBriefing(); renderFeed(); });
     }
   }
   $$('[data-feed-tab]').forEach((b) => b.addEventListener('click', () => showFeedTab(b.dataset.feedTab)));
@@ -748,17 +748,18 @@
         </div>
         <div class="crate-pick">
           ${all.length > 1 ? `<label class="field">Day<select id="brief-day">${all.map((b) => `<option value="${b.day}" ${b === shown ? 'selected' : ''}>${b.day === day ? 'Today' : new Date(`${b.day}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</option>`).join('')}</select></label>` : ''}
-          ${Curator.key ? `<button class="btn" data-brief-build ${busy ? 'disabled' : ''}>${Briefing.today ? '↻ Rebuild' : '☀ Build today\'s'}</button>` : ''}
+          ${Curator.key ? `<button class="btn ghost small" data-brief-build ${busy ? 'disabled' : ''} title="Researches a briefing now with your Anthropic API key, which costs a little. The morning agent's briefing is free.">${Briefing.today ? '↻ Rebuild now' : 'Build now'} (API key)</button>` : ''}
         </div>
       </div>`;
-    if (!Curator.key && !shown) {
-      box.innerHTML = `${head}<p class="empty">The briefing is researched by Claude each morning, so it needs your Anthropic API key. Add it in <a href="#sync" data-go="sync">Connect</a>.<br>Releases from artists you follow are under <b>Following</b> without a key.</p>`;
+    const AGENT = 'A Claude agent researches a new briefing every morning at about 6 AM Pacific and it shows up here, with no API key needed.';
+    if (!shown && !busy) {
+      box.innerHTML = `${head}${briefError ? `<p class="brief-error">${esc(briefError)}</p>` : ''}<p class="empty">No briefing yet. ${AGENT}</p>`;
       return;
     }
     const status = busy ? `<p class="brief-status"><span class="spinner"></span> <span id="brief-status-text">${esc(briefStatus || 'Working…')}</span> <span class="muted small">This takes a minute or two.</span></p>` : '';
     const err = briefError && !busy ? `<p class="brief-error">${esc(briefError)} <button class="btn small" data-brief-build>Try again</button></p>` : '';
     if (!shown) { box.innerHTML = head + status + err + (busy ? '' : '<p class="empty">No briefing yet today.</p>'); return; }
-    const old = shown.day !== day ? `<p class="muted small">This is the briefing from ${new Date(`${shown.day}T12:00:00`).toLocaleDateString([], { dateStyle: 'full' })}.</p>` : '';
+    const old = shown.day !== day ? `<p class="muted small">This is the briefing from ${new Date(`${shown.day}T12:00:00`).toLocaleDateString([], { dateStyle: 'full' })}.${Briefing.today ? '' : ` Today's arrives each morning at about 6 AM Pacific.`}</p>` : '';
     const when = (x, key) => {
       if (!x.date) return key === 'upcoming' ? 'Date TBA' : '';
       return key === 'upcoming' ? `Out ${soonDate(x.date, day)}` : ago(x.date);
@@ -770,10 +771,11 @@
         const song = x.type !== 'news' && x.artist && x.title;
         const i = song ? briefSongs.push({ artist: x.artist, title: x.title, why: x.why }) - 1 : -1;
         const saved = song && !!Store.findByFingerprint(x);
+        const fol = Briefing.followed(x);
         return `
-          <div class="trow ask-track brief-item ${x.followed ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
+          <div class="trow ask-track brief-item ${fol ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
             ${song ? `<button class="play" data-key="${esc(Player.keyOf({ artist: x.artist, title: x.title }))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
-            <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${esc(x.artist)}${x.followed ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
+            <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${esc(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
             <span class="tact">
               <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>
               ${when(x, sec.key) ? `<span class="muted small">${when(x, sec.key)}</span>` : ''}

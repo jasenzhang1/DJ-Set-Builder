@@ -1,4 +1,8 @@
 // Daily briefing: what a DJ should know about this morning, researched by Claude with web search.
+//   Normally a scheduled Claude agent writes it every morning to data/briefings/<date>.json (on the Claude plan,
+//   no API key); this page reads those files. "Build now" can also make one here with your own API key.
+//   Files in the repo are public, so they carry no follow list: whether an item is from an artist you follow
+//   is worked out here, from your own follows.
 //   New drops, what's trending (TikTok, charts, sets), edits and mashups going around, announced releases,
 //   and other news, tuned to the artists you follow, your library and your taste profile (from Ask).
 // One briefing a day, built the first time the Feed is opened that day; the last week is kept in this browser.
@@ -28,9 +32,8 @@ const Briefing = (() => {
       date: { type: 'string', description: 'Release, upload or announcement date as YYYY-MM-DD; for upcoming, the announced release date; "" if unknown' },
       why: { type: 'string', description: 'One or two sentences: what it is and why this DJ should care' },
       source: { type: 'string', description: 'A URL from your search results that backs this item' },
-      followed: { type: 'boolean', description: 'True if the artist (or a remixer) is one they follow' },
     },
-    required: ['artist', 'title', 'type', 'date', 'why', 'source', 'followed'],
+    required: ['artist', 'title', 'type', 'date', 'why', 'source'],
     additionalProperties: false,
   };
   const SCHEMA = {
@@ -53,7 +56,7 @@ Use web search to find what's new since the last briefing (or the last few days 
 - upcoming: releases announced for the coming weeks, especially from followed artists. Teasers and announcements on Instagram, TikTok and X count; give the release date when one was announced.
 - news: anything else a DJ should know today (lineups, tours, label news), briefly.
 
-Everything must come from your search results, with its source URL and a date. Only include what you can confirm, and skip or shorten a section rather than pad it; an empty section is fine. Use exact titles as on streaming services with a specific remix or edit in parentheses, so the app can find that version. Set "followed" when the artist or remixer is one they follow. Weigh what you pick by their taste profile and library; leave out what's already in their library unless it's newly blowing up.
+Everything must come from your search results, with its source URL and a date. Only include what you can confirm, and skip or shorten a section rather than pad it; an empty section is fine. Use exact titles as on streaming services with a specific remix or edit in parentheses, so the app can find that version. Weigh what you pick by their taste profile and library; leave out what's already in their library unless it's newly blowing up.
 
 Call the brief tool once with the whole briefing. Don't write it as text.`;
 
@@ -87,7 +90,7 @@ Call the brief tool once with the whole briefing. Don't write it as text.`;
         .map((x) => ({
           artist: s(x?.artist), title: s(x?.title), type: TYPES.includes(x?.type) ? x.type : 'news',
           date: /^\d{4}-\d{2}-\d{2}$/.test(s(x?.date)) ? s(x.date) : '', why: s(x?.why),
-          source: /^https?:\/\//.test(s(x?.source)) ? s(x.source) : '', followed: !!x?.followed,
+          source: /^https?:\/\//.test(s(x?.source)) ? s(x.source) : '',
         }))
         .filter((x) => x.title);
     }
@@ -159,16 +162,54 @@ Call the brief tool once with the whole briefing. Don't write it as text.`;
     try { return await building; } finally { building = null; }
   }
 
+  // ---------- briefings the morning agent wrote (data/briefings/) ----------
+  let remote = [];
+  let fetched = 0;
+  async function refresh() {
+    if (Date.now() - fetched < 5 * 60e3) return; // at most every 5 minutes
+    fetched = Date.now();
+    try {
+      const res = await fetch('data/briefings/index.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const list = (await res.json()).briefings || [];
+      const files = list.slice(-KEEP).reverse();
+      const got = await Promise.all(files.map(async (f) => {
+        try {
+          const r = await fetch(f.file, { cache: 'no-cache' });
+          if (!r.ok) return null;
+          const b = await r.json();
+          return { day: b.day, at: b.at || `${b.day}T06:00:00`, by: 'agent', data: clean(b.data || b) };
+        } catch { return null; }
+      }));
+      remote = got.filter((b) => b && /^\d{4}-\d{2}-\d{2}$/.test(b.day));
+    } catch { /* offline: keep what we had */ }
+  }
+  // Newest first, one per day: the agent's, or one built here if it's newer.
+  function all() {
+    const byDay = new Map();
+    for (const b of [...remote, ...load()]) {
+      const have = byDay.get(b.day);
+      if (!have || (Date.parse(b.at) || 0) > (Date.parse(have.at) || 0)) byDay.set(b.day, b);
+    }
+    return [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day)).slice(0, KEEP);
+  }
+  // Is this item from (or remixed by) an artist you follow? Matched on whole words of the name.
+  const plain = (v) => ` ${String(v || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  function followed(x) {
+    const hay = plain(`${x.artist} ${x.title}`);
+    return (Store.state.follows || []).some((a) => { const n = plain(a.name).trim(); return n && hay.includes(` ${n} `); });
+  }
+
   return {
-    SECTIONS, build,
-    get all() { return load(); },
-    get today() { return load().find((b) => b.day === today()) || null; },
+    SECTIONS, build, refresh, followed,
+    get all() { return all(); },
+    get today() { return all().find((b) => b.day === today()) || null; },
     get busy() { return !!building; },
-    // Announced releases from followed artists, from the latest briefing that has any.
+    // Announced releases from followed artists, from the latest briefing.
     upcoming() {
       const now = today();
-      const b = load()[0];
-      return (b?.data.upcoming || []).filter((x) => x.followed && (!x.date || x.date >= now));
+      const b = all()[0];
+      return (b?.data.upcoming || []).filter((x) => followed(x) && (!x.date || x.date >= now));
     },
   };
 })();
