@@ -1,0 +1,26 @@
+{
+  "day": "2026-12-17",
+  "at": "2026-12-17T22:30:00-08:00",
+  "data": {
+    "headline": "Beatport's 2026 Chart Toppers are out, with Cloonee, Prospa & Sybil's \"Free Your Mind\" among the year's biggest sellers.",
+    "summary": "Year-end lists dominate: Beatport's best-selling tracks and labels of 2026, plus Beatportal's 50 best tracks. Festival 2027 lineups are still rolling out. This briefing is general (not personalized), and little could be dated to the last 3 days.",
+    "new_drops": [],
+    "trending": [
+      {"artist": "NO STATIC", "title": "F.D.A.U", "type": "trend", "date": "", "why": "Linked to Experts Only and climbing Beatport's tech house chart after a November release; a likely peak-time pick for the holiday gigs.", "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"},
+      {"artist": "Reboot", "title": "Perroo", "type": "trend", "date": "", "why": "Percussion-led house on Baddest Behaviour, already played by Mau P, Sam Divine and ACRAZE.", "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"},
+      {"artist": "Hot Since 82", "title": "All That Matters (Crusy Remix)", "type": "remix", "date": "", "why": "Crusy's remix on Knee Deep In Sound, supported by Dombresky and Oliver Heldens.", "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"},
+      {"artist": "Solardo", "title": "House Music Freak", "type": "trend", "date": "", "why": "Old-school house tribute on The Cross with retro rap samples and a bouncy bassline.", "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"},
+      {"artist": "Cloonee, Prospa & Sybil", "title": "Free Your Mind", "type": "trend", "date": "", "why": "Number 2 on Beatport's 2026 overall best-seller list (CircoLoco Records), a safe crowd-pleaser.", "source": "https://www.beatportal.com/articles/1739708-chart-toppers-beatports-best-selling-tracks-artists-and-labels-of-2026"}
+    ],
+    "edits": [],
+    "upcoming": [
+      {"artist": "Jorg Kuning", "title": "Clun Pearls", "type": "ep", "date": "2027-02-05", "why": "Wisdom Teeth release listed in Resident Advisor's new-music roundup for 5 Feb 2027.", "source": "https://ra.co/news/86493"}
+    ],
+    "news": [
+      {"artist": "", "title": "Beatport's 2026 Chart Toppers: top labels Defected, Armada, Toolroom", "type": "news", "date": "2026-12-10", "why": "Best-selling tracks, artists and labels of 2026; Experts Only and CircoLoco also rank in the top 10 labels.", "source": "https://www.beatportal.com/articles/1739708-chart-toppers-beatports-best-selling-tracks-artists-and-labels-of-2026"},
+      {"artist": "", "title": "We Belong Here Miami unveils 2027 lineup", "type": "news", "date": "", "why": "Lineup includes Above & Beyond, PAWSA and SG Lewis.", "source": "https://www.beatportal.com/articles/1762594-we-belong-here-miami-unveils-2027-lineup-above-beyond-pawsa-sg-lewis-and-more"},
+      {"artist": "", "title": "Ultra expands 2027 lineup with Phase 2", "type": "news", "date": "", "why": "Adds ARTBAT, Dimension and Korolova among others.", "source": "https://www.beatportal.com/articles/1762579-ultra-expands-2027-lineup-with-sprawling-phase-2-artbat-dimension-korolova-more"},
+      {"artist": "", "title": "Beatportal's 50 Best Tracks of 2026", "type": "news", "date": "2026-12-03", "why": "Staff year-end playlist; useful for digging for tracks you may have missed.", "source": "https://www.beatportal.com/playlists/1699204-the-50-best-tracks-of-2026"}
+    ]
+  }
+}
