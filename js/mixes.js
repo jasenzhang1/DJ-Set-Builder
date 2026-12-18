@@ -84,11 +84,12 @@ const Mixes = (() => {
       .trim();
   }
 
-  // "[03]" minutes, "[1:02:03]", "[63:20]", "[0?]" (about), "[??]" (unknown).
+  // "[03]" minutes, "[1:02:03]", "[63:20]", "[0?]" or "~3:30" (about), "[??]" (unknown).
   function parseTime(raw) {
-    const s = raw.trim();
+    let s = raw.trim();
     if (!/\d/.test(s)) return { time: null, approx: true };
-    const approx = s.includes('?');
+    const approx = s.includes('?') || s.startsWith('~');
+    s = s.replace(/^~\s*/, '');
     const parts = s.replace(/\?/g, '0').split(':').map((x) => Number(x));
     if (parts.some((n) => Number.isNaN(n))) return { time: null, approx: true };
     let sec;
@@ -103,7 +104,7 @@ const Mixes = (() => {
     let s = plain(line.replace(/^[#*:]+\s*/, ''));
     if (!s) return null;
     let time = null, approx = false;
-    const tm = s.match(/^\[([\d:?]+)\]\s*/) || s.match(/^\(([\d:?]+)\)\s*/) || s.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s+/);
+    const tm = s.match(/^\[([\d:?]+)\]\s*/) || s.match(/^\(([\d:?]+)\)\s*/) || s.match(/^(~?\s*\d{1,2}:\d{2}(?::\d{2})?)\s+/);
     if (tm) { ({ time, approx } = parseTime(tm[1])); s = s.slice(tm[0].length); }
     s = s.replace(/^\d{1,3}[.)]\s+/, '');
     let label = '';
@@ -207,7 +208,7 @@ const Mixes = (() => {
   // ---- a tracklist you copied from a page (1001tracklists or anywhere) ----
   // Copied text often puts the cue time, track number, "Artist - Title" and label on separate lines,
   // mixed with button text. Times attach to the next track; a capitalised line right after a track is its label.
-  const TIME = /^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?$/;
+  const TIME = /^\[?(~?\s*\d{1,2}:\d{2}(?::\d{2})?)\]?$/;
   const NOISE = /^(save|play|buy|download|share|more|less|show|hide|edit|report|track ?id|id request|tracklist|media|links?|comments?|login|log in|sign up|\d+\s*(likes?|views?|comments?|plays?|tracks?)?|[-–—•·|]+)$/i;
   const looksLikeLabel = (l) => {
     const letters = l.replace(/[^A-Za-zÀ-ÿ]/g, '');

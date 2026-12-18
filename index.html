@@ -415,7 +415,21 @@
       <label class="field wide">1001tracklists link <span class="muted">(optional)</span>
         <input id="se-1001" type="url" placeholder="https://www.1001tracklists.com/tracklist/…" autocomplete="off">
       </label>
-      <h3 class="se-head">Tracks <span class="muted small">Time like 12:34 or 1:02:03 (start with ~ if it's a guess). Leave artist and title blank for an ID. Tick “w/” for a song played over the one before.</span></h3>
+      <div class="se-headrow">
+        <h3 class="se-head">Tracks <span class="muted small">Time like 12:34 or 1:02:03 (start with ~ if it's a guess). Leave artist and title blank for an ID. Tick “w/” for a song played over the one before.</span></h3>
+        <button type="button" class="btn small" id="se-paste-toggle" aria-expanded="false" title="Edit or replace the whole tracklist as text">Paste as text</button>
+      </div>
+      <div id="se-paste" class="se-paste" hidden>
+        <p class="muted small">The whole tracklist as text, one track per line: <code>12:34 Artist - Title [Label]</code>. Start a line with <code>w/</code> for a song played over the one before, and write <code>ID - ID</code> for an unknown track. Edit it here, or clear it and paste a new one (from 1001tracklists or anywhere). A header line like <code>DJ @ Event 2024-05-18</code> fills in the DJ, event and date too.</p>
+        <textarea id="se-paste-text" rows="12" spellcheck="false" aria-label="Tracklist as text"></textarea>
+        <p id="se-paste-preview" class="muted small" aria-live="polite"></p>
+        <div class="se-paste-acts">
+          <button type="button" class="btn small primary" id="se-paste-use">Use these tracks</button>
+          <button type="button" class="btn small ghost" id="se-paste-clear">Clear the text</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn small ghost" id="se-paste-close">Back to the track rows</button>
+        </div>
+      </div>
       <ol id="se-tracks" class="se-tracks"></ol>
       <button type="button" class="btn small" id="se-add">＋ Add track</button>
       <p id="se-error" class="se-error small" aria-live="polite"></p>

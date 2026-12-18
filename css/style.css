@@ -611,7 +611,14 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 
 /* edit a set */
 #setedit-dialog { width: min(760px, 96vw); }
-.se-head { font-size: 15px; margin: 16px 0 6px; display: flex; flex-direction: column; gap: 2px; }
+.se-head { font-size: 15px; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.se-headrow { display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; margin: 16px 0 6px; }
+.se-headrow .btn { flex: none; }
+.se-paste { margin: 0 0 8px; }
+.se-paste p { margin: 0 0 6px; }
+#se-paste-text { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+.se-paste-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.se-paste-acts .spacer { flex: 1; }
 .se-tracks { list-style: none; margin: 0 0 8px; padding: 0; max-height: 46vh; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 .se-row { display: grid; grid-template-columns: 22px 78px 1fr 1fr 0.7fr auto auto; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .se-row:last-child { border-bottom: 0; }
@@ -624,6 +631,7 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .se-btns button:hover { color: var(--text); background: var(--panel-2); }
 .se-btns [data-se-del]:hover { color: #ff6b6b; }
 .se-error { color: #ff6b6b; min-height: 1em; margin: 6px 0 0; }
+.se-error.ok { color: var(--accent-2); }
 .watch-acts { display: flex; gap: 8px; align-items: center; }
 .watch-links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 2px; }
 @media (max-width: 640px) {

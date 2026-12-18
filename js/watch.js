@@ -513,8 +513,8 @@ const Watch = (() => {
     return `<li class="se-row" data-orig="${orig}">
       <span class="se-num"></span>
       <input type="text" class="se-time" value="${esc(time)}" placeholder="--:--" inputmode="numeric" aria-label="Start time">
-      <input type="text" class="se-artist" value="${esc(t.unknown ? '' : t.artist || '')}" placeholder="Artist (blank for ID)" aria-label="Artist">
-      <input type="text" class="se-title" value="${esc(t.unknown ? '' : t.title || '')}" placeholder="Title" aria-label="Title">
+      <input type="text" class="se-artist" value="${esc(t.artist || '')}" placeholder="Artist (blank for ID)" aria-label="Artist">
+      <input type="text" class="se-title" value="${esc(t.title || '')}" placeholder="Title" aria-label="Title">
       <input type="text" class="se-label" value="${esc(t.label || '')}" placeholder="Label" aria-label="Label">
       <label class="se-w" title="Played over the track before it"><input type="checkbox" class="se-lay" ${t.layered ? 'checked' : ''}>w/</label>
       <span class="se-btns">
@@ -537,14 +537,63 @@ const Watch = (() => {
     $('#se-1001', d).value = tracklistLink(set);
     $('#se-tracks', d).innerHTML = (set.tracks || []).map((t, i) => seRow(t, i)).join('');
     $('#se-error', d).textContent = '';
+    $('#se-error', d).classList.remove('ok');
+    showPaste(false);
     renumber();
     d.showModal();
+  }
+
+  // ---- the whole tracklist as text: edit it in one go, or clear it and paste a new one ----
+  // One line per track, in the format the paste parser reads back: "~12:34 Artist - Title [Label]", "w/ …", "ID - ID".
+  function rowsAsText() {
+    return [...dlg().querySelectorAll('.se-row')].map((r) => {
+      const v = (c) => r.querySelector(c).value.trim();
+      const [time, artist, title, label] = [v('.se-time'), v('.se-artist'), v('.se-title'), v('.se-label')];
+      if (!time && !artist && !title && !label && r.dataset.orig === '') return ''; // a new row left empty; an ID from the tracklist stays
+      const name = !artist && !title ? 'ID - ID' : `${artist || 'ID'} - ${title || 'ID'}`;
+      return [r.querySelector('.se-lay').checked ? 'w/' : '', time, name, label ? `[${label}]` : ''].filter(Boolean).join(' ');
+    }).filter(Boolean).join('\n');
+  }
+  function showPaste(on) {
+    const d = dlg();
+    $('#se-paste', d).hidden = !on;
+    $('#se-paste-toggle', d).setAttribute('aria-expanded', String(on));
+    $('#se-paste-toggle', d).hidden = on;
+    $('#se-tracks', d).hidden = on; // one view at a time: the rows or the text
+    $('#se-add', d).hidden = on;
+    if (on) { $('#se-paste-text', d).value = rowsAsText(); previewPaste(); $('#se-paste-text', d).focus(); }
+  }
+  function previewPaste() {
+    const d = dlg();
+    const text = $('#se-paste-text', d).value;
+    const p = Mixes.parsePasted(text);
+    const n = p.tracks.length;
+    const timed = p.tracks.filter((t) => t.time != null).length;
+    const head = [p.dj && `DJ “${p.dj}”`, p.event && `event “${p.event}”`, p.date && `date ${p.date}`].filter(Boolean).join(', ');
+    $('#se-paste-preview', d).innerHTML = !text.trim() ? 'Paste a tracklist above.'
+      : n ? `Found <b>${n}</b> track${n === 1 ? '' : 's'}${timed ? `, ${timed} with times` : ', no times'}${head ? `, and ${esc(head)}` : ''}.`
+      : 'No tracks found yet. Each track needs an “Artist - Title” line.';
+    return p;
+  }
+  function usePaste() {
+    const d = dlg();
+    const p = previewPaste();
+    if (!p.tracks.length) { $('#se-paste-text', d).focus(); return false; }
+    $('#se-tracks', d).innerHTML = p.tracks.map((t) => seRow(t)).join('');
+    if (p.dj) $('#se-dj', d).value = p.dj;
+    if (p.event) $('#se-event', d).value = p.event;
+    if (p.date) $('#se-date', d).value = p.date;
+    $('#se-error', d).textContent = `Replaced the tracklist with ${p.tracks.length} tracks. Press Save changes to keep it.`;
+    $('#se-error', d).classList.add('ok');
+    showPaste(false);
+    renumber();
+    return true;
   }
 
   // Read the dialog back into a set. Returns null (and says why) when something can't be read.
   function readEditor() {
     const d = dlg();
-    const err = (msg, el) => { $('#se-error', d).textContent = msg; el?.focus(); return null; };
+    const err = (msg, el) => { $('#se-error', d).textContent = msg; $('#se-error', d).classList.remove('ok'); el?.focus(); return null; };
     const recText = $('#se-rec', d).value.trim();
     const players = recText ? Mixes.players(recText) : [];
     if (recText && !players.length) return err('The recording link has to be a YouTube, SoundCloud or Mixcloud link.', $('#se-rec', d));
@@ -561,7 +610,7 @@ const Watch = (() => {
       if (time === null) { r.classList.add('bad'); return err('Type times like 12:34 or 1:02:03.', r.querySelector('.se-time')); }
       const orig = r.dataset.orig !== '' ? set.tracks[Number(r.dataset.orig)] || {} : {};
       const unknown = (!artist && !title) || /^(\?+|id|unknown)$/i.test(title) || /^(\?+|id)$/i.test(artist);
-      const t = { ...orig, time: time === '' ? null : time, approx: time !== '' && approx, artist: unknown ? '' : artist, title: unknown ? '' : title, label, unknown, layered: !!tracks.length && r.querySelector('.se-lay').checked };
+      const t = { ...orig, time: time === '' ? null : time, approx: time !== '' && approx, artist, title, label, unknown, layered: !!tracks.length && r.querySelector('.se-lay').checked };
       delete t.manual; // the time is part of the tracklist now
       tracks.push(t);
     }
@@ -576,6 +625,8 @@ const Watch = (() => {
   }
 
   function saveEditor() {
+    // Saving with the text open saves what the text says.
+    if (!$('#se-paste', dlg()).hidden && !usePaste()) { $('#se-error', dlg()).textContent = 'The text has no tracks in it yet.'; $('#se-error', dlg()).classList.remove('ok'); return false; }
     const next = readEditor();
     if (!next) return false;
     const recChanged = JSON.stringify((next.players || []).map((p) => p.url)) !== JSON.stringify((set.players || []).map((p) => p.url));
@@ -596,6 +647,11 @@ const Watch = (() => {
   function initEditor() {
     const d = dlg();
     if (!d) return;
+    $('#se-paste-toggle', d).addEventListener('click', () => showPaste(true));
+    $('#se-paste-close', d).addEventListener('click', () => showPaste(false));
+    $('#se-paste-use', d).addEventListener('click', usePaste);
+    $('#se-paste-clear', d).addEventListener('click', () => { $('#se-paste-text', d).value = ''; previewPaste(); $('#se-paste-text', d).focus(); });
+    $('#se-paste-text', d).addEventListener('input', previewPaste);
     $('#se-add', d).addEventListener('click', () => {
       const list = $('#se-tracks', d);
       list.insertAdjacentHTML('beforeend', seRow());
