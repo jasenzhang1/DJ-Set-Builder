@@ -82,6 +82,20 @@ const Catalog = (() => {
     };
   }
 
+  // The Deezer artist a credited name means: an exact name match (the most-followed one if
+  // several share it), else Deezer's top hit. Remembered, so a name is looked up once.
+  const artistIds = new Map();
+  async function findArtist(name) {
+    const key = name.trim().toLowerCase();
+    if (artistIds.has(key)) return artistIds.get(key);
+    const list = (await deezer(`search/artist?limit=10&q=${encodeURIComponent(name)}`)).data || [];
+    const plain = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const exact = list.filter((a) => plain(a.name) === plain(name)).sort((a, b) => (b.nb_fan || 0) - (a.nb_fan || 0));
+    const id = (exact[0] || list[0])?.id ?? null;
+    if (id != null) artistIds.set(key, id);
+    return id;
+  }
+
   async function artistTop(id) {
     const [info, top] = await Promise.all([deezer(`artist/${id}`), deezer(`artist/${id}/top?limit=50`)]);
     return {
@@ -249,5 +263,5 @@ const Catalog = (() => {
     }
   }
 
-  return { search, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
+  return { search, findArtist, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();

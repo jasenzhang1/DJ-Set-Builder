@@ -512,30 +512,37 @@
     if (s.status === 'paused' && s.progress === 1) playQueue(queue.tracks, queue.i + 1);
   });
 
+  // id may be a promise (a name still being looked up): the page shows "Loading artist…" meanwhile.
   async function openArtist(id) {
+    const seq = ++cat.seq;
     cat.view = 'artist';
     cat.artistPage = { artist: null, tracks: [] };
     relOpen.clear();
     renderCatalog();
     $('#catalog').scrollIntoView({ block: 'start', behavior: 'smooth' });
     try {
-      const p = await Catalog.artistTop(id);
-      if (cat.view !== 'artist') return;
+      const p = await Catalog.artistTop(await id);
+      if (cat.view !== 'artist' || seq !== cat.seq) return;
       cat.artistPage = p;
     } catch (e) {
+      if (seq !== cat.seq) return;
+      if (e.noArtist) { runSearch(e.noArtist); return; }
       cat.view = 'error';
       cat.error = e.message;
     }
     renderCatalog();
   }
 
-  // Clicking an artist's name anywhere runs a Discover search for them.
-  function searchArtist(name) {
+  // Clicking an artist's name anywhere opens their artist page in Discover.
+  // Only if Deezer has no artist by that name does it fall back to a search.
+  function goToArtist(name) {
     showView('discover');
     clearTimeout(catTimer);
     $('#catalog-q').value = name;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    runSearch(name);
+    openArtist(Catalog.findArtist(name).then((id) => {
+      if (id == null) throw Object.assign(new Error('no such artist'), { noArtist: name });
+      return id;
+    }));
   }
   // Capture phase, so the click doesn't also play, edit or seek in the row the name sits in.
   document.addEventListener('click', (e) => {
@@ -543,7 +550,7 @@
     if (!a) return;
     e.preventDefault();
     e.stopPropagation();
-    searchArtist(a.dataset.artistQ);
+    goToArtist(a.dataset.artistQ);
   }, true);
 
   $('#hide-known').checked = hideKnown;
