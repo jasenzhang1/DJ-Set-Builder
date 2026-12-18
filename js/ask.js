@@ -332,7 +332,7 @@ Reply by calling the respond tool once. Keep "message" short and conversational;
     return `
       <div class="trow ask-track ${opts.lane || ''}" data-ref="${ref}">
         <button class="play" data-act="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>
-        <div class="tmeta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span>${t.why ? `<em class="ask-why">${esc(t.why)}</em>` : ''}</div>
+        <div class="tmeta"><b>${esc(t.title)}</b><span>${deps.artistLinks(t.artist)}</span>${t.why ? `<em class="ask-why">${esc(t.why)}</em>` : ''}</div>
         <span class="tact">
           ${opts.rate ? `<button class="ask-thumb ${t.rating === 'up' ? 'on' : ''}" data-act="up" title="More like this" aria-label="Thumbs up">👍</button>
           <button class="ask-thumb ${t.rating === 'down' ? 'on' : ''}" data-act="down" title="Not for me" aria-label="Thumbs down">👎</button>` : ''}

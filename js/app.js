@@ -23,6 +23,17 @@
     toast._t = setTimeout(() => { t.hidden = true; }, 2600);
   }
 
+  // Each name in an artist credit becomes a link that searches Discover for that artist.
+  // Splits on commas, feat., vs. and x. "&" splits only in a list ("A, B & C"), so Above & Beyond stays whole.
+  function artistLinks(credit) {
+    const c = String(credit ?? '');
+    const sep = c.includes(',') ? /(\s*,\s*|\s+(?:feat\.?|ft\.?|featuring|vs\.?|x|×|&)\s+)/i : /(\s+(?:feat\.?|ft\.?|featuring|vs\.?|x|×)\s+)/i;
+    return c.split(sep).map((part, i) => {
+      const name = part.trim();
+      return i % 2 || !name ? esc(part) : `<a class="artist-link" href="#discover" data-artist-q="${esc(name)}" title="Search Discover for ${esc(name)}">${esc(part)}</a>`;
+    }).join('');
+  }
+
   function searchLinks(t) {
     const q = encodeURIComponent(`${t.artist} ${t.title}`);
     return [
@@ -138,7 +149,7 @@
         <button class="save ${saved ? 'saved' : ''}" data-idx="${idx}" title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>
         <div class="card-head">
           <button class="play" data-play="${idx}" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>
-          <div class="card-name"><div class="title">${esc(t.title)}</div><div class="artist">${esc(t.artist)}</div></div>
+          <div class="card-name"><div class="title">${esc(t.title)}</div><div class="artist">${artistLinks(t.artist)}</div></div>
         </div>
         <div class="badges">
           <span class="badge ${esc(t.role)}">${ROLE_LABEL[t.role] || t.role}</span>
@@ -264,8 +275,8 @@
     return `<div class="tlist">${list.map((t) => {
       const i = bucket.push(t) - 1;
       const saved = !!Store.findByFingerprint(t);
-      const sub = t.ytId ? `${esc(t.artist)}${t.channel && t.channel !== t.artist ? ` · <span class="muted">${esc(t.channel)}</span>` : ''}`
-        : `${esc(t.artist)}${t.album ? ` · ${esc(t.album)}` : ''}`;
+      const sub = t.ytId ? `${artistLinks(t.artist)}${t.channel && t.channel !== t.artist ? ` · <span class="muted">${esc(t.channel)}</span>` : ''}`
+        : `${artistLinks(t.artist)}${t.album ? ` · ${esc(t.album)}` : ''}`;
       const yt = t.ytId ? t.source : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${t.artist} ${t.title}`)}`;
       return `
       <div class="trow" data-ci="${i}">
@@ -518,6 +529,23 @@
     renderCatalog();
   }
 
+  // Clicking an artist's name anywhere runs a Discover search for them.
+  function searchArtist(name) {
+    showView('discover');
+    clearTimeout(catTimer);
+    $('#catalog-q').value = name;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    runSearch(name);
+  }
+  // Capture phase, so the click doesn't also play, edit or seek in the row the name sits in.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-artist-q]');
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    searchArtist(a.dataset.artistQ);
+  }, true);
+
   $('#hide-known').checked = hideKnown;
   $('#hide-known').addEventListener('change', (e) => {
     hideKnown = e.target.checked;
@@ -647,7 +675,7 @@
           <div class="drop-meta">
             <span class="badge">${TYPE[x.type] || x.type}</span>
             <b>${esc(x.title)}</b>
-            <span class="muted">${esc(x.artist)} · ${ago(x.date)}</span>
+            <span class="muted">${artistLinks(x.artist)} · ${ago(x.date)}</span>
           </div>
           <div class="drop-act">
             <button class="btn small" data-feed-open>${open ? 'Hide tracks' : 'Tracks'}</button>
@@ -694,7 +722,7 @@
         ${rows.map((x) => `
           <div class="soon-row">
             <span class="soon-date">${x.date ? soonDate(x.date, day) : 'Date TBA'}</span>
-            <div class="soon-meta"><b>${esc(x.title)}</b><span>${esc(x.artist)} · <span class="badge">${esc(x.how)}</span></span>${x.why ? `<em>${esc(x.why)}</em>` : ''}</div>
+            <div class="soon-meta"><b>${esc(x.title)}</b><span>${artistLinks(x.artist)} · <span class="badge">${esc(x.how)}</span></span>${x.why ? `<em>${esc(x.why)}</em>` : ''}</div>
             ${x.link ? `<a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">↗</a>` : ''}
           </div>`).join('') || '<p class="muted small">Nothing announced yet.</p>'}
         ${hint}
@@ -770,7 +798,7 @@
         return `
           <div class="trow ask-track brief-item ${fol ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
             ${song ? `<button class="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
-            <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${esc(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
+            <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${artistLinks(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
             <span class="tact">
               <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>
               ${when(x, sec.key) ? `<span class="muted small">${when(x, sec.key)}</span>` : ''}
@@ -1171,10 +1199,10 @@
     if (TABS.includes(v)) { Watch.close(); showView(v); } else leaveWatch();
   });
 
-  Ask.init({ esc, toast, toggleLibrary, syncPlayButtons, go: showView });
+  Ask.init({ esc, artistLinks, toast, toggleLibrary, syncPlayButtons, go: showView });
 
   Watch.init({
-    esc, toast, hms, prettyDate, toggleLibrary, transitionInfo, back: leaveWatch,
+    esc, artistLinks, toast, hms, prettyDate, toggleLibrary, transitionInfo, back: leaveWatch,
     isSetSaved: (s) => Store.isMixSaved(s.url),
     saveSet: (s) => {
       if (Store.isMixSaved(s.url)) { Store.removeMix(s.url); toast('Removed from saved sets'); }
@@ -1363,9 +1391,9 @@
       case 'title': {
         const ok = t.verified ? `<span class="verified" title="Artists, year and album checked against MusicBrainz (${esc(t.verified.at || '')})">✓</span>` : '';
         return `<div class="tcell"><button class="play" data-act="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>`
-          + `<div class="tname"><button class="link" data-act="edit">${esc(t.title)}</button>${ok}<span class="sub">${esc(t.artist)}</span></div></div>`;
+          + `<div class="tname"><button class="link" data-act="edit">${esc(t.title)}</button>${ok}<span class="sub">${artistLinks(t.artist)}</span></div></div>`;
       }
-      case 'artist': return `<span${srcNote(t, 'artist')}>${esc(t.artist)}</span>`;
+      case 'artist': return `<span${srcNote(t, 'artist')}>${artistLinks(t.artist)}</span>`;
       case 'bpm': {
         const est = t.bpmSource === 'deezer' || t.bpmSource === 'estimate';
         return input('bpm', t.bpm, ` inputmode="decimal"${est ? ` title="Estimate (${t.bpmSource === 'deezer' ? 'Deezer audio analysis' : 'from the 30-second preview'}). Analyze files, a Rekordbox import or GetSongBPM replaces it."` : srcNote(t, 'bpm')}`)
@@ -2090,7 +2118,7 @@
       return `${trans}
       <div class="set-row ${t.role}" data-i="${i}">
         <span class="num">${String(i + 1).padStart(2, '0')}</span>
-        <span><b>${esc(t.title)}</b> <span class="muted">· ${esc(t.artist)}</span>
+        <span><b>${esc(t.title)}</b> <span class="muted">· ${artistLinks(t.artist)}</span>
           <span class="meta-sm">${t.bpm ? t.bpm + ' BPM' : '— BPM'} · ${esc(t.key || '—')} · ${ROLE_LABEL[t.role]}</span></span>
         <span class="hide-sm">${t.bpm ? t.bpm + ' BPM' : '—'}</span>
         <span class="hide-sm">${esc(t.key || '—')}</span>
@@ -2237,7 +2265,7 @@
     if (!on) return;
     const info = st.info;
     $('#pl-title').textContent = st.track.title;
-    $('#pl-sub').textContent = st.status === 'loading' ? `${st.track.artist} · finding preview…` : `${st.track.artist} · ${PROVIDER[info?.provider] || ''}`;
+    $('#pl-sub').innerHTML = `${artistLinks(st.track.artist)} · ${st.status === 'loading' ? 'finding preview…' : esc(PROVIDER[info?.provider] || '')}`;
     const art = $('#pl-art');
     art.hidden = !info?.art;
     if (info?.art && art.src !== info.art) art.src = info.art;

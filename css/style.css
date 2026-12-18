@@ -842,3 +842,7 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .soon-meta { display: flex; flex-direction: column; min-width: 0; }
 .soon-meta span { color: var(--muted); font-size: 13px; }
 .soon-meta em { font-style: normal; color: var(--muted); font-size: 12px; }
+
+/* Artist names link to a Discover search: look like text until hovered. */
+.artist-link { color: inherit; text-decoration: none; cursor: pointer; }
+.artist-link:hover, .artist-link:focus-visible { color: var(--accent-2); text-decoration: underline; }

@@ -182,8 +182,9 @@ const Watch = (() => {
       <div class="tl-tip" hidden></div>`;
   }
 
-  function trackName(t) {
-    return t.unknown ? '<b>ID</b> <span class="muted">unknown track</span>' : `<b>${esc(t.title)}</b><span>${esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}</span>`;
+  // link: false inside a button, where a link can't go.
+  function trackName(t, link = true) {
+    return t.unknown ? '<b>ID</b> <span class="muted">unknown track</span>' : `<b>${esc(t.title)}</b><span>${link ? deps.artistLinks(t.artist) : esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}</span>`;
   }
   function libFacts(t) {
     if (t.unknown) return '';
@@ -253,7 +254,7 @@ const Watch = (() => {
           ${t.unknown || parts ? '' : `<button class="btn small ghost" data-preview="seg:${g.i}" title="Pause the set and play a 30-second clip of the studio version">▶ Original</button>`}
         </div>
       </div>
-      ${next ? `<button class="now-next" data-seg-go="${next.i}"><span class="muted small">Next <span id="watch-countdown"></span></span>${trackName(next.track)}</button>` : '<div class="now-next muted small">Last track</div>'}`;
+      ${next ? `<button class="now-next" data-seg-go="${next.i}"><span class="muted small">Next <span id="watch-countdown"></span></span>${trackName(next.track, false)}</button>` : '<div class="now-next muted small">Last track</div>'}`;
   }
 
   // A one-song section: its preview and save buttons, the same ones a song in a bigger section has.
