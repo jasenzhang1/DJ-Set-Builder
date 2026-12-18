@@ -687,7 +687,7 @@
       ...dz.map((x) => ({ date: x.date, title: x.title, artist: x.artist, how: 'Pre-release on Deezer', link: x.link, why: TYPE[x.type] || x.type })),
       ...told.map((x) => ({ date: x.date, title: x.title, artist: x.artist, how: 'Announced', link: x.source, why: x.why })),
     ].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-    const hint = Curator.key ? '' : '<p class="muted small">Add an Anthropic API key in <a href="#sync" data-go="sync">Connect</a> to also catch releases artists have announced on social media.</p>';
+    const hint = '';
     $('#feed-soon').innerHTML = rows.length || hint ? `
       <div class="panel soon">
         <h2>Coming soon <span class="muted small">from artists you follow</span></h2>
@@ -713,8 +713,6 @@
   // ---------- feed: the daily briefing ----------
   let feedTab = localStorage.getItem('crate.feedTab') || 'brief';
   let briefDay = null;     // an earlier briefing being looked at, or null for the latest
-  let briefStatus = '';
-  let briefError = '';
   let briefSongs = [];     // songs on screen, for play and save
   function showFeedTab(tab) {
     feedTab = tab;
@@ -736,7 +734,6 @@
     const all = Briefing.all;
     const shown = (briefDay && all.find((b) => b.day === briefDay)) || all[0] || null;
     const day = new Date().toLocaleDateString('en-CA');
-    const busy = Briefing.busy;
     briefSongs = [];
     const head = `
       <div class="view-head">
@@ -746,17 +743,13 @@
         </div>
         <div class="crate-pick">
           ${all.length > 1 ? `<label class="field">Day<select id="brief-day">${all.map((b) => `<option value="${b.day}" ${b === shown ? 'selected' : ''}>${b.day === day ? 'Today' : new Date(`${b.day}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</option>`).join('')}</select></label>` : ''}
-          ${Curator.key ? `<button class="btn ghost small" data-brief-build ${busy ? 'disabled' : ''} title="Researches a briefing now with your Anthropic API key, which costs a little. The morning agent's briefing is free.">${Briefing.today ? '↻ Rebuild now' : 'Build now'} (API key)</button>` : ''}
         </div>
       </div>`;
     const AGENT = 'A Claude agent researches a new briefing every morning at about 6 AM Pacific and it shows up here, with no API key needed.';
-    if (!shown && !busy) {
-      box.innerHTML = `${head}${briefError ? `<p class="brief-error">${esc(briefError)}</p>` : ''}<p class="empty">No briefing yet. ${AGENT}</p>`;
+    if (!shown) {
+      box.innerHTML = `${head}<p class="empty">${Briefing.loaded ? `No briefing yet. ${AGENT}` : 'Loading the latest briefing…'}</p>`;
       return;
     }
-    const status = busy ? `<p class="brief-status"><span class="spinner"></span> <span id="brief-status-text">${esc(briefStatus || 'Working…')}</span> <span class="muted small">This takes a minute or two.</span></p>` : '';
-    const err = briefError && !busy ? `<p class="brief-error">${esc(briefError)} <button class="btn small" data-brief-build>Try again</button></p>` : '';
-    if (!shown) { box.innerHTML = head + status + err + (busy ? '' : '<p class="empty">No briefing yet today.</p>'); return; }
     const old = shown.day !== day ? `<p class="muted small">This is the briefing from ${new Date(`${shown.day}T12:00:00`).toLocaleDateString([], { dateStyle: 'full' })}.${Briefing.today ? '' : ` Today's arrives each morning at about 6 AM Pacific.`}</p>` : '';
     const when = (x, key) => {
       if (!x.date) return key === 'upcoming' ? 'Date TBA' : '';
@@ -783,33 +776,15 @@
           </div>`;
       }).join('')}</div></section>`;
     }).join('');
-    box.innerHTML = `${head}${status}${err}${old}
+    box.innerHTML = `${head}${old}
       <div class="brief-top"><p class="brief-headline">${esc(shown.data.headline)}</p><p class="muted">${esc(shown.data.summary)}</p></div>
       ${sections || '<p class="empty">A quiet day: nothing new to report.</p>'}`;
     syncPlayButtons();
   }
 
-  async function buildBriefing() {
-    if (Briefing.busy) return;
-    briefError = '';
-    briefStatus = 'Starting…';
-    briefDay = null;
-    const run = Briefing.build((m) => {
-      briefStatus = m;
-      const s = $('#brief-status-text');
-      if (s) s.textContent = m;
-    });
-    renderBriefing();
-    try { await run; } catch (e) { briefError = e.message; }
-    briefStatus = '';
-    renderBriefing();
-    renderFeed(); // announced releases feed "Coming soon"
-  }
-
   $('#feed-brief').addEventListener('click', (e) => {
     const go = e.target.closest('[data-go]');
     if (go) { e.preventDefault(); showView(go.dataset.go); return; }
-    if (e.target.closest('[data-brief-build]')) { buildBriefing(); return; }
     const row = e.target.closest('[data-bi]');
     if (!row) return;
     const t = briefSongs[Number(row.dataset.bi)];
