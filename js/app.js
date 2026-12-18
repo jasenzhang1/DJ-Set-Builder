@@ -23,14 +23,75 @@
     toast._t = setTimeout(() => { t.hidden = true; }, 2600);
   }
 
-  // Each name in an artist credit becomes a link that searches Discover for that artist.
-  // Splits on commas, feat., vs. and x. "&" splits only in a list ("A, B & C"), so Above & Beyond stays whole.
+  // Each artist in a credit becomes its own link to their artist page.
+  // feat., ft., vs. and x always separate people. Commas, "&", "and" and "with" usually do too,
+  // but are also inside group names (Above & Beyond, Earth, Wind & Fire): Deezer decides those.
+  const HARD_SEP = /(\s+(?:feat\.?|ft\.?|featuring|vs\.?|x|×)\s+)/i;
+  const SOFT_SEP = /(\s*,\s*|\s+(?:&|and|with)\s+)/i;
+  const artistLink = (text) => {
+    const name = text.trim();
+    return name ? `<a class="artist-link" href="#discover" data-artist-q="${esc(name)}" title="Open ${esc(name)}'s artist page">${esc(text)}</a>` : esc(text);
+  };
+  // Runs of up to three names joined by soft separators, which might be one group's name.
+  function groupCandidates(toks) {
+    const n = (toks.length + 1) / 2;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      for (let len = Math.min(3, n - i); len >= 2; len--) {
+        out.push({ i, len, text: toks.slice(2 * i, 2 * (i + len) - 1).join('').trim(), parts: Array.from({ length: len }, (_, k) => toks[2 * (i + k)]) });
+      }
+    }
+    return out;
+  }
+  // A run is one artist when Deezer has an artist with exactly that name who is at least as
+  // followed as the least-followed of the separate names (a collab page Deezer made for
+  // "Fred again.. & Skrillex" has far fewer fans than either of them).
+  function isGroup(c, info) {
+    const whole = info(c.text);
+    if (!whole) return false;
+    return whole.fans >= Math.min(...c.parts.map((p) => info(p)?.fans || 0));
+  }
+  // HTML for a soft-separated segment, or null if Deezer hasn't been asked about all of it yet.
+  function softSegmentHtml(toks) {
+    const cands = groupCandidates(toks);
+    const info = Catalog.exactArtistCached;
+    if (cands.some((c) => info(c.text) === undefined)) return null;
+    if (cands.some((c) => info(c.text) && c.parts.some((p) => info(p) === undefined))) return null;
+    const n = (toks.length + 1) / 2;
+    let html = '';
+    for (let i = 0; i < n;) {
+      const c = cands.find((x) => x.i === i && isGroup(x, info));
+      const len = c ? c.len : 1;
+      html += (i ? esc(toks[2 * i - 1]) : '') + artistLink(toks.slice(2 * i, 2 * (i + len) - 1).join(''));
+      i += len;
+    }
+    return html;
+  }
+  // Ask Deezer, then redraw every place this segment is shown.
+  const pendingSegments = new Set();
+  async function resolveSegment(seg) {
+    if (pendingSegments.has(seg)) return;
+    pendingSegments.add(seg);
+    const toks = seg.split(SOFT_SEP);
+    try {
+      const cands = groupCandidates(toks);
+      const wholes = await Promise.all(cands.map((c) => Catalog.exactArtist(c.text)));
+      await Promise.all(cands.filter((_, k) => wholes[k]).flatMap((c) => c.parts.map((p) => Catalog.exactArtist(p))));
+    } catch { return; } finally { pendingSegments.delete(seg); }
+    const html = softSegmentHtml(toks);
+    if (html == null) return;
+    for (const el of document.querySelectorAll('.artist-pending')) if (el.dataset.seg === seg) el.outerHTML = html;
+  }
   function artistLinks(credit) {
-    const c = String(credit ?? '');
-    const sep = c.includes(',') ? /(\s*,\s*|\s+(?:feat\.?|ft\.?|featuring|vs\.?|x|×|&)\s+)/i : /(\s+(?:feat\.?|ft\.?|featuring|vs\.?|x|×)\s+)/i;
-    return c.split(sep).map((part, i) => {
-      const name = part.trim();
-      return i % 2 || !name ? esc(part) : `<a class="artist-link" href="#discover" data-artist-q="${esc(name)}" title="Search Discover for ${esc(name)}">${esc(part)}</a>`;
+    return String(credit ?? '').split(HARD_SEP).map((seg, i) => {
+      if (i % 2) return esc(seg);
+      const toks = seg.split(SOFT_SEP);
+      if (toks.length === 1) return artistLink(seg);
+      const html = softSegmentHtml(toks);
+      if (html != null) return html;
+      // Until Deezer answers, show each name separately (the usual case).
+      resolveSegment(seg);
+      return `<span class="artist-pending" data-seg="${esc(seg)}">${toks.map((t, k) => (k % 2 ? esc(t) : artistLink(t))).join('')}</span>`;
     }).join('');
   }
 
@@ -538,7 +599,6 @@
   function goToArtist(name) {
     showView('discover');
     clearTimeout(catTimer);
-    $('#catalog-q').value = name;
     openArtist(Catalog.findArtist(name).then((id) => {
       if (id == null) throw Object.assign(new Error('no such artist'), { noArtist: name });
       return id;

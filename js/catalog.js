@@ -82,18 +82,52 @@ const Catalog = (() => {
     };
   }
 
+  // Exact-name artist lookups on Deezer, kept between visits: name key -> { id, fans } or null
+  // (no artist has exactly that name). Accents, punctuation and "and"/"&" don't count.
+  const nameKey = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\band\b/g, '').replace(/[^\p{L}\p{N}]+/gu, '') || String(s).trim().toLowerCase();
+  const EXACT_KEY = 'crate.artistExact';
+  let exact;
+  try { exact = JSON.parse(localStorage.getItem(EXACT_KEY) || '{}'); } catch { exact = {}; }
+  let saveTimer;
+  const saveExact = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { try { localStorage.setItem(EXACT_KEY, JSON.stringify(exact)); } catch { /* full: keep in memory */ } }, 500);
+  };
+  // At most three lookups at a time, so a long library doesn't flood Deezer.
+  let active = 0;
+  const waiting = [];
+  const slot = () => new Promise((r) => { if (active < 3) { active++; r(); } else waiting.push(r); });
+  const release = () => { const next = waiting.shift(); if (next) next(); else active--; };
+  const inflight = new Map();
+
+  // The cached answer without asking Deezer: undefined if never looked up.
+  const exactArtistCached = (name) => exact[nameKey(name)];
+  function exactArtist(name) {
+    const k = nameKey(name);
+    if (k in exact) return Promise.resolve(exact[k]);
+    if (!inflight.has(k)) {
+      inflight.set(k, (async () => {
+        await slot();
+        try {
+          const list = (await deezer(`search/artist?limit=10&q=${encodeURIComponent(name)}`)).data || [];
+          const best = list.filter((a) => nameKey(a.name) === k).sort((a, b) => (b.nb_fan || 0) - (a.nb_fan || 0))[0];
+          exact[k] = best ? { id: best.id, fans: best.nb_fan || 0 } : null;
+          saveExact();
+          return exact[k];
+        } finally { release(); inflight.delete(k); }
+      })());
+    }
+    return inflight.get(k);
+  }
+
   // The Deezer artist a credited name means: an exact name match (the most-followed one if
-  // several share it), else Deezer's top hit. Remembered, so a name is looked up once.
-  const artistIds = new Map();
+  // several share it), else Deezer's top hit.
   async function findArtist(name) {
-    const key = name.trim().toLowerCase();
-    if (artistIds.has(key)) return artistIds.get(key);
-    const list = (await deezer(`search/artist?limit=10&q=${encodeURIComponent(name)}`)).data || [];
-    const plain = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-    const exact = list.filter((a) => plain(a.name) === plain(name)).sort((a, b) => (b.nb_fan || 0) - (a.nb_fan || 0));
-    const id = (exact[0] || list[0])?.id ?? null;
-    if (id != null) artistIds.set(key, id);
-    return id;
+    const hit = await exactArtist(name);
+    if (hit) return hit.id;
+    const list = (await deezer(`search/artist?limit=1&q=${encodeURIComponent(name)}`)).data || [];
+    return list[0]?.id ?? null;
   }
 
   async function artistTop(id) {
@@ -263,5 +297,5 @@ const Catalog = (() => {
     }
   }
 
-  return { search, findArtist, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
+  return { search, findArtist, exactArtist, exactArtistCached, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();
