@@ -621,12 +621,9 @@
 
   function renderFeed() {
     const follows = Store.state.follows || [];
-    $('#feed-artists').innerHTML = follows.length
-      ? follows.map((a) => `<span class="follow-chip">${a.art ? `<img src="${esc(a.art)}" alt="">` : ''}<b>${esc(a.name)}</b><button data-unfollow="${esc(a.id)}" title="Unfollow" aria-label="Unfollow ${esc(a.name)}">✕</button></span>`).join('')
-      : '';
     const c = Feed.cached;
     $('#feed-sub').textContent = c?.at
-      ? `Singles, EPs, albums${Player.settings.ytKey ? ' and YouTube remixes' : ''} from ${follows.length} artist${follows.length === 1 ? '' : 's'} you follow. Checked ${new Date(c.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}; it checks again on its own once a day.`
+      ? `Singles, EPs, albums${Player.settings.ytKey ? ' and YouTube remixes' : ''} from ${follows.length} artist${follows.length === 1 ? '' : 's'} you follow. Checked ${new Date(c.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}; it checks again on its own once a day. To unfollow someone, open their artist page.`
       : 'Singles, EPs, albums and remixes from artists you follow.';
     feedItems = [];
     const list = $('#feed-list');
@@ -824,12 +821,6 @@
   });
 
   $('#feed-refresh').addEventListener('click', refreshFeed);
-  $('#feed-artists').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-unfollow]');
-    if (!b) return;
-    const a = (Store.state.follows || []).find((x) => String(x.id) === b.dataset.unfollow);
-    if (a && confirm(`Unfollow ${a.name}?`)) { Store.unfollow(a.id); renderFeed(); }
-  });
   $('#feed-list').addEventListener('click', async (e) => {
     const go = e.target.closest('[data-go]');
     if (go) { e.preventDefault(); showView(go.dataset.go); return; }
