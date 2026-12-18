@@ -56,6 +56,7 @@
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
     if (name === 'library') renderLibrary();
     if (name === 'feed') {
+      showFeedTab(feedTab);
       renderFeed();
       if (Feed.stale || feedDirty) refreshFeed();
       Feed.markSeen();
@@ -634,7 +635,10 @@
       return;
     }
     const followed = new Set(follows.map((a) => String(a.id)));
-    const items = (c?.items || []).filter((x) => followed.has(String(x.artistId)));
+    const day = new Date().toLocaleDateString('en-CA');
+    const mine = (c?.items || []).filter((x) => followed.has(String(x.artistId)));
+    renderSoon(mine.filter((x) => x.date > day));
+    const items = mine.filter((x) => x.date <= day);
     if (!items.length) { list.innerHTML = `<p class="empty">${c ? 'Nothing new in the last 45 days.' : 'Checking for new releases…'}</p>`; return; }
     list.innerHTML = items.map((x) => {
       const open = x.kind === 'release' && feedOpen.has(x.albumId);
@@ -677,6 +681,147 @@
     updateFeedBadge();
     if ($('#view-feed').classList.contains('active')) { renderFeed(); Feed.markSeen(); updateFeedBadge(); }
   }
+
+  // Coming soon: pre-release dates on Deezer, plus releases the daily briefing found announced (socials, press).
+  function renderSoon(dz) {
+    const day = new Date().toLocaleDateString('en-CA');
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const seen = new Set(dz.map((x) => norm(x.title)));
+    const told = Briefing.upcoming().filter((x) => !seen.has(norm(x.title).replace(/ (original mix|extended mix)$/, '')));
+    const rows = [
+      ...dz.map((x) => ({ date: x.date, title: x.title, artist: x.artist, how: 'Pre-release on Deezer', link: x.link, why: TYPE[x.type] || x.type })),
+      ...told.map((x) => ({ date: x.date, title: x.title, artist: x.artist, how: 'Announced', link: x.source, why: x.why })),
+    ].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const hint = Curator.key ? '' : '<p class="muted small">Add an Anthropic API key in <a href="#sync" data-go="sync">Connect</a> to also catch releases artists have announced on social media.</p>';
+    $('#feed-soon').innerHTML = rows.length || hint ? `
+      <div class="panel soon">
+        <h2>Coming soon <span class="muted small">from artists you follow</span></h2>
+        ${rows.map((x) => `
+          <div class="soon-row">
+            <span class="soon-date">${x.date ? soonDate(x.date, day) : 'Date TBA'}</span>
+            <div class="soon-meta"><b>${esc(x.title)}</b><span>${esc(x.artist)} · <span class="badge">${esc(x.how)}</span></span>${x.why ? `<em>${esc(x.why)}</em>` : ''}</div>
+            ${x.link ? `<a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">↗</a>` : ''}
+          </div>`).join('') || '<p class="muted small">Nothing announced yet.</p>'}
+        ${hint}
+      </div>` : '';
+  }
+  const soonDate = (d, day) => {
+    const n = Math.round((new Date(`${d}T12:00:00`) - new Date(`${day}T12:00:00`)) / 864e5);
+    const pretty = new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? pretty.split(',')[0] : pretty;
+  };
+  $('#feed-soon').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); showView(go.dataset.go); }
+  });
+
+  // ---------- feed: the daily briefing ----------
+  let feedTab = localStorage.getItem('crate.feedTab') || 'brief';
+  let briefDay = null;     // an earlier briefing being looked at, or null for the latest
+  let briefStatus = '';
+  let briefError = '';
+  let briefSongs = [];     // songs on screen, for play and save
+  function showFeedTab(tab) {
+    feedTab = tab;
+    localStorage.setItem('crate.feedTab', tab);
+    $$('[data-feed-tab]').forEach((b) => b.classList.toggle('active', b.dataset.feedTab === tab));
+    $('#feed-brief').hidden = tab !== 'brief';
+    $('#feed-following').hidden = tab !== 'following';
+    if (tab === 'brief') {
+      renderBriefing();
+      // Once a day, the first time the briefing is opened, it gets built.
+      if (!Briefing.today && Curator.key && !Briefing.busy && !briefError) buildBriefing();
+    }
+  }
+  $$('[data-feed-tab]').forEach((b) => b.addEventListener('click', () => showFeedTab(b.dataset.feedTab)));
+
+  const BRIEF_TYPE = { single: 'Single', remix: 'Remix', edit: 'Edit', mashup: 'Mashup', bootleg: 'Bootleg', ep: 'EP', album: 'Album', id: 'ID', trend: 'Trend', news: 'News' };
+  function renderBriefing() {
+    const box = $('#feed-brief');
+    const all = Briefing.all;
+    const shown = (briefDay && all.find((b) => b.day === briefDay)) || all[0] || null;
+    const day = new Date().toLocaleDateString('en-CA');
+    const busy = Briefing.busy;
+    briefSongs = [];
+    const head = `
+      <div class="view-head">
+        <div>
+          <h1>Today's briefing</h1>
+          <p class="muted">New drops, what's trending, edits and mashups going around, and what's coming, picked for you each morning.${shown ? ` Built ${new Date(shown.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.` : ''}</p>
+        </div>
+        <div class="crate-pick">
+          ${all.length > 1 ? `<label class="field">Day<select id="brief-day">${all.map((b) => `<option value="${b.day}" ${b === shown ? 'selected' : ''}>${b.day === day ? 'Today' : new Date(`${b.day}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</option>`).join('')}</select></label>` : ''}
+          ${Curator.key ? `<button class="btn" data-brief-build ${busy ? 'disabled' : ''}>${Briefing.today ? '↻ Rebuild' : '☀ Build today\'s'}</button>` : ''}
+        </div>
+      </div>`;
+    if (!Curator.key && !shown) {
+      box.innerHTML = `${head}<p class="empty">The briefing is researched by Claude each morning, so it needs your Anthropic API key. Add it in <a href="#sync" data-go="sync">Connect</a>.<br>Releases from artists you follow are under <b>Following</b> without a key.</p>`;
+      return;
+    }
+    const status = busy ? `<p class="brief-status"><span class="spinner"></span> <span id="brief-status-text">${esc(briefStatus || 'Working…')}</span> <span class="muted small">This takes a minute or two.</span></p>` : '';
+    const err = briefError && !busy ? `<p class="brief-error">${esc(briefError)} <button class="btn small" data-brief-build>Try again</button></p>` : '';
+    if (!shown) { box.innerHTML = head + status + err + (busy ? '' : '<p class="empty">No briefing yet today.</p>'); return; }
+    const old = shown.day !== day ? `<p class="muted small">This is the briefing from ${new Date(`${shown.day}T12:00:00`).toLocaleDateString([], { dateStyle: 'full' })}.</p>` : '';
+    const when = (x, key) => {
+      if (!x.date) return key === 'upcoming' ? 'Date TBA' : '';
+      return key === 'upcoming' ? `Out ${soonDate(x.date, day)}` : ago(x.date);
+    };
+    const sections = Briefing.SECTIONS.map((sec) => {
+      const list = shown.data[sec.key] || [];
+      if (!list.length) return '';
+      return `<section class="brief-sec ${sec.key}"><h2>${sec.title} ${sec.note ? `<span class="muted small">${sec.note}</span>` : ''}</h2><div class="tlist">${list.map((x) => {
+        const song = x.type !== 'news' && x.artist && x.title;
+        const i = song ? briefSongs.push({ artist: x.artist, title: x.title, why: x.why }) - 1 : -1;
+        const saved = song && !!Store.findByFingerprint(x);
+        return `
+          <div class="trow ask-track brief-item ${x.followed ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
+            ${song ? `<button class="play" data-key="${esc(Player.keyOf({ artist: x.artist, title: x.title }))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
+            <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${esc(x.artist)}${x.followed ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
+            <span class="tact">
+              <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>
+              ${when(x, sec.key) ? `<span class="muted small">${when(x, sec.key)}</span>` : ''}
+              ${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener" title="Source">src</a>` : ''}
+              ${song ? `<button class="tsave ${saved ? 'saved' : ''}" data-brief-save title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>` : ''}
+            </span>
+          </div>`;
+      }).join('')}</div></section>`;
+    }).join('');
+    box.innerHTML = `${head}${status}${err}${old}
+      <div class="brief-top"><p class="brief-headline">${esc(shown.data.headline)}</p><p class="muted">${esc(shown.data.summary)}</p></div>
+      ${sections || '<p class="empty">A quiet day: nothing new to report.</p>'}`;
+    syncPlayButtons();
+  }
+
+  async function buildBriefing() {
+    if (Briefing.busy) return;
+    briefError = '';
+    briefStatus = 'Starting…';
+    briefDay = null;
+    const run = Briefing.build((m) => {
+      briefStatus = m;
+      const s = $('#brief-status-text');
+      if (s) s.textContent = m;
+    });
+    renderBriefing();
+    try { await run; } catch (e) { briefError = e.message; }
+    briefStatus = '';
+    renderBriefing();
+    renderFeed(); // announced releases feed "Coming soon"
+  }
+
+  $('#feed-brief').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) { e.preventDefault(); showView(go.dataset.go); return; }
+    if (e.target.closest('[data-brief-build]')) { buildBriefing(); return; }
+    const row = e.target.closest('[data-bi]');
+    if (!row) return;
+    const t = briefSongs[Number(row.dataset.bi)];
+    if (e.target.closest('.play')) { Player.toggle(t).catch((err) => toast(err.message)); return; }
+    if (e.target.closest('[data-brief-save]')) { toggleLibrary(t); renderBriefing(); }
+  });
+  $('#feed-brief').addEventListener('change', (e) => {
+    if (e.target.id === 'brief-day') { briefDay = e.target.value; renderBriefing(); }
+  });
 
   $('#feed-refresh').addEventListener('click', refreshFeed);
   $('#feed-artists').addEventListener('click', (e) => {

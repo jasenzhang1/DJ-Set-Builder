@@ -564,7 +564,7 @@ Reply by calling the respond tool once. Keep "message" short and conversational;
   }
 
   return {
-    init,
+    init, profileText,
     show() { if (!cur && chats.length) cur = chats[0]; render(true); },
   };
 })();
