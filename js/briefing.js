@@ -8,12 +8,14 @@ const Briefing = (() => {
   const SECTIONS = [
     { key: 'new_drops', title: 'New drops', note: 'out in the last few days' },
     { key: 'trending', title: 'Trending', note: 'TikTok, charts and DJ sets' },
-    { key: 'edits', title: 'Edits & mashups', note: 'bootlegs, mashups and IDs going around' },
+    { key: 'remixes', title: 'Fresh remixes & viral mashups', note: 'new uploads from YouTube remixers' },
+    { key: 'edits', title: 'Edits & IDs', note: 'bootlegs and IDs from SoundCloud and DJ sets' },
     { key: 'asian', title: 'Asian & Asian American', note: 'Asian and Asian American artists and tracks going viral' },
     { key: 'upcoming', title: 'Coming up', note: 'announced, not out yet' },
     { key: 'news', title: 'Worth knowing', note: '' },
   ];
   const TYPES = ['single', 'remix', 'edit', 'mashup', 'bootleg', 'ep', 'album', 'id', 'trend', 'news'];
+  // 'upcoming' isn't shown in the briefing itself: Following > Coming soon shows it for artists you follow.
 
   // Briefings built in this browser with an API key are no longer used: forget them so the agent's always shows.
   try { localStorage.removeItem('crate.briefing.v1'); } catch { /* ignore */ }

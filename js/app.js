@@ -755,17 +755,21 @@
       if (!x.date) return key === 'upcoming' ? 'Date TBA' : '';
       return key === 'upcoming' ? `Out ${soonDate(x.date, day)}` : ago(x.date);
     };
-    const sections = Briefing.SECTIONS.map((sec) => {
+    // Announced releases live on Following (Coming soon), filtered to artists you follow, not here.
+    const sections = Briefing.SECTIONS.filter((sec) => sec.key !== 'upcoming').map((sec) => {
       const list = shown.data[sec.key] || [];
       if (!list.length) return '';
       return `<section class="brief-sec ${sec.key}"><h2>${sec.title} ${sec.note ? `<span class="muted small">${sec.note}</span>` : ''}</h2><div class="tlist">${list.map((x) => {
         const song = x.type !== 'news' && x.artist && x.title;
-        const i = song ? briefSongs.push({ artist: x.artist, title: x.title, why: x.why }) - 1 : -1;
+        // A YouTube remix plays that exact video; anything else is looked up by artist and title.
+        const yt = song && (String(x.source).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
+        const t = song ? { artist: x.artist, title: x.title, why: x.why, ...(yt ? { ytId: yt, source: `https://www.youtube.com/watch?v=${yt}` } : {}) } : null;
+        const i = song ? briefSongs.push(t) - 1 : -1;
         const saved = song && !!Store.findByFingerprint(x);
         const fol = Briefing.followed(x);
         return `
           <div class="trow ask-track brief-item ${fol ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
-            ${song ? `<button class="play" data-key="${esc(Player.keyOf({ artist: x.artist, title: x.title }))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
+            ${song ? `<button class="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
             <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${esc(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
             <span class="tact">
               <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>
