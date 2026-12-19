@@ -1,0 +1,204 @@
+{
+  "day": "2026-12-19",
+  "at": "2026-12-19T06:05:20-08:00",
+  "data": {
+    "headline": "Ultra Miami phase 2 lands with Kaskade, ROMY and ARTBAT b2b R3HAB as tech house picks and K-pop crossovers dominate the week.",
+    "summary": "A quiet pre-holiday day. Press sites and the YouTube remixers had few fresh uploads in the last 3 to 7 days, so remixes and edits are empty. The day's movement is a festival lineup and a handful of tech house picks and viral K-pop tracks. Not personalized yet, because no Gist is set.",
+    "new_drops": [
+      {
+        "artist": "Stray Kids",
+        "title": "SKZ-REPLAY 2026 Pt.2",
+        "type": "album",
+        "date": "2026-12-17",
+        "why": "21-track digital album that includes five previously unreleased tracks and a Governors Ball festival version of 'Side Effects'.",
+        "source": "https://www.koreatimes.co.kr/entertainment/k-pop/20261217/stray-kids-brings-21-fan-favorites-to-streaming-as-year-end-gift"
+      },
+      {
+        "artist": "Skan & Youa",
+        "title": "Villain Era (Lyric Video)",
+        "type": "single",
+        "date": "2026-12-17",
+        "why": "S K A N's newest upload on YouTube, a collaboration with Youa; the remixer's first new video in a month.",
+        "source": "https://www.youtube.com/watch?v=qEtoTDLlVkg"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "NO STATIC",
+        "title": "F.D.A.U",
+        "type": "trend",
+        "date": "",
+        "why": "Circulating since May and backed by Westend and John Summit; it has climbed Beatport's tech house chart.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "Reboot",
+        "title": "Perroo",
+        "type": "trend",
+        "date": "",
+        "why": "Already in sets from Mau P, Sam Divine and ACRAZE; on Baddest Behaviour.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "Foynez",
+        "title": "Real Fellas",
+        "type": "trend",
+        "date": "",
+        "why": "Hot Creations EP after Jamie Jones backed their debut; a club-ready tech house tool.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "Sohail, Resco",
+        "title": "Shake",
+        "type": "trend",
+        "date": "",
+        "why": "Deeperfect release from November; groovy tech house.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "JHAY RHOD, Draxx",
+        "title": "No Feelings",
+        "type": "trend",
+        "date": "",
+        "why": "Franky Rizardo has played it since March and Solardo support it; LTF Records.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "Viot",
+        "title": "No Brakes",
+        "type": "trend",
+        "date": "",
+        "why": "Brazilian producer's latest, in the Magnetic Mag tech house picks.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "Hot Since 82",
+        "title": "All That Matters (Crusy Remix)",
+        "type": "remix",
+        "date": "",
+        "why": "Crusy remix on Knee Deep In Sound, backed by Dombresky and Oliver Heldens.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "Solardo",
+        "title": "House Music Freak",
+        "type": "trend",
+        "date": "",
+        "why": "Solardo's debut on The Cross, with old-school house samples and synths.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "DJ PP",
+        "title": "Love Strong",
+        "type": "trend",
+        "date": "",
+        "why": "House and tech house from Uruguayan producer Gabriel Rocha, in the Magnetic Mag picks.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "DJ Minx",
+        "title": "Doctor",
+        "type": "trend",
+        "date": "",
+        "why": "Detroit producer and Women on Wax founder; a house-leaning option.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "ESSEL, Shera",
+        "title": "Say What?",
+        "type": "trend",
+        "date": "",
+        "why": "Toolroom-stable producer with Shera; vocal-hook tech house.",
+        "source": "https://magneticmag.com/2026/12/the-15-best-tech-house-tracks-of-december-2026/"
+      },
+      {
+        "artist": "YENA",
+        "title": "Catch Catch",
+        "type": "trend",
+        "date": "",
+        "why": "Nostalgic electropop that Dazed says went mega-viral; a natural dance remix or edit candidate.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      },
+      {
+        "artist": "HEARTS2HEARTS",
+        "title": "RUDE!",
+        "type": "trend",
+        "date": "",
+        "why": "Its hook has been used hundreds of thousands of times on TikTok, per Dazed.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      }
+    ],
+    "remixes": [],
+    "edits": [],
+    "asian": [
+      {
+        "artist": "YENA",
+        "title": "Catch Catch",
+        "type": "trend",
+        "date": "",
+        "why": "Went mega-viral per Dazed; quirky electropop with a clean hook that could take a house or UKG flip.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      },
+      {
+        "artist": "HEARTS2HEARTS",
+        "title": "RUDE!",
+        "type": "trend",
+        "date": "",
+        "why": "A TikTok phenomenon, with the hook used hundreds of thousands of times; short, chantable hook for edits.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      },
+      {
+        "artist": "ILLIT",
+        "title": "It's Me",
+        "type": "trend",
+        "date": "",
+        "why": "Euro rave-style K-pop that Dazed calls meme music; the tempo and synths fit a high-energy set.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      },
+      {
+        "artist": "LE SSERAFIM",
+        "title": "AEIOU",
+        "type": "trend",
+        "date": "",
+        "why": "Hyperpop-meets-house B-side, already close to dance tempo for DJs.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      },
+      {
+        "artist": "ITZY",
+        "title": "It's No No",
+        "type": "trend",
+        "date": "",
+        "why": "B-side of 'Motto' that went viral in South Korea; disco-leaning, useful for pop-crossover sets.",
+        "source": "https://www.dazeddigital.com/music/article/71494/1/the-20-best-k-pop-songs-of-2026-yena-illit-kiikii-cortis-south-korea"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "Armin van Buuren",
+        "title": "AWAKE",
+        "type": "album",
+        "date": "2027-02-26",
+        "why": "36-track album tied to the Armin Only: AWAKE Rotterdam premiere, opening A State of Trance Rotterdam.",
+        "source": "https://edmhousenetwork.com/armin-van-buuren-announces-armin-only-world-tour-awake-album/"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "Ultra Miami 2027 phase 2: Kaskade, ROMY, 2manydjs, ARTBAT b2b R3HAB, Galantis",
+        "type": "news",
+        "date": "2026-12-16",
+        "why": "Festival runs March 26-28 at Bayfront Park; earlier headliners include Dom Dolla, Mau P and Calvin Harris.",
+        "source": "https://www.beatportal.com/articles/1762579-ultra-expands-2027-lineup-with-sprawling-phase-2-artbat-dimension-korolova-more"
+      },
+      {
+        "artist": "",
+        "title": "Beatport's best-selling tracks of 2026: 54 Ultra & ANOTR 'Talk To You' tops the list",
+        "type": "news",
+        "date": "2026-12-10",
+        "why": "Cloonee, Prospa & Sybil's 'Free Your Mind' and HUGEL's 'Movin' To The Sun' follow in the top 3, showing what sold best.",
+        "source": "https://www.beatportal.com/articles/1739708-chart-toppers-beatports-best-selling-tracks-artists-and-labels-of-2026"
+      }
+    ]
+  }
+}
