@@ -45,21 +45,29 @@ const Store = (() => {
   }
 
   // ---- Same song? ----
-  // The same song often exists as a single, on an album, on a compilation, as "(Original Mix)" or "- Single Version".
-  // Those count as one song. Remixes, VIPs, live, acoustic, instrumental and sped-up versions are different songs.
-  const VERSION_WORDS = /\b(original|extended|club|radio|album|single|main|clean|explicit|dirty|remaster(ed)?( \d{4})?|\d{4} remaster(ed)?|mono|stereo|version|mix|edit)\b/g;
-  const plain = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  // The same song often exists as a single, on an EP or album, on a compilation, as "(Original Mix)", "- Single Version",
+  // "(Bonus Track)" or "(From 'Some Album')". Those count as one song. Remixes, VIPs, live, acoustic, instrumental and
+  // sped-up versions are different songs.
+  const VERSION_WORDS = /\b(original|extended|club|radio|album|single|lp|ep|main|clean|explicit|dirty|censored|uncensored|unedited|remaster(ed)?( \d{4})?|\d{4} remaster(ed)?|mono|stereo|version|mix|edit|bonus|track|deluxe|full|length|official|audio)\b/g;
+  // Lowercase, no accents, no apostrophes ("Don't" and "Dont", "We've" and "We’ve" are the same word).
+  const plain = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['‘’`´]/g, '');
   function titleKey(title) {
     let t = plain(title).replace(/\s+[-–—]\s+/g, ' (').replace(/[\[\]]/g, (c) => (c === '[' ? '(' : ')'));
     // Drop featured artists and brackets that only name a version ("(Original Mix)", "(Album Version)").
     t = t.replace(/\((feat|ft|featuring|with)\.?\s[^)]*\)?/g, ' ').replace(/\b(feat|ft|featuring)\.?\s.*$/, ' ');
-    t = t.replace(/\(([^)]*)\)?/g, (m, inner) => (inner.replace(VERSION_WORDS, '').replace(/[^a-z0-9]+/g, '') ? ` ${inner} ` : ' '));
+    t = t.replace(/\(([^)]*)\)?/g, (m, inner) => (!/^\s*from\s/.test(inner) && inner.replace(VERSION_WORDS, '').replace(/[^a-z0-9]+/g, '') ? ` ${inner} ` : ' '));
     return t.replace(/[^a-z0-9]+/g, ' ').trim();
   }
-  const mainArtist = (a) => plain(a).split(/,|&|\+|\bx\b|×|\band\b|\bwith\b|\bvs\.?\s|\bfeat\.?\s|\bft\.?\s|\bfeaturing\b/)[0].replace(/[^a-z0-9]+/g, ' ').trim();
+  // Every artist named in a credit, "The" dropped ("The Chainsmokers" and "Chainsmokers").
+  const artistsIn = (a) => plain(a).split(/,|&|\+|\/|;|\bx\b|×|\band\b|\bwith\b|\bvs\.?\s|\bfeat\.?\s|\bft\.?\s|\bfeaturing\b/)
+    .map((n) => n.replace(/[^a-z0-9]+/g, ' ').trim().replace(/^the /, '')).filter(Boolean);
+  const mainArtist = (a) => artistsIn(a)[0] || '';
   const songKey = (t) => `${mainArtist(t.artist)}|${titleKey(t.title)}`;
-  // Different lengths (more than 8 seconds apart) mean different edits, e.g. a radio edit and an extended mix.
-  const closeLength = (a, b) => !a.duration || !b.duration || Math.abs(a.duration - b.duration) <= 8;
+  // Credits list artists in any order and often leave some out: one artist in common is enough.
+  const shareArtist = (a, b) => { const y = new Set(artistsIn(b.artist)); return artistsIn(a.artist).some((n) => y.has(n)); };
+  // Very different lengths mean different edits, e.g. a radio edit and an extended mix. A single and its album
+  // version can be several seconds apart (a longer fade, a gap before the next track), so allow 15 seconds.
+  const closeLength = (a, b) => !a.duration || !b.duration || Math.abs(a.duration - b.duration) <= 15;
   const exactSame = (a, b) => !!((a.deezerId && a.deezerId === b.deezerId) || (a.isrc && a.isrc === b.isrc) || (a.ytId && a.ytId === b.ytId)
     || (fingerprint(a) === fingerprint(b) && closeLength(a, b)));
   const notDupe = (a, b) => (state.notDupes || []).includes([a.id, b.id].sort().join('~'));
@@ -67,8 +75,8 @@ const Store = (() => {
     if (!a || !b || a === b) return false;
     if (a.id && b.id && notDupe(a, b)) return false;
     if (exactSame(a, b)) return true;
-    const ka = songKey(a);
-    return !!titleKey(a.title) && ka === songKey(b) && closeLength(a, b);
+    const ta = titleKey(a.title);
+    return !!ta && ta === titleKey(b.title) && shareArtist(a, b) && closeLength(a, b);
   }
 
   // ---- Remixers are artists ----
@@ -132,7 +140,7 @@ const Store = (() => {
     const buckets = new Map();
     const add = (k, t) => { if (!k) return; if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(t); };
     for (const t of state.tracks) {
-      add(`s:${songKey(t)}`, t);
+      add(`s:${titleKey(t.title)}`, t);
       if (t.isrc) add(`i:${t.isrc}`, t);
       if (t.deezerId) add(`d:${t.deezerId}`, t);
       if (t.ytId) add(`y:${t.ytId}`, t);
