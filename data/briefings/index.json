@@ -15,6 +15,10 @@
     {
       "day": "2026-12-20",
       "file": "data/briefings/2026-12-20.json"
+    },
+    {
+      "day": "2026-12-21",
+      "file": "data/briefings/2026-12-21.json"
     }
   ]
 }
