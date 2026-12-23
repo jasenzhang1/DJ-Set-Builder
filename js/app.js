@@ -815,6 +815,8 @@
     $$('[data-feed-tab]').forEach((b) => b.classList.toggle('active', b.dataset.feedTab === tab));
     $('#feed-brief').hidden = tab !== 'brief';
     $('#feed-following').hidden = tab !== 'following';
+    $('#feed-radar').hidden = tab !== 'radar';
+    if (tab === 'radar') renderRadar();
     if (tab === 'brief') {
       renderBriefing();
       // The morning agent's briefing comes from the site itself: look for a new one.
@@ -892,6 +894,96 @@
   });
   $('#feed-brief').addEventListener('change', (e) => {
     if (e.target.id === 'brief-day') { briefDay = e.target.value; renderBriefing(); }
+  });
+
+  // ---------- feed: Radar, new artists worked out from your library (js/radar.js) ----------
+  const radar = { tag: '', reach: localStorage.getItem('crate.radarReach') || 'rising', busy: false, status: '' };
+  const radarWhy = (p) => {
+    const why = [];
+    if (p.because.length) why.push(`Points back to <b>${p.because.map(esc).join(', ')}</b>${p.more ? ` and ${p.more} more of yours` : ''}`);
+    if (p.beside) why.push(`${esc(p.beside.dj || 'A DJ')} played them next to <b>${esc(p.beside.title)}</b>${p.sets > 1 ? `, and they're in ${p.sets} recent sets` : ''}`);
+    if (p.label) why.push(`On ${esc(p.label)}, a label you collect`);
+    return why.join('. ');
+  };
+  function renderRadar() {
+    const box = $('#feed-radar');
+    const r = Radar.cached;
+    const tags = Store.groups().flatMap((g) => g.tags).filter((t) => Store.state.tracks.some((x) => (x.tags || []).includes(t)));
+    if (!tags.includes(radar.tag)) radar.tag = '';
+    const picks = (r?.picks || []).filter((p) => !Store.state.radar?.skips?.[p.key]);
+    box.innerHTML = `
+      <div class="view-head">
+        <div>
+          <h1>Radar</h1>
+          <p class="muted">Artists you don't have yet, worked out from what you save, rate, tag and follow, and from what DJs play beside it. It's calculated on this device, so running it is free.</p>
+        </div>
+        <div class="crate-pick">
+          <label class="field">Based on<select id="radar-tag"><option value="">My whole library</option>${tags.map((t) => `<option ${t === radar.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+          <label class="field">Artist size<select id="radar-reach">${Object.entries(Radar.REACH).map(([k, x]) => `<option value="${k}" ${k === radar.reach ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
+          <button class="btn primary" id="radar-run" ${radar.busy ? 'disabled' : ''}>${radar.busy ? 'Working…' : 'Find new artists'}</button>
+        </div>
+      </div>
+      <p id="radar-status" class="muted small" aria-live="polite">${esc(radar.status)}</p>
+      ${r ? `<p class="muted small">From ${new Date(r.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${r.tag ? `, based on “${esc(r.tag)}”` : ''}: ${r.stats.artists} of your artists and ${r.stats.sets} DJ sets that play them.</p>` : ''}
+      ${picks.length ? `<div class="tlist">${picks.map((p) => {
+        const t = p.track;
+        const saved = !!Store.findByFingerprint(t);
+        const fol = Store.isFollowing(p.id);
+        const facts = [`${fmtFans(p.fans)} fans`, p.latest ? `last release ${ago(p.latest)}` : '', t.bpm ? `~${Math.round(t.bpm)} BPM` : '', t.key ? `~${esc(t.key)}` : ''].filter(Boolean).join(' · ');
+        return `
+        <div class="trow radar-row" data-radar="${esc(p.key)}">
+          <button class="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>
+          ${p.art ? `<img class="tart" src="${esc(p.art)}" alt="" loading="lazy">` : '<span class="tart"></span>'}
+          <div class="tmeta">
+            <b>${artistLink(p.name)}</b>
+            <span>${{ played: 'DJs play', new: 'New', top: 'Start with' }[t.pick] || ''} “${esc(t.title)}” · ${facts}</span>
+            <em class="ask-why">${radarWhy(p)}.</em>
+            ${p.mixes.length ? `<em class="ask-why radar-mix">Should mix with your ${p.mixes.map((m) => `“${esc(m.title)}” (${esc(m.key)}, ${Math.round(m.bpm)})`).join(' or ')}</em>` : ''}
+          </div>
+          <span class="tact">
+            <button class="btn small ${fol ? 'ghost' : ''}" data-radar-follow>${fol ? 'Following' : '+ Follow'}</button>
+            <button class="btn small ghost" data-radar-skip title="Never suggest them again, and lean less on what led here">Not for me</button>
+            <button class="tsave ${saved ? 'saved' : ''}" data-radar-save title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>
+          </span>
+        </div>`;
+      }).join('')}</div>` : `<p class="empty">${r ? 'Nothing left here. Press <b>Find new artists</b> for more, or try a larger artist size.' : 'Press <b>Find new artists</b> to start. It takes about a minute.'}</p>`}
+      ${r?.close?.length ? `<div class="panel radar-sets"><h2>Sets closest to your library</h2>${r.close.map((s) => `
+        <div class="soon-row"><span class="soon-date">${esc(s.date)}</span>
+          <div class="soon-meta"><b>${esc(s.dj || s.title)}</b><span>${s.event ? `${esc(s.event)} · ` : ''}plays ${s.hits} of your artists: ${s.names.map(esc).join(', ')}${s.hits > s.names.length ? '…' : ''}</span></div>
+          <button class="btn small" data-radar-set="${esc(s.title)}">Open</button></div>`).join('')}</div>` : ''}`;
+    syncPlayButtons();
+  }
+  async function runRadar() {
+    if (radar.busy) return;
+    radar.busy = true;
+    radar.status = 'Starting…';
+    renderRadar();
+    try {
+      const r = await Radar.run({ tag: radar.tag, reach: radar.reach }, (m) => { radar.status = m; const el = $('#radar-status'); if (el) el.textContent = m; });
+      radar.status = r.picks.length ? '' : 'No one new turned up. Try a larger artist size.';
+    } catch (e) { radar.status = e.message; }
+    radar.busy = false;
+    renderRadar();
+  }
+  $('#feed-radar').addEventListener('change', (e) => {
+    if (e.target.id === 'radar-tag') radar.tag = e.target.value;
+    if (e.target.id === 'radar-reach') { radar.reach = e.target.value; localStorage.setItem('crate.radarReach', radar.reach); }
+  });
+  $('#feed-radar').addEventListener('click', (e) => {
+    if (e.target.closest('#radar-run')) { runRadar(); return; }
+    const set = e.target.closest('[data-radar-set]');
+    if (set) { showView('mixes'); openMix(set.dataset.radarSet); return; }
+    const row = e.target.closest('[data-radar]');
+    const p = row && (Radar.cached?.picks || []).find((x) => x.key === row.dataset.radar);
+    if (!p) return;
+    if (e.target.closest('.play')) { Player.toggle(p.track).catch((err) => toast(err.message)); return; }
+    if (e.target.closest('[data-radar-save]')) toggleLibrary(p.track);
+    else if (e.target.closest('[data-radar-skip]')) { Store.radarSkip(p); toast(`Won't suggest ${p.name} again`); }
+    else if (e.target.closest('[data-radar-follow]')) {
+      if (Store.isFollowing(p.id)) { Store.unfollow(p.id); toast(`Unfollowed ${p.name}`); }
+      else { Store.follow({ id: p.id, name: p.name, art: p.art }); toast(`Following ${p.name}. New releases will show up in Feed.`); feedDirty = true; }
+    } else return;
+    renderRadar();
   });
 
   $('#feed-refresh').addEventListener('click', refreshFeed);

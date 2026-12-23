@@ -297,5 +297,5 @@ const Catalog = (() => {
     }
   }
 
-  return { search, findArtist, exactArtist, exactArtistCached, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
+  return { nameKey, search, findArtist, exactArtist, exactArtistCached, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();

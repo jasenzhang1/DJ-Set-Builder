@@ -393,6 +393,22 @@ const Store = (() => {
   function removeTasteFor(track) { const k = tasteKey({ track }); taste().items = taste().items.filter((x) => tasteKey(x) !== k); save(); }
   function clearTaste() { state.taste = { items: [] }; save(); }
 
+  // ---- Radar (js/radar.js): artists turned down, and on how many days each was suggested ----
+  const radar = () => (state.radar = { skips: {}, shown: {}, ...(state.radar || {}) });
+  function radarSkip(p, on = true) {
+    if (on) radar().skips[p.key] = { name: p.name, seeds: p.seeds || [], at: new Date().toISOString() };
+    else delete radar().skips[p.key];
+    save();
+  }
+  // Running it again the same day doesn't count twice.
+  function radarShown(keys, day) {
+    const shown = radar().shown;
+    for (const k of keys) if (shown[k]?.day !== day) shown[k] = { n: (shown[k]?.n || 0) + 1, day };
+    const old = Object.entries(shown).sort((a, b) => b[1].day.localeCompare(a[1].day)).slice(600);
+    for (const [k] of old) delete shown[k];
+    save();
+  }
+
   function replaceAll(data) {
     if (!data || !Array.isArray(data.tracks)) throw new Error('Not a Crate backup file');
     state = { ...blank(), ...data };
@@ -420,6 +436,10 @@ const Store = (() => {
     const have = new Set(taste().items.map((x) => x.id));
     for (const x of data.taste?.items || []) if (!have.has(x.id)) taste().items.push(x);
     taste().items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (data.radar) {
+      radar().skips = { ...data.radar.skips, ...radar().skips };
+      for (const [k, x] of Object.entries(data.radar.shown || {})) if ((radar().shown[k]?.n || 0) < x.n) radar().shown[k] = x;
+    }
     state.notDupes = [...new Set([...(state.notDupes || []), ...(data.notDupes || [])])];
     state.crates = state.crates || [];
     for (const c of data.crates || []) {
@@ -441,6 +461,7 @@ const Store = (() => {
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey, remixersIn, creditRemixers,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
     saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, replaceAll, merge, reload, uid,
+    radarSkip, radarShown,
     taste, addTaste, removeTaste, removeTasteFor, clearTaste,
   };
 })();

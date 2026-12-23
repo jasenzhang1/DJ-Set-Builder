@@ -863,6 +863,11 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .brief-sec { margin-bottom: 20px; }
 .brief-sec h2 { margin-bottom: 6px; }
 .brief-item.followed { border-left: 2px solid var(--accent); }
+.radar-row { align-items: start; }
+.radar-row .tmeta span { white-space: normal; }
+.radar-mix { color: var(--groover); }
+.radar-sets { margin-top: 20px; }
+@media (max-width: 640px) { .radar-row .tact { grid-column: 3 / -1; } }
 .brief-dot { width: 36px; text-align: center; color: var(--muted); }
 .badge.follow { background: rgba(255, 61, 127, 0.15); color: var(--accent); }
 .brief-status { display: flex; align-items: center; gap: 8px; color: var(--muted); }
