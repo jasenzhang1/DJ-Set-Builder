@@ -186,15 +186,32 @@ const Watch = (() => {
   function trackName(t, link = true) {
     return t.unknown ? '<b>ID</b> <span class="muted">unknown track</span>' : `<b>${esc(t.title)}</b><span>${link ? deps.artistLinks(t.artist) : esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}</span>`;
   }
+  // An a cappella played in a set is saved as the regular song, and counts as saved when the regular song is.
+  // "Song (Acapella)", "Song [A Cappella Version]", "Song - Acapella" → "Song"; "Song (X Remix Acapella)" → "Song (X Remix)".
+  const ACA = 'a[\\s-]?c{1,2}ap{1,2}el{1,2}a';
+  function withoutAcapella(title) {
+    return String(title || '')
+      .replace(new RegExp(`\\s*[([]([^)\\]]*?)\\b${ACA}\\b([^)\\]]*)[)\\]]`, 'gi'), (m, pre, post) => {
+        const rest = `${pre} ${post}`.replace(/\b(version|vocals?|only|studio)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+        return rest ? ` (${rest})` : '';
+      })
+      .replace(new RegExp(`\\s+(?:[-–—]\\s+)?${ACA}(?:\\s+version)?\\s*$`, 'i'), '')
+      .trim();
+  }
+  const regular = (t) => {
+    if (!t || t.unknown) return t;
+    const title = withoutAcapella(t.title);
+    return title && title !== t.title ? { ...t, title } : t;
+  };
   function libFacts(t) {
     if (t.unknown) return '';
-    const lib = Store.findByFingerprint(t);
+    const lib = Store.findByFingerprint(regular(t));
     if (!lib) return '';
     return [lib.bpm ? `${Math.round(lib.bpm)} BPM` : '', lib.key || ''].filter(Boolean).join(' · ');
   }
   function saveBtn(t, where) {
     if (t.unknown || Mixes.mashupParts(t).length) return ''; // a mashup is saved song by song
-    const on = !!Store.findByFingerprint(t);
+    const on = !!Store.findByFingerprint(regular(t));
     return `<button class="w-save ${on ? 'on' : ''}" data-save="${where}" title="${on ? 'In your library' : 'Save to library'}" aria-label="${on ? 'In your library' : 'Save to library'}">${on ? '♥' : '♡'}</button>`;
   }
 
@@ -710,7 +727,7 @@ const Watch = (() => {
       const sv = el('[data-save]');
       if (sv) {
         const t = trackFor(sv.dataset.save);
-        if (t) { deps.toggleLibrary(t); renderNow(); renderList(); tick(true); }
+        if (t) { deps.toggleLibrary(regular(t)); renderNow(); renderList(); tick(true); }
         return;
       }
       const pv = el('[data-preview]');
