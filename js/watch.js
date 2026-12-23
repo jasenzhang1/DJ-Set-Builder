@@ -520,20 +520,7 @@ const Watch = (() => {
   // Censored titles ("Ec***** Of Soul") are looked up and filled in ("Ecstasy Of Soul"), in a plain track or any
   // song of a mashup line. A saved set keeps the filled-in titles.
   async function fillCensored(s) {
-    const jobs = [];
-    for (const t of s.tracks || []) {
-      if (t.unknown || !Catalog.censored(t.title)) continue;
-      const parts = Mixes.mashupParts(t);
-      for (const p of parts.length ? parts : [{ artist: t.artist, title: t.title }]) {
-        if (!Catalog.censored(p.title)) continue;
-        jobs.push(Catalog.uncensor(p.artist, p.title).then((real) => {
-          if (real && set === s) { t.title = t.title.replace(p.title, real); return true; }
-          return false;
-        }).catch(() => false));
-      }
-    }
-    if (!jobs.length) return;
-    const changed = (await Promise.all(jobs)).some(Boolean);
+    const changed = await Mixes.fillCensored(s.tracks, () => set === s);
     if (!changed || set !== s) return;
     deps.updateTracks?.(s);
     renderTimeline(); renderNow(); renderList();
@@ -623,6 +610,13 @@ const Watch = (() => {
     const p = previewPaste();
     if (!p.tracks.length) { $('#se-paste-text', d).focus(); return false; }
     $('#se-tracks', d).innerHTML = p.tracks.map((t) => seRow(t)).join('');
+    // Fill in censored titles once they're found, in rows you haven't changed since.
+    const rows = [...d.querySelectorAll('.se-row .se-title')];
+    const before = rows.map((r) => r.value);
+    Mixes.fillCensored(p.tracks).then((n) => {
+      if (!n) return;
+      p.tracks.forEach((t, i) => { if (rows[i]?.isConnected && rows[i].value === before[i]) rows[i].value = t.title; });
+    });
     if (p.dj) $('#se-dj', d).value = p.dj;
     if (p.event) $('#se-event', d).value = p.event;
     if (p.date) $('#se-date', d).value = p.date;

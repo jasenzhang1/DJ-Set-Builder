@@ -1445,6 +1445,14 @@
     toast('Set saved. It syncs to your other devices.');
     mix.mode = 'saved';
     openMix(title);
+    // Censored titles ("Ec***** Of Soul") are looked up and filled in on the saved set.
+    const saved = Store.savedMixes().find((m) => m.url === url);
+    Mixes.fillCensored(saved?.tracks).then((n) => {
+      if (!n || !Store.isMixSaved(url)) return;
+      Store.updateMix(url, { tracks: saved.tracks });
+      if (mix.open?.url === url) { mix.open = Store.savedMixes().find((m) => m.url === url); renderMixDetail(); }
+      toast(`Filled in ${n} censored title${n === 1 ? '' : 's'}`);
+    });
   });
 
   // Find an artist in a festival lineup.

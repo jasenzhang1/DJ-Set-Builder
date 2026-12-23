@@ -152,6 +152,25 @@ const Mixes = (() => {
     return parts; // one known song is still worth showing when the other side is an ID
   }
 
+  // Censored titles ("Ec***** Of Soul") filled in from the artist's songs ("Ecstasy Of Soul"), in a plain track or
+  // any song of a mashup line. Changes the tracks in place; resolves to how many titles were filled in.
+  async function fillCensored(tracks, keep = () => true) {
+    const jobs = [];
+    for (const t of tracks || []) {
+      if (!t || t.unknown || !Catalog.censored(t.title)) continue;
+      const parts = mashupParts(t);
+      for (const p of parts.length ? parts : [{ artist: t.artist, title: t.title }]) {
+        if (!Catalog.censored(p.title)) continue;
+        jobs.push(Catalog.uncensor(p.artist, p.title).then((real) => {
+          if (!real || !keep() || !t.title.includes(p.title)) return 0;
+          t.title = t.title.replace(p.title, real);
+          return 1;
+        }).catch(() => 0));
+      }
+    }
+    return (await Promise.all(jobs)).reduce((a, b) => a + b, 0);
+  }
+
   // Recordings in {{Player}} templates and links: YouTube, SoundCloud, Mixcloud.
   function players(text) {
     const out = [];
@@ -442,6 +461,6 @@ const Mixes = (() => {
     };
   }
 
-  return { parsePasted, mashupParts, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
+  return { parsePasted, mashupParts, fillCensored, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
 })();
 if (typeof module !== 'undefined') module.exports = Mixes;
