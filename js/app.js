@@ -138,6 +138,7 @@
     if (name === 'mixes') showMixes();
     if (name === 'ask') Ask.show();
     if (name === 'live') Live.show();
+    if (name === 'mashups') Mashups.render();
     if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; if (Player.settings.ytKey) testYouTube(); }
     location.hash = name;
   }
@@ -2600,6 +2601,7 @@
   Mashups.init({
     toast,
     afterRender: syncPlayButtons,
+    showAll: () => { showView('mashups'); window.scrollTo(0, 0); },
     context: () => {
       const label = (m) => m && { title: m.title || [m.dj, m.event].filter(Boolean).join(' @ '), url: m.url || '' };
       if (Watch.set && $('#view-watch')?.classList.contains('active')) return label(Watch.set);
@@ -2608,6 +2610,13 @@
     },
   });
   Live.init({ toast, afterRender: syncPlayButtons });
+  // Links between pages, e.g. "Live" on the mashup ideas page.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-goto]');
+    if (!a) return;
+    e.preventDefault();
+    showView(a.dataset.goto);
+  });
   CrateSync.start();
   updateCount();
   loadIndex();
@@ -2619,7 +2628,7 @@
     showView('sync');
   });
   const start = location.hash.slice(1);
-  if (['discover', 'ask', 'feed', 'mixes', 'library', 'live', 'builder', 'sync'].includes(start)) showView(start);
+  if (['discover', 'ask', 'feed', 'mixes', 'library', 'live', 'mashups', 'builder', 'sync'].includes(start)) showView(start);
   else if (start.startsWith('watch/')) openWatchFromHash();
   // Fill in info for saved tracks that haven't been looked up yet.
   setTimeout(() => autoFill(), 1500);

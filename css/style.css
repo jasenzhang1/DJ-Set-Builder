@@ -910,7 +910,7 @@ body:has(#player-embed:not([hidden])) .mash-panel { right: auto; left: 20px; }
 }
 body.has-player .mash-panel { bottom: calc(var(--tabs-h, 0px) + 150px); max-height: min(60vh, 560px); }
 .mash-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.mash-form { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.mash-form { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .mash-songs { display: grid; gap: 6px; }
 .mash-song { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; align-items: center; }
 .mash-x { color: var(--warn); font-weight: 700; text-align: center; }
@@ -980,3 +980,8 @@ body.has-player .mash-panel { bottom: calc(var(--tabs-h, 0px) + 150px); max-heig
 .live-facts .badge.idea { color: var(--warn); }
 .live-idea { font-size: 12px; color: var(--warn); }
 @media (max-width: 900px) { .live-cols { grid-template-columns: 1fr; } }
+.mash-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; }
+.mash-viewhead { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.mash-viewhead input { flex: 1; max-width: 420px; }
+#view-mashups .link { background: none; border: 0; padding: 0; color: var(--accent-2); cursor: pointer; font: inherit; }
+#view-mashups .link.danger { color: #ff6b6b; }

@@ -5,7 +5,7 @@ const Mashups = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DRAFT = 'crate.mashDraft'; // what you're typing survives closing the bubble or reloading
 
-  let opts = { toast: () => {}, context: () => null, afterRender: () => {} };
+  let opts = { toast: () => {}, context: () => null, afterRender: () => {}, showAll: () => {} };
   let editing = null; // id of the idea in the form, or null for a new one
   let q = '';
 
@@ -50,13 +50,11 @@ const Mashups = (() => {
         <button class="btn primary small" type="submit">Save idea</button>
       </div>
     </form>
-    <div class="mash-listhead"><input type="search" placeholder="Search ideas" aria-label="Search ideas"></div>
-    <ul class="mash-list"></ul>
+    <div class="mash-foot small"><span class="muted" data-mash-saved></span><button type="button" class="link" data-mash-all>See all ideas →</button></div>
     <datalist id="mash-lib"></datalist>`;
 
   const form = $('.mash-form', panel);
   const songsBox = $('.mash-songs', panel);
-  const list = $('.mash-list', panel);
 
   function songInput(value = '', i = 0) {
     const row = document.createElement('div');
@@ -129,10 +127,14 @@ const Mashups = (() => {
     const count = $('.mash-count', fab);
     count.hidden = !all.length;
     count.textContent = all.length;
-    if (panel.hidden) return;
+    $('[data-mash-saved]', panel).textContent = all.length ? `${all.length} idea${all.length === 1 ? '' : 's'} saved` : '';
+    $('[data-mash-all]', panel).hidden = !all.length;
+    // The full list lives on its own page (#mashups); the bubble stays a small notepad.
+    const view = document.getElementById('view-mashups');
+    if (!view?.classList.contains('active')) return;
+    $('.mash-viewhead .muted', view).textContent = all.length ? `${all.length} idea${all.length === 1 ? '' : 's'}` : '';
     const shown = all.filter(matches);
-    $('.mash-listhead', panel).hidden = all.length < 4;
-    list.innerHTML = shown.map((m) => {
+    $('.mash-list', view).innerHTML = shown.map((m) => {
       const songs = m.songs.map((s) => `
         <li class="mash-track"><button class="play" data-key="${esc(Player.keyOf(s))}" data-mash-play aria-label="Play preview"></button>
           <span><b>${esc(s.title)}</b>${s.artist ? ` <span class="muted">${esc(s.artist)}</span>` : ''}</span></li>`).join('');
@@ -152,7 +154,7 @@ const Mashups = (() => {
             <button type="button" class="link danger" data-mash-del>Delete</button>
           </span>
         </div></li>`;
-    }).join('') || `<li class="muted small mash-empty">${all.length ? 'No ideas match that search.' : 'No ideas yet. The next time two songs click in your head, put them here.'}</li>`;
+    }).join('') || `<li class="muted small mash-empty">${all.length ? 'No ideas match that search.' : 'No ideas yet. Tap the 💡 bubble the next time two songs click in your head.'}</li>`;
     opts.afterRender();
   }
 
@@ -262,7 +264,13 @@ const Mashups = (() => {
       return;
     }
     if (b.matches('[data-mash-cancel]')) { resetForm(); return; }
+    if (b.matches('[data-mash-all]')) { close(); opts.showAll(); }
+  });
 
+  // Buttons on an idea in the full list.
+  function itemClick(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
     const item = b.closest('.mash-item');
     const m = item && Store.mashups().find((x) => x.id === item.dataset.id);
     if (!m) return;
@@ -273,6 +281,7 @@ const Mashups = (() => {
       Store.saveMashup({ id: m.id, tried: !m.tried });
       render();
     } else if (b.matches('[data-mash-edit]')) {
+      // Edit in the bubble.
       editing = m.id;
       setSongs(m.songs.map(songText));
       form.note.value = m.note || '';
@@ -280,8 +289,7 @@ const Mashups = (() => {
       form.dataset.title = m.source?.title || '';
       form.dataset.url = m.source?.url || '';
       saveDraft();
-      updateFormButtons();
-      panel.scrollTop = 0;
+      open();
       songInputs()[0].focus();
     } else if (b.matches('[data-mash-del]')) {
       if (!confirm(`Delete this idea?\n\n${m.songs.map(songText).join('\n× ')}`)) return;
@@ -289,14 +297,16 @@ const Mashups = (() => {
       if (editing === m.id) resetForm();
       render();
     }
-  });
-
-  $('.mash-listhead input', panel).addEventListener('input', (e) => { q = e.target.value.trim(); render(); });
+  }
 
   // context(): { title, url } of the set you're looking at, if any.
   // afterRender(): lets the app mark the play button of the song that's playing.
+  // showAll(): opens the page with every idea.
   function init(o) {
     opts = { ...opts, ...o };
+    const view = document.getElementById('view-mashups');
+    view.addEventListener('click', itemClick);
+    $('.mash-viewhead input', view).addEventListener('input', (e) => { q = e.target.value.trim(); render(); });
     setSongs([]);
     document.body.append(fab, panel);
     Store.onChange(() => render());
