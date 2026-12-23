@@ -186,21 +186,24 @@ const Watch = (() => {
   function trackName(t, link = true) {
     return t.unknown ? '<b>ID</b> <span class="muted">unknown track</span>' : `<b>${esc(t.title)}</b><span>${link ? deps.artistLinks(t.artist) : esc(t.artist)}${t.label ? ` · ${esc(t.label)}` : ''}</span>`;
   }
-  // An a cappella played in a set is saved as the regular song, and counts as saved when the regular song is.
-  // "Song (Acapella)", "Song [A Cappella Version]", "Song - Acapella" → "Song"; "Song (X Remix Acapella)" → "Song (X Remix)".
+  // An a cappella or instrumental played in a set is saved as the regular song, and counts as saved when the regular
+  // song is. "Song (Acapella)", "Song [Instrumental Version]", "Song - Inst." → "Song"; "Song (X Remix Acapella)" → "Song (X Remix)".
   const ACA = 'a[\\s-]?c{1,2}ap{1,2}el{1,2}a';
-  function withoutAcapella(title) {
+  const STEM = `(?:${ACA}|instrumental|inst\\.?)(?![a-z])`;
+  function withoutStem(title) {
     return String(title || '')
-      .replace(new RegExp(`\\s*[([]([^)\\]]*?)\\b${ACA}\\b([^)\\]]*)[)\\]]`, 'gi'), (m, pre, post) => {
+      .replace(new RegExp(`\\s*[([]([^)\\]]*?)\\b${STEM}([^)\\]]*)[)\\]]`, 'gi'), (m, pre, post) => {
         const rest = `${pre} ${post}`.replace(/\b(version|vocals?|only|studio)\b/gi, ' ').replace(/\s+/g, ' ').trim();
         return rest ? ` (${rest})` : '';
       })
-      .replace(new RegExp(`\\s+(?:[-–—]\\s+)?${ACA}(?:\\s+version)?\\s*$`, 'i'), '')
+      .replace(new RegExp(`\\s+[-–—]\\s+${STEM}(?:\\s+version)?\\s*$`, 'i'), '')
+      // Bare at the end ("Song Acapella"), but not "Inst", which could be part of a title.
+      .replace(new RegExp(`\\s+(?:${ACA}|instrumental)(?:\\s+version)?\\s*$`, 'i'), '')
       .trim();
   }
   const regular = (t) => {
     if (!t || t.unknown) return t;
-    const title = withoutAcapella(t.title);
+    const title = withoutStem(t.title);
     return title && title !== t.title ? { ...t, title } : t;
   };
   function libFacts(t) {
