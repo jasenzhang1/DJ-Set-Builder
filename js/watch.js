@@ -203,7 +203,7 @@ const Watch = (() => {
   }
   const regular = (t) => {
     if (!t || t.unknown) return t;
-    const title = withoutStem(String(t.title || '').replace(/\s*\*+$/, '')); // "Ghost*" in sets saved before the * was dropped
+    const title = withoutStem(String(t.title || '').replace(/\s*(?<!\*)\*$/, '')); // "Ghost*" in sets saved before the * was dropped
     return title && title !== t.title ? { ...t, title } : t;
   };
   function libFacts(t) {
@@ -514,6 +514,29 @@ const Watch = (() => {
     build(set);
     render();
     mount();
+    fillCensored(s);
+  }
+
+  // Censored titles ("Ec***** Of Soul") are looked up and filled in ("Ecstasy Of Soul"), in a plain track or any
+  // song of a mashup line. A saved set keeps the filled-in titles.
+  async function fillCensored(s) {
+    const jobs = [];
+    for (const t of s.tracks || []) {
+      if (t.unknown || !Catalog.censored(t.title)) continue;
+      const parts = Mixes.mashupParts(t);
+      for (const p of parts.length ? parts : [{ artist: t.artist, title: t.title }]) {
+        if (!Catalog.censored(p.title)) continue;
+        jobs.push(Catalog.uncensor(p.artist, p.title).then((real) => {
+          if (real && set === s) { t.title = t.title.replace(p.title, real); return true; }
+          return false;
+        }).catch(() => false));
+      }
+    }
+    if (!jobs.length) return;
+    const changed = (await Promise.all(jobs)).some(Boolean);
+    if (!changed || set !== s) return;
+    deps.updateTracks?.(s);
+    renderTimeline(); renderNow(); renderList();
   }
 
   function close() {

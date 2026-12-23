@@ -117,7 +117,7 @@ const Mixes = (() => {
     // "K-Pop x EDM Intro w/ ODESZA - A Moment Apart": an intro or edit built on a song; the song's artist is after "w/".
     const artist = s.slice(0, dash).trim().replace(/^.*\sw\/\s+/i, '');
     // A trailing "*" marks an edit or mashup in many tracklists ("Ghost*"); it isn't part of the title.
-    const title = s.slice(dash + 3).trim().replace(/\s*\*+$/, '');
+    const title = s.slice(dash + 3).trim().replace(/\s*(?<!\*)\*$/, '');
     const unknown = /^(\?+|id)$/i.test(title) || /^(\?+|id)$/i.test(artist);
     return { time, approx, artist, title, label, unknown, raw: s };
   }
@@ -132,7 +132,7 @@ const Mixes = (() => {
   const X = /\s+[x×]\s+/i;
   function mashupParts(t) {
     if (!t || t.unknown) return [];
-    const title0 = String(t.title || '').replace(/\s*\*+$/, '');
+    const title0 = String(t.title || '').replace(/\s*(?<!\*)\*$/, '');
     let titles = [];
     if (VS.test(title0)) titles = title0.split(VS).map((x) => x.trim()).filter(Boolean);
     else if (X.test(title0)) {
@@ -144,7 +144,7 @@ const Mixes = (() => {
     const paired = artists.length === titles.length;
     const parts = titles.map((x, i) => {
       // Tags that describe the mashup itself, not one of its songs.
-      const title = x.replace(/\s*[([][^)\]]*\b(mash ?up|bootleg mix|blend)\b[^)\]]*[)\]]/gi, '').replace(/\s*\*+$/, '').trim();
+      const title = x.replace(/\s*[([][^)\]]*\b(mash ?up|bootleg mix|blend)\b[^)\]]*[)\]]/gi, '').replace(/\s*(?<!\*)\*$/, '').trim();
       const own = title.match(/^(.+?)\s[-–—]\s(.+)$/); // "B - Y": the part names its own artist
       if (own) return { artist: own[1].trim(), title: own[2].trim() };
       return { artist: paired ? artists[i] : (i === 0 || !artists.length ? artists[0] || t.artist : t.artist), title };

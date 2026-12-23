@@ -297,5 +297,57 @@ const Catalog = (() => {
     }
   }
 
-  return { nameKey, search, findArtist, exactArtist, exactArtistCached, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
+  // Tracklists often censor titles: "Zeds Dead, GRiZ - Ec***** Of Soul". Find the artist's song whose title fits,
+  // each * standing for one hidden letter ("Ecstasy Of Soul"), or a run of them for a whole word if nothing fits
+  // letter for letter. Answers are kept between visits; '' means no song fits.
+  const censored = (s) => /[\p{L}\p{N}]\*|\*[\p{L}\p{N}]|\*{2,}/u.test(String(s || ''));
+  const UNC_KEY = 'crate.uncensor.v1';
+  let unc;
+  try { unc = JSON.parse(localStorage.getItem(UNC_KEY) || '{}'); } catch { unc = {}; }
+  const fold = (s) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim();
+  function fits(censoredTitle, loose) {
+    const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+    const body = fold(censoredTitle).split(/(\*+)/).map((p) => (!p.startsWith('*') ? esc(p)
+      : loose ? "[\\p{L}\\p{N}']+" : `[\\p{L}\\p{N}]{${p.length}}`)).join('');
+    return new RegExp(`^${body}$`, 'iu');
+  }
+  // The title as written, and without "(feat. ...)", the version tag or anything bracketed.
+  const titleForms = (t) => [...new Set([t, t.replace(/\s*[([](feat|ft|with)\b[^)\]]*[)\]]/gi, ''), t.replace(/\s*[([][^)\]]*[)\]]/g, ''),
+    t.replace(/\s+[-–—]\s+.*$/, '')].map(fold).filter(Boolean))];
+  async function uncensor(artist, title) {
+    if (!censored(title)) return null;
+    const k = `${nameKey(artist)}|${fold(title).toLowerCase()}`;
+    if (k in unc) return unc[k] || null;
+    const names = String(artist || '').split(/\s*(?:,|&|\bx\b|\bfeat\.?|\bft\.?|\bvs\.?)\s*/i).map((s) => s.trim()).filter(Boolean);
+    const keys = names.map(nameKey);
+    const byThem = (t) => keys.some((n) => nameKey(t.artist).includes(n) || n.includes(nameKey(t.artist)));
+    const visible = fold(title).split(' ').filter((w) => !w.includes('*')).join(' ');
+    const pick = (list) => {
+      const mine = list.filter(byThem);
+      for (const loose of [false, true]) {
+        const re = fits(title, loose);
+        const hit = mine.find((t) => titleForms(t.title).some((f) => re.test(f)));
+        if (hit) {
+          // Keep what the tracklist wrote around the hidden word ("(VIP)"), with the hidden letters filled in.
+          const f = titleForms(hit.title).find((x) => re.test(x));
+          return f === fold(hit.title) ? hit.title : f;
+        }
+      }
+      return null;
+    };
+    let found = null, failed = false;
+    const tries = [
+      () => search(`${names[0] || ''} ${visible}`.trim()).then((r) => r.tracks),
+      async () => { const id = await findArtist(names[0]); return id ? (await artistTop(id)).tracks : []; },
+      ...names.slice(1, 3).map((n) => () => search(`${n} ${visible}`.trim()).then((r) => r.tracks)),
+    ];
+    for (const tryIt of tries) {
+      try { found = pick(await tryIt()); } catch { failed = true; }
+      if (found) break;
+    }
+    if (found || !failed) { unc[k] = found || ''; try { localStorage.setItem(UNC_KEY, JSON.stringify(unc)); } catch { /* full */ } }
+    return found;
+  }
+
+  return { nameKey, censored, uncensor, search, findArtist, exactArtist, exactArtistCached, artistTop, discography, remixes, releaseTracks, youtube, youtubeLink, ytIdFrom, ytTrack, dzTrack };
 })();
