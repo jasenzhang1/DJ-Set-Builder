@@ -25,7 +25,7 @@ const Mashups = (() => {
   fab.title = 'Mashup ideas';
   fab.setAttribute('aria-label', 'Mashup ideas');
   fab.setAttribute('aria-expanded', 'false');
-  fab.innerHTML = '<span aria-hidden="true">💡</span><span class="mash-count" hidden></span>';
+  fab.innerHTML = '<span aria-hidden="true">💡</span>';
 
   const panel = document.createElement('section');
   panel.id = 'mash-panel';
@@ -50,7 +50,7 @@ const Mashups = (() => {
         <button class="btn primary small" type="submit">Save idea</button>
       </div>
     </form>
-    <div class="mash-foot small"><span class="muted" data-mash-saved></span><button type="button" class="link" data-mash-all>See all ideas →</button></div>
+    <div class="mash-foot small"><button type="button" class="link" data-mash-all>See all ideas →</button></div>
     <datalist id="mash-lib"></datalist>`;
 
   const form = $('.mash-form', panel);
@@ -124,10 +124,6 @@ const Mashups = (() => {
   }
   function render() {
     const all = Store.mashups();
-    const count = $('.mash-count', fab);
-    count.hidden = !all.length;
-    count.textContent = all.length;
-    $('[data-mash-saved]', panel).textContent = all.length ? `${all.length} idea${all.length === 1 ? '' : 's'} saved` : '';
     $('[data-mash-all]', panel).hidden = !all.length;
     // The full list lives on its own page (#mashups); the bubble stays a small notepad.
     const view = document.getElementById('view-mashups');

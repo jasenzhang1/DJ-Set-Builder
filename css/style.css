@@ -38,6 +38,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
   cursor: pointer; font: inherit; font-weight: 600;
 }
 .tab:hover { color: var(--text); background: var(--panel); }
+.tab .tl-short { display: none; }
 .tab.active { color: var(--text); background: var(--panel-2); }
 .pill { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; margin-left: 4px; }
 
@@ -186,6 +187,9 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
     border-radius: 10px; padding: 6px 2px; font-size: 10px; position: relative; white-space: nowrap; overflow: hidden;
   }
   .tab .ti { display: block; font-size: 20px; line-height: 1.1; }
+  .tab { padding: 6px 0; letter-spacing: -0.2px; }
+  .tab:has(.tl-short) .tl { display: none; }
+  .tab .tl-short { display: inline; }
   .tab.active { background: none; color: var(--accent); }
   .tab .pill { position: absolute; top: 0; right: calc(50% - 26px); margin: 0; }
 
@@ -894,10 +898,6 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 }
 .mash-fab:hover { transform: scale(1.07); border-color: var(--warn); }
 .mash-fab.open { border-color: var(--warn); background: #2a2716; }
-.mash-count {
-  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
-  border-radius: 999px; background: var(--warn); color: #111; font-size: 11px; font-weight: 700; display: grid; place-items: center;
-}
 body.has-player .mash-fab { bottom: calc(var(--tabs-h, 0px) + 86px); }
 /* a video or Spotify embed fills the bottom right: move the bubble to the left */
 body:has(#player-embed:not([hidden])) .mash-fab { right: auto; left: 20px; }
@@ -980,7 +980,7 @@ body.has-player .mash-panel { bottom: calc(var(--tabs-h, 0px) + 150px); max-heig
 .live-facts .badge.idea { color: var(--warn); }
 .live-idea { font-size: 12px; color: var(--warn); }
 @media (max-width: 900px) { .live-cols { grid-template-columns: 1fr; } }
-.mash-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; }
+.mash-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 10px; }
 .mash-viewhead { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
 .mash-viewhead input { flex: 1; max-width: 420px; }
 #view-mashups .link { background: none; border: 0; padding: 0; color: var(--accent-2); cursor: pointer; font: inherit; }
