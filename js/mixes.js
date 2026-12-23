@@ -114,8 +114,10 @@ const Mixes = (() => {
     if (/^\?+$/.test(s) || /^(id|unknown)$/i.test(s)) return { time, approx, artist: '', title: '', label, unknown: true, raw: s };
     const dash = s.search(/\s[-–—]\s/);
     if (dash < 0) return { time, approx, artist: '', title: s, label, unknown: false, raw: s };
-    const artist = s.slice(0, dash).trim();
-    const title = s.slice(dash + 3).trim();
+    // "K-Pop x EDM Intro w/ ODESZA - A Moment Apart": an intro or edit built on a song; the song's artist is after "w/".
+    const artist = s.slice(0, dash).trim().replace(/^.*\sw\/\s+/i, '');
+    // A trailing "*" marks an edit or mashup in many tracklists ("Ghost*"); it isn't part of the title.
+    const title = s.slice(dash + 3).trim().replace(/\s*\*+$/, '');
     const unknown = /^(\?+|id)$/i.test(title) || /^(\?+|id)$/i.test(artist);
     return { time, approx, artist, title, label, unknown, raw: s };
   }
@@ -123,17 +125,26 @@ const Mixes = (() => {
   // The songs inside a mashup, so each can be previewed and saved on its own.
   //   "A vs. B - X vs. Y (DJ Mashup)" -> A - X, B - Y
   //   "A - X vs. B - Y"               -> A - X, B - Y  (parsed as artist "A", title "X vs. B - Y")
-  // "A vs. B - X" is a collaboration credit, not a mashup: only a "vs." in the title splits.
+  //   "A - X x B - Y x C - Z"         -> A - X, B - Y, C - Z
+  // "A vs. B - X" is a collaboration credit, not a mashup: only a "vs." in the title splits. " x " also names
+  // collaborations ("Song x Song" can be one title), so it splits only when every song after it names its artist.
   const VS = /\s+vs\.?\s+/i;
+  const X = /\s+[x×]\s+/i;
   function mashupParts(t) {
-    if (!t || t.unknown || !VS.test(t.title || '')) return [];
-    const titles = t.title.split(VS).map((x) => x.trim()).filter(Boolean);
+    if (!t || t.unknown) return [];
+    const title0 = String(t.title || '').replace(/\s*\*+$/, '');
+    let titles = [];
+    if (VS.test(title0)) titles = title0.split(VS).map((x) => x.trim()).filter(Boolean);
+    else if (X.test(title0)) {
+      titles = title0.split(X).map((x) => x.trim()).filter(Boolean);
+      if (!titles.slice(1).every((x) => /\s[-–—]\s/.test(x))) return [];
+    }
     if (titles.length < 2) return [];
     const artists = String(t.artist || '').split(VS).map((x) => x.trim()).filter(Boolean);
     const paired = artists.length === titles.length;
     const parts = titles.map((x, i) => {
       // Tags that describe the mashup itself, not one of its songs.
-      const title = x.replace(/\s*[([][^)\]]*\b(mash ?up|bootleg mix|blend)\b[^)\]]*[)\]]/gi, '').trim();
+      const title = x.replace(/\s*[([][^)\]]*\b(mash ?up|bootleg mix|blend)\b[^)\]]*[)\]]/gi, '').replace(/\s*\*+$/, '').trim();
       const own = title.match(/^(.+?)\s[-–—]\s(.+)$/); // "B - Y": the part names its own artist
       if (own) return { artist: own[1].trim(), title: own[2].trim() };
       return { artist: paired ? artists[i] : (i === 0 || !artists.length ? artists[0] || t.artist : t.artist), title };

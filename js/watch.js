@@ -203,7 +203,7 @@ const Watch = (() => {
   }
   const regular = (t) => {
     if (!t || t.unknown) return t;
-    const title = withoutStem(t.title);
+    const title = withoutStem(String(t.title || '').replace(/\s*\*+$/, '')); // "Ghost*" in sets saved before the * was dropped
     return title && title !== t.title ? { ...t, title } : t;
   };
   function libFacts(t) {
