@@ -23,6 +23,7 @@
       <button class="tab" data-view="feed"><span class="ti">🔔</span><span class="tl">Feed</span> <span id="feed-count" class="pill" hidden>0</span></button>
       <button class="tab" data-view="mixes"><span class="ti">🎧</span><span class="tl">DJ Sets</span></button>
       <button class="tab" data-view="library"><span class="ti">♥</span><span class="tl">Library</span> <span id="lib-count" class="pill">0</span></button>
+      <button class="tab" data-view="live"><span class="ti">🧭</span><span class="tl">Live</span></button>
       <button class="tab" data-view="builder"><span class="ti">⚡</span><span class="tl">Set Builder</span></button>
       <button class="tab" data-view="sync"><span class="ti">☁</span><span class="tl">Connect</span></button>
     </nav>
@@ -169,6 +170,27 @@
         <p id="library-empty" class="empty">No tracks yet. Tap &#9825; on tracks in <b>Discover</b>, or use <b>+ Add track</b>.</p>
       </div>
       <p class="sheet-hint muted">Click a column header to sort, and choose columns with <b>Columns</b>. Type straight into BPM, Key, Camelot, Year, Album and the other text cells: a key like <code>Am</code> fills in <code>8A</code>, and the other way round. <span class="verified">✓</span> means the artists, year and album were checked against MusicBrainz; hover a value to see its source. A grey BPM is an estimate until Rekordbox's analysis replaces it. Click a title to edit or delete the track.</p>
+    </section>
+
+    <!-- LIVE -->
+    <section id="view-live" class="view">
+      <div class="view-head">
+        <div>
+          <h1>Live</h1>
+          <p class="muted">Choose your own adventure while you play. Tell it the song that's on and it shows where you can go next: lift the energy, hold it, or bring it down. Every pick is in a compatible key on the Camelot wheel and close in BPM, and your 💡 mashup ideas with that song come first. Tap a pick when you mix into it.</p>
+        </div>
+      </div>
+      <div class="panel live-controls">
+        <form id="live-search" class="live-search" autocomplete="off">
+          <input id="live-q" list="live-lib" placeholder="Song that's playing: artist or title" aria-label="Song that's playing">
+          <button class="btn primary">Start here</button>
+          <datalist id="live-lib"></datalist>
+        </form>
+        <label class="field">BPM range ± <input id="live-bpm" type="number" min="0" max="40" value="6"></label>
+        <label class="check"><input type="checkbox" id="live-clash"> Show key clashes</label>
+        <label class="check"><input type="checkbox" id="live-owned"> Only tracks in Rekordbox</label>
+      </div>
+      <div id="live-body"></div>
     </section>
 
     <!-- BUILDER -->
@@ -331,6 +353,7 @@
       <img id="pl-art" alt="" hidden>
       <div class="pl-meta"><b id="pl-title"></b><span id="pl-sub"></span></div>
       <button id="pl-toggle" class="pl-btn" aria-label="Play or pause"></button>
+      <button id="pl-live" class="btn small ghost pl-live" title="Find what to play next in Live">🧭 Next</button>
       <a id="pl-open" class="pl-open" target="_blank" rel="noopener"></a>
       <button id="pl-close" class="pl-x" aria-label="Close player">✕</button>
       <div id="pl-progress" class="pl-progress"><div id="pl-fill"></div></div>
@@ -550,6 +573,8 @@
   <script src="js/curator.js"></script>
   <script src="js/ask.js"></script>
   <script src="js/briefing.js"></script>
+  <script src="js/mashups.js"></script>
+  <script src="js/live.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

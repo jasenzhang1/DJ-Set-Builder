@@ -13,7 +13,7 @@ const Store = (() => {
   const listeners = [];
 
   function blank() {
-    return { version: 1, tracks: [], sets: [], crates: [], follows: [], savedMixes: [], myTags: structuredClone(DEFAULT_TAGS), updatedAt: new Date().toISOString() };
+    return { version: 1, tracks: [], sets: [], crates: [], follows: [], savedMixes: [], mashups: [], myTags: structuredClone(DEFAULT_TAGS), updatedAt: new Date().toISOString() };
   }
 
   function load() {
@@ -315,6 +315,22 @@ const Store = (() => {
     save();
   }
 
+  // Mashup ideas jotted down from the 💡 bubble: two or more songs that might work together.
+  // Deleted ids are remembered so a merge with another device doesn't bring them back.
+  const mashups = () => (state.mashups = state.mashups || []);
+  function saveMashup(m) {
+    const now = new Date().toISOString();
+    const old = mashups().find((x) => x.id === m.id);
+    if (old) Object.assign(old, m, { updatedAt: now });
+    else mashups().unshift({ ...m, id: m.id || uid(), createdAt: now });
+    save();
+  }
+  function removeMashup(id) {
+    state.mashups = mashups().filter((x) => x.id !== id);
+    state.deletedMashups = [...new Set([...(state.deletedMashups || []), id])];
+    save();
+  }
+
   // ---- My Tag ----
   const groups = () => (state.myTags = state.myTags || structuredClone(DEFAULT_TAGS));
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -428,6 +444,10 @@ const Store = (() => {
     }
     for (const a of data.follows || []) if (!isFollowing(a.id)) follows().push(a);
     for (const m of data.savedMixes || []) if (!isMixSaved(m.url)) savedMixes().push(m);
+    state.deletedMashups = [...new Set([...(state.deletedMashups || []), ...(data.deletedMashups || [])])];
+    const gone = new Set(state.deletedMashups);
+    for (const m of data.mashups || []) if (!mashups().some((x) => x.id === m.id)) mashups().push(m);
+    state.mashups = mashups().filter((m) => !gone.has(m.id)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     for (const g of data.myTags || []) for (const t of g.tags || []) if (!tagExists(t)) {
       let mine = groups().find((x) => x.group === g.group);
       if (!mine) { mine = { group: g.group, tags: [] }; groups().push(mine); }
@@ -460,7 +480,7 @@ const Store = (() => {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey, remixersIn, creditRemixers,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
-    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, replaceAll, merge, reload, uid,
+    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, mashups, saveMashup, removeMashup, replaceAll, merge, reload, uid,
     radarSkip, radarShown,
     taste, addTaste, removeTaste, removeTasteFor, clearTaste,
   };

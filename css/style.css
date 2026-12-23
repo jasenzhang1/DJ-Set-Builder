@@ -883,3 +883,100 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 /* Artist names link to a Discover search: look like text until hovered. */
 .artist-link { color: inherit; text-decoration: none; cursor: pointer; }
 .artist-link:hover, .artist-link:focus-visible { color: var(--accent-2); text-decoration: underline; }
+
+/* ---------- 💡 mashup ideas bubble ---------- */
+.mash-fab {
+  position: fixed; right: 20px; bottom: calc(var(--tabs-h, 0px) + 20px); z-index: 40;
+  width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--panel-2); font-size: 24px; line-height: 1; cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); display: grid; place-items: center;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.mash-fab:hover { transform: scale(1.07); border-color: var(--warn); }
+.mash-fab.open { border-color: var(--warn); background: #2a2716; }
+.mash-count {
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: var(--warn); color: #111; font-size: 11px; font-weight: 700; display: grid; place-items: center;
+}
+body.has-player .mash-fab { bottom: calc(var(--tabs-h, 0px) + 86px); }
+/* a video or Spotify embed fills the bottom right: move the bubble to the left */
+body:has(#player-embed:not([hidden])) .mash-fab { right: auto; left: 20px; }
+body:has(#player-embed:not([hidden])) .mash-panel { right: auto; left: 20px; }
+.mash-panel {
+  position: fixed; right: 20px; bottom: calc(var(--tabs-h, 0px) + 84px); z-index: 41;
+  width: min(400px, calc(100vw - 24px)); max-height: min(72vh, 640px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); padding: 12px 14px;
+}
+body.has-player .mash-panel { bottom: calc(var(--tabs-h, 0px) + 150px); max-height: min(60vh, 560px); }
+.mash-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.mash-form { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.mash-songs { display: grid; gap: 6px; }
+.mash-song { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; align-items: center; }
+.mash-x { color: var(--warn); font-weight: 700; text-align: center; }
+.mash-form textarea { resize: vertical; min-height: 44px; }
+.mash-source { display: flex; gap: 6px; }
+.mash-source input { flex: 1; min-width: 0; }
+.mash-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.mash-row.end { justify-content: flex-end; }
+.mash-listhead { padding-top: 10px; }
+.mash-listhead input { width: 100%; }
+.mash-list { list-style: none; margin: 0; padding: 0; }
+.mash-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mash-item:last-child { border-bottom: 0; }
+.mash-item.tried { opacity: 0.7; }
+.mash-tracks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mash-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mash-track + .mash-track::before { content: '×'; color: var(--warn); font-weight: 700; margin: 0 -2px 0 2px; }
+.mash-track .play { width: 28px; height: 28px; flex: none; }
+.mash-track .play::before { border-width: 6px 0 6px 10px; }
+.mash-track > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mash-note { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; }
+.mash-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.mash-acts { display: flex; gap: 10px; }
+.mash-panel .link, .live-trail .link { background: none; border: 0; padding: 0; color: var(--accent-2); cursor: pointer; font: inherit; }
+.mash-panel .link.danger { color: #ff6b6b; }
+.mash-empty { padding: 12px 0; }
+@media (max-width: 760px) {
+  .mash-fab { right: 14px; width: 48px; height: 48px; }
+  .mash-panel { right: 12px; left: 12px; width: auto; }
+  body:has(#player-embed:not([hidden])) .mash-panel { left: 12px; }
+}
+
+/* ---------- Live: choose your own adventure ---------- */
+.pl-live { flex: none; }
+.live-controls { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.live-search { display: flex; gap: 8px; flex: 1 1 320px; }
+.live-search input { flex: 1; min-width: 0; }
+.live-controls .field input { width: 80px; }
+.live-now-head { display: flex; align-items: center; gap: 14px; }
+.live-now-head .tmeta { flex: 1; }
+.live-now-head .tmeta b { font-size: 18px; }
+.live-now-facts { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+.live-now-facts b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.live-keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 0; }
+.keychip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.live-trail { margin-top: 10px; line-height: 1.9; }
+.live-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.live-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.live-col { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; border-top: 3px solid var(--line); }
+.live-col h3, .live-ideas h3 { margin: 0; font-size: 15px; }
+.live-col > p { margin: 2px 0 8px; }
+.live-up { border-top-color: var(--anthem); }
+.live-hold { border-top-color: var(--accent-2); }
+.live-down { border-top-color: var(--other); }
+.live-ideas { border-color: rgba(255, 204, 77, 0.45); }
+.live-col ul, .live-ideas ul { list-style: none; margin: 0; padding: 0; }
+.live-pick { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border-radius: 8px; }
+.live-pick:hover, .live-pick:has(.play[data-state=playing]) { background: var(--panel-2); }
+.live-pick.clash { opacity: 0.65; }
+.live-pick .play { width: 32px; height: 32px; flex: none; margin-top: 2px; }
+.live-go { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; background: none; border: 0; color: var(--text); padding: 0; cursor: pointer; font: inherit; }
+.live-go b, .live-go > .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-go:hover b { color: var(--accent-2); }
+.live-facts { font-size: 12px; color: var(--muted); }
+.live-facts .badge.ok { color: var(--accent-2); }
+.live-facts .badge.clash { color: #ff6b6b; }
+.live-facts .badge.idea { color: var(--warn); }
+.live-idea { font-size: 12px; color: var(--warn); }
+@media (max-width: 900px) { .live-cols { grid-template-columns: 1fr; } }

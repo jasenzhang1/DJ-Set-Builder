@@ -137,6 +137,7 @@
     if (name === 'builder') { renderSavedSets(); fillSetTagSelect(); }
     if (name === 'mixes') showMixes();
     if (name === 'ask') Ask.show();
+    if (name === 'live') Live.show();
     if (name === 'sync') { $('#gist-id').value = CrateSync.gistId; $('#gist-token').value = CrateSync.token; if (Player.settings.ytKey) testYouTube(); }
     location.hash = name;
   }
@@ -2450,6 +2451,13 @@
     if (st.status === 'playing') Player.pause(); else if (st.status === 'paused') Player.resume();
   });
   $('#pl-close').addEventListener('click', () => Player.stop());
+  // The song that's playing becomes the start of a Live path.
+  $('#pl-live').addEventListener('click', () => {
+    const t = Player.state.track;
+    if (!t) return;
+    Live.start(Store.findByFingerprint(t) || t);
+    showView('live');
+  });
   $('#pl-progress').addEventListener('click', (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     Player.seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
@@ -2564,7 +2572,7 @@
     const data = JSON.parse(remote);
     const s = Store.state;
     // A device with nothing saved yet just takes the synced library, as it is.
-    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length && !(s.savedMixes || []).length) return remote;
+    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length && !(s.savedMixes || []).length && !(s.mashups || []).length) return remote;
     // Both sides changed: keep this device's edits and add what only the other device has.
     Store.merge(data);
     return localStorage.getItem('crate.v1');
@@ -2588,6 +2596,18 @@
     Store.reload();
     refreshAll();
   });
+  // The 💡 bubble for mashup ideas, on every tab. "This set" fills in the set you're watching or reading.
+  Mashups.init({
+    toast,
+    afterRender: syncPlayButtons,
+    context: () => {
+      const label = (m) => m && { title: m.title || [m.dj, m.event].filter(Boolean).join(' @ '), url: m.url || '' };
+      if (Watch.set && $('#view-watch')?.classList.contains('active')) return label(Watch.set);
+      if (mixStarted && mix.open && $('#view-mixes').classList.contains('active') && !$('#mix-detail').hidden) return label(mix.open);
+      return null;
+    },
+  });
+  Live.init({ toast, afterRender: syncPlayButtons });
   CrateSync.start();
   updateCount();
   loadIndex();
@@ -2599,7 +2619,7 @@
     showView('sync');
   });
   const start = location.hash.slice(1);
-  if (['discover', 'ask', 'feed', 'mixes', 'library', 'builder', 'sync'].includes(start)) showView(start);
+  if (['discover', 'ask', 'feed', 'mixes', 'library', 'live', 'builder', 'sync'].includes(start)) showView(start);
   else if (start.startsWith('watch/')) openWatchFromHash();
   // Fill in info for saved tracks that haven't been looked up yet.
   setTimeout(() => autoFill(), 1500);
