@@ -1,0 +1,430 @@
+{
+  "day": "2026-12-24",
+  "at": "2026-12-24T06:07:23-08:00",
+  "data": {
+    "headline": "Quiet pre-Christmas week: Solomun's Killers remix and Kaytranada's Madonna remix lead new music while afro house remixes keep flooding YouTube",
+    "summary": "Christmas Eve is thin for fresh releases, so the newest confirmed drops are from last Friday (Dec 18) and the freshest action is on YouTube, where afro house remixes of pop, rap and R&B hits keep landing daily. The most-played tracks in recent big sets (1001tracklists, Tomorrowland Thailand) are mostly 2026 club records, led by DANGER DANGER. This briefing isn't personalized yet because no library link has been set.",
+    "new_drops": [
+      {
+        "artist": "Madonna",
+        "title": "School (KAYTRANADA Remix)",
+        "type": "remix",
+        "date": "2026-12-18",
+        "why": "Kaytranada's official remix of the Confessions II track on Warner.",
+        "source": "https://www.justjared.com/2026/12/18/madonna-school-kaytranada-remix/"
+      },
+      {
+        "artist": "The Killers",
+        "title": "Somebody Told Me (Solomun Remix)",
+        "type": "remix",
+        "date": "2026-12-18",
+        "why": "Solomun's tech house rework on Island Records, his EDC Las Vegas closer since May; it is also among the most-played tracks on 1001tracklists this week.",
+        "source": "https://edmidentity.com/2026/12/19/solomun-somebody-told-me-killers-remix/"
+      },
+      {
+        "artist": "Fred again..",
+        "title": "Lights Burn (Sidhu tour version)",
+        "type": "single",
+        "date": "2026-12-18",
+        "why": "New version with the late Sidhu Moose Wala's vocals, produced by Steel Banglez and released after Fred's India tour; the Punjabi vocal is already being flipped into afro house remixes on YouTube.",
+        "source": "https://mixmag.net/read/new-music-on-our-radar-this-week-fred-again-clara-dj-slugo-news"
+      },
+      {
+        "artist": "SIDEPIECE",
+        "title": "Can I Ride (Remixes)",
+        "type": "ep",
+        "date": "2026-12-18",
+        "why": "Official remix package for the tech house hit Can I Ride; handy for fresh options on a track crowds already know.",
+        "source": "https://www.deezer.com/album/1173499862"
+      },
+      {
+        "artist": "Illenium",
+        "title": "ODYSSEY (Remixes)",
+        "type": "album",
+        "date": "2026-12-18",
+        "why": "Remix album of Illenium's ODYSSEY, out Dec 18 per Deezer; melodic bass and festival edits for peak-time sets.",
+        "source": "https://www.deezer.com/album/1168065952"
+      },
+      {
+        "artist": "EXECORE",
+        "title": "DREAMS",
+        "type": "single",
+        "date": "2026-12-18",
+        "why": "House track on MOROTUNE, a mainly afro house label, from Magnetic's roundup of underground house that dropped Dec 18; the label has another EXECORE release due Dec 26.",
+        "source": "https://magneticmag.com/2026/12/underground-house-releases-december-18-2026/"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "Dom Dolla & Solomun & Skepta",
+        "title": "DANGER DANGER",
+        "type": "trend",
+        "date": "",
+        "why": "No. 1 most-heard track on 1001tracklists over the last five days; also in the Tomorrowland Thailand most-played list. Out since Oct 2 on Three Six Zero.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "G-POL & MORTEN",
+        "title": "We Don't Need",
+        "type": "trend",
+        "date": "",
+        "why": "No. 2 most-heard track in sets on 1001tracklists over the last five days.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "IDEMI",
+        "title": "Feel The Power",
+        "type": "trend",
+        "date": "",
+        "why": "No. 3 on 1001tracklists' most-heard list this week and featured in Beatportal's Tahoe Live artist round-up.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Larry Latenight",
+        "title": "Addicted",
+        "type": "trend",
+        "date": "",
+        "why": "No. 4 on 1001tracklists' most-heard list and a Tomorrowland Thailand most-played track.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Goom Gum",
+        "title": "Just Be Good To Me",
+        "type": "trend",
+        "date": "",
+        "why": "No. 5 on 1001tracklists' most-heard list this week.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Chicago",
+        "title": "Street Player (ESSED Remix)",
+        "type": "trend",
+        "date": "",
+        "why": "A house remix of the Chicago classic sitting at No. 6 on 1001tracklists' most-heard list.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Prospa & Cloonee & Sybil",
+        "title": "Free Your Mind",
+        "type": "trend",
+        "date": "",
+        "why": "Still in heavy rotation in sets (No. 7 this week); a safe peak-time crowd-pleaser built on a Sybil vocal.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Argy & Volkoder",
+        "title": "Night Groove",
+        "type": "trend",
+        "date": "",
+        "why": "No. 8 most-heard track on 1001tracklists this week.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "The Killers",
+        "title": "Somebody Told Me (Solomun Remix)",
+        "type": "trend",
+        "date": "2026-12-18",
+        "why": "No. 9 most-heard track on 1001tracklists and just released officially.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Dimitri Vegas & Bountyhunter & BRANDON",
+        "title": "Woops",
+        "type": "trend",
+        "date": "",
+        "why": "No. 10 on 1001tracklists' most-heard list and a Tomorrowland Thailand most-played track.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Justice feat. Tame Impala, SZA & King Gizzard & The Lizard Wizard",
+        "title": "Flower In A Hurricane",
+        "type": "trend",
+        "date": "",
+        "why": "Topped Beatportal's list of most-played tracks from Tomorrowland Thailand.",
+        "source": "https://www.beatportal.com/articles/1770894-see-the-10-most-played-tracks-from-tomorrowland-thailand"
+      },
+      {
+        "artist": "Anyma & Volkoder",
+        "title": "Other Dimension",
+        "type": "trend",
+        "date": "",
+        "why": "One of the most-played tracks at Tomorrowland Thailand; a melodic techno main-room staple.",
+        "source": "https://www.beatportal.com/articles/1770894-see-the-10-most-played-tracks-from-tomorrowland-thailand"
+      },
+      {
+        "artist": "HUGEL, Ultra Naté & Imael Angel",
+        "title": "Movin' To The Sun",
+        "type": "trend",
+        "date": "",
+        "why": "Among the most-played tracks from Tomorrowland Thailand; a vocal house crowd-pleaser.",
+        "source": "https://www.beatportal.com/articles/1770894-see-the-10-most-played-tracks-from-tomorrowland-thailand"
+      },
+      {
+        "artist": "Kevin de Vries & MEDUZA",
+        "title": "7 Days",
+        "type": "trend",
+        "date": "",
+        "why": "Most-played at Tomorrowland Thailand, per Beatportal.",
+        "source": "https://www.beatportal.com/articles/1770894-see-the-10-most-played-tracks-from-tomorrowland-thailand"
+      },
+      {
+        "artist": "ARTBAT & David Guetta feat. Gotye & Kimbra",
+        "title": "Somebody That I Used To Know (ARTBAT x David Guetta Mix)",
+        "type": "trend",
+        "date": "",
+        "why": "The ARTBAT x Guetta mix of the Gotye hit is one of Tomorrowland Thailand's most-played tracks.",
+        "source": "https://www.beatportal.com/articles/1770894-see-the-10-most-played-tracks-from-tomorrowland-thailand"
+      }
+    ],
+    "remixes": [
+      {
+        "artist": "AFRODIC (Jorja Smith, Major League DJz)",
+        "title": "Come With Me (Dabittan, CVALM, Lestö Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-23",
+        "why": "Fresh afro house remix of the Jorja Smith and Major League DJz amapiano cut, from the channel posting a new afro house flip daily.",
+        "source": "https://www.youtube.com/watch?v=5h1nKv-FzIM"
+      },
+      {
+        "artist": "AFRODIC (Drake, Central Cee)",
+        "title": "Which One (Skibo & Sitze Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-21",
+        "why": "Afro house take on the Drake and Central Cee rap hit, useful for a hip-hop-to-house bridge.",
+        "source": "https://www.youtube.com/watch?v=QjrZUVyxDoM"
+      },
+      {
+        "artist": "AFRODIC (Timbaland)",
+        "title": "The Way I Are (Heliograph Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-20",
+        "why": "Afro house flip of a 2007 pop-rap classic; gets recognition fast on the floor.",
+        "source": "https://www.youtube.com/watch?v=KjFAaPjdPms"
+      },
+      {
+        "artist": "AFRODIC (Arash, Helena)",
+        "title": "Broken Angel (Waxel Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-18",
+        "why": "Afro house remix of the 2010 Eurodance hit; the most-viewed of this channel's current batch (about 4,300 views).",
+        "source": "https://www.youtube.com/watch?v=ogrEveivk1M"
+      },
+      {
+        "artist": "Chris Bessy (HUGEL, Topic, Arash feat. Daecolm)",
+        "title": "I Adore You (Chris Bessy Remix)",
+        "type": "remix",
+        "date": "2026-12-23",
+        "why": "Melodic remix of the HUGEL x Topic x Arash single, about 1,600 views in its first day.",
+        "source": "https://www.youtube.com/watch?v=FPP0qtsHMXE"
+      },
+      {
+        "artist": "CAMBOY (Lady Gaga & Chappell Roan)",
+        "title": "Vanish Into You x Good Luck Babe (CAMBOY Mashup)",
+        "type": "mashup",
+        "date": "2026-12-23",
+        "why": "Pop-and-pop mashup pairing two current Lady Gaga and Chappell Roan favourites, from the channel's daily Gaga series.",
+        "source": "https://www.youtube.com/watch?v=E8qFwvBfxhk"
+      },
+      {
+        "artist": "CAMBOY (Lady Gaga & FISHER)",
+        "title": "Killah x It's A Killa (CAMBOY Mashup)",
+        "type": "mashup",
+        "date": "2026-12-22",
+        "why": "Mashup that blends the Gaga song with the FISHER tech house cut, a ready-made club bridge.",
+        "source": "https://www.youtube.com/watch?v=vtG8TjPOglA"
+      },
+      {
+        "artist": "CAMBOY (Lady Gaga)",
+        "title": "Abracadabra x ScheiBe (CAMBOY Mashup)",
+        "type": "mashup",
+        "date": "2026-12-20",
+        "why": "Mashup of two Gaga dance tracks; about 750 views, the most of the channel's recent batch.",
+        "source": "https://www.youtube.com/watch?v=ybwQy9a0exc"
+      },
+      {
+        "artist": "J'ΛIMΞ TRΛNCΞ (Tiësto & FORS)",
+        "title": "Bring Me To Life (Mark Sherry Bootleg Remix)",
+        "type": "remix",
+        "date": "2026-12-23",
+        "why": "Trance bootleg of the Tiësto and FORS track, posted by a trance upload channel; about 1,600 views in a day.",
+        "source": "https://www.youtube.com/watch?v=PbWWu40lWdc"
+      }
+    ],
+    "edits": [
+      {
+        "artist": "Thaddeus X (Peter Murphy)",
+        "title": "Strange Kind Of Love (Thaddeus X ReEdit)",
+        "type": "edit",
+        "date": "2026-12-23",
+        "why": "Electro-leaning club re-edit of the Peter Murphy classic, free via Hypeddit on Last Cat On Earth.",
+        "source": "https://electronicgroove.com/thaddeus-x-share-two-peter-murphy-reworks-as-free-downloads/"
+      },
+      {
+        "artist": "Thaddeus X (Peter Murphy)",
+        "title": "Strange Kind Of Love (Late Nite ReEdit)",
+        "type": "edit",
+        "date": "2026-12-23",
+        "why": "The techno-oriented companion re-edit, also a free download.",
+        "source": "https://electronicgroove.com/thaddeus-x-share-two-peter-murphy-reworks-as-free-downloads/"
+      }
+    ],
+    "asian": [
+      {
+        "artist": "ILLIT",
+        "title": "You're Under Arrest",
+        "type": "trend",
+        "date": "2026-12-19",
+        "why": "Whistle-hook dance challenge has spread to idols and actors, including North West; No. 61 on Billboard Global 200 and No. 30 Global Excl. US, top 3 on Japan's YouTube Shorts chart. The hook is an easy house or tech house edit.",
+        "source": "https://sports.khan.co.kr/en/article/202612160938007"
+      },
+      {
+        "artist": "CORTIS",
+        "title": "REDRED",
+        "type": "trend",
+        "date": "2026-12-11",
+        "why": "TikTok's No. 9 global song of 2026, the highest for a K-pop track, with 4.9M videos; the group topped TikTok's global artist ranking and hit 20M followers. Fast tempo and a dance-practice version that pairs with any uptempo track, so it suits mashups.",
+        "source": "https://sports.khan.co.kr/en/article/202612111728007"
+      },
+      {
+        "artist": "KATSEYE",
+        "title": "Animal",
+        "type": "trend",
+        "date": "2026-12-19",
+        "why": "20th straight week on the Hot 100 (No. 72) and a new Pop Airplay peak of No. 3; the group's Wildworld Tour starts in Asia and Oceania in January.",
+        "source": "https://sports.khan.co.kr/en/article/202612161046007"
+      },
+      {
+        "artist": "BIGBANG",
+        "title": "GiiiRIP",
+        "type": "single",
+        "date": "2026-11-20",
+        "why": "Up four to No. 5 on Soompi's K-pop chart (December week 3); a hype track from the group's 20th-anniversary run.",
+        "source": "https://www.soompi.com/article/1896698wpp/soompis-k-pop-music-chart-2026-december-week-3"
+      },
+      {
+        "artist": "ATEEZ",
+        "title": "BAD",
+        "type": "single",
+        "date": "",
+        "why": "Biggest top-10 climber on Soompi's December week 3 K-pop chart, from 14 to 9.",
+        "source": "https://www.soompi.com/article/1896698wpp/soompis-k-pop-music-chart-2026-december-week-3"
+      },
+      {
+        "artist": "Ado",
+        "title": "Ado's Utattemita Album 2",
+        "type": "album",
+        "date": "2026-12-22",
+        "why": "Second cover album from the Japanese singer, listed on Deezer on Dec 22; vocal-forward J-pop covers with plenty of material for remixers.",
+        "source": "https://www.deezer.com/album/1170525432"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "BICEP",
+        "title": "SLUG",
+        "type": "album",
+        "date": "2027-01-29",
+        "why": "Dance duo's new album, listed in Official Charts' 2027 album calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "George FitzGerald",
+        "title": "Lima Romeo",
+        "type": "album",
+        "date": "2027-02-12",
+        "why": "House/electronic album, listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Everything But The Girl",
+        "title": "Blue Reservoir",
+        "type": "album",
+        "date": "2027-02-19",
+        "why": "New album from the duo behind the dance-floor favourite 'Missing'; listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Martin Garrix",
+        "title": "MARTY",
+        "type": "album",
+        "date": "2027-03-05",
+        "why": "Debut pop album on STMPD/Darkroom with U2, Ed Sheeran, Madonna and Aitana.",
+        "source": "https://www.bandwagon.asia/articles/martin-garrix-announces-debut-pop-album-marty-featuring-u2-ed-sheeran-madonna-aitana"
+      },
+      {
+        "artist": "Orbital",
+        "title": "Other",
+        "type": "album",
+        "date": "2027-03-19",
+        "why": "New Orbital album, listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Kruder & Dorfmeister",
+        "title": "INSIDE",
+        "type": "album",
+        "date": "2027-04-16",
+        "why": "K&D's new album, listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Purple Disco Machine",
+        "title": "COSMOTROPIA",
+        "type": "album",
+        "date": "2027-04-30",
+        "why": "Fourth album, announced Oct 2 with lead single 'Test My Luck' (with Meek); a European tour follows.",
+        "source": "https://www.volksstimme.de/panorama/purple-disco-machine-kundigt-neues-album-an-4330477"
+      },
+      {
+        "artist": "DJ Slugo",
+        "title": "CHICAGO",
+        "type": "album",
+        "date": "2027-01-29",
+        "why": "Vinyl-only album on Subterranean Playhouse Records, in numbered colour and black vinyl; pre-orders are open.",
+        "source": "https://mixmag.net/read/new-music-on-our-radar-this-week-fred-again-clara-dj-slugo-news"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "Bob Sinclar opens a $6,000+ remix contest for 'Fuk Dat' with Diva Avari",
+        "type": "news",
+        "date": "2026-12-22",
+        "why": "Stems and entry via LabelRadar, Sinclar judges, 126 BPM in B-flat minor, deadline Jan 16, 2027; uploading to streaming disqualifies entries.",
+        "source": "https://www.beatportal.com/articles/1770834-remix-bob-sinclars-fuk-dat-for-a-chance-to-win-over-6-000-in-prizes"
+      },
+      {
+        "artist": "",
+        "title": "Sadiq Khan introduces London's first citywide nightlife licensing policy",
+        "type": "news",
+        "date": "2026-12-22",
+        "why": "All London councils must now follow City Hall's nightlife guidelines, which are meant to give venues more flexibility and support small clubs.",
+        "source": "https://mixmag.net/read/sadiq-khan-introduces-new-london-wide-nightlife-licensing-policy-news"
+      },
+      {
+        "artist": "",
+        "title": "Broadwick Live ends music programming at London's DRUMSHEDS after Kaytranada on Jan 2",
+        "type": "news",
+        "date": "2026-12-14",
+        "why": "Final events are Carl Cox on Dec 20 and Kaytranada on Jan 2; the surrounding area is being redeveloped.",
+        "source": "https://mixmag.net/read/broadwick-live-music-programming-end-london-drumsheds-2027-news"
+      },
+      {
+        "artist": "",
+        "title": "Thomas Bangalter to guest-curate Kyotophonie in Kyoto, Apr 17 to May 16, 2027",
+        "type": "news",
+        "date": "2026-12-09",
+        "why": "The former Daft Punk member will curate installations and an opening event at the biannual festival.",
+        "source": "https://mixmag.net/read/daft-punk-thomas-bangalter-curate-japanese-music-festival-news"
+      },
+      {
+        "artist": "",
+        "title": "KATSEYE's Wildworld Tour covers Asia and Oceania from January to March 2027",
+        "type": "news",
+        "date": "2026-12-16",
+        "why": "First standalone Korean show is at KSPO Dome on Feb 4; festival slots include Lollapalooza India.",
+        "source": "https://sports.khan.co.kr/en/article/202612161046007"
+      }
+    ]
+  }
+}
