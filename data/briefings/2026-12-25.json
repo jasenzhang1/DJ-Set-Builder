@@ -1,0 +1,365 @@
+{
+  "day": "2026-12-25",
+  "at": "2026-12-25T06:09:18-08:00",
+  "data": {
+    "headline": "A 2013 K-pop flop, BESTie's 'Love Options', is now a global chart-topper off a TikTok mashup, while Eran Hersh owns the Beatport top 4",
+    "summary": "Christmas Day is quiet on the release front, so the shape of the day is charts and remixes: Beatport's global chart is led by HUGEL & SOLTO and a run of Eran Hersh tracks, and Afro house remixes of pop and R&B keep landing daily. Asian pop is feeding dance floors via mashups (Lemon Tang x Heavy Serenade, BESTie's Love Options). Several press and store sites were unreachable today, so new drops and edits are thin.",
+    "new_drops": [
+      {
+        "artist": "Armin van Buuren",
+        "title": "ASOT 1309 - A State of Trance Episode 1309 (Top 50 of 2026)",
+        "type": "album",
+        "date": "2026-12-24",
+        "why": "Armin's year-end Top 50 countdown episode, dated Dec 24 on Deezer. It is also the most-viewed tracklist on 1001Tracklists right now, so it is a quick way to see which 2026 trance and progressive tracks the scene rates highest.",
+        "source": "https://www.deezer.com/album/1177043131"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "HUGEL & SOLTO",
+        "title": "Jamaican (Bam Bam) [Extended Mix]",
+        "type": "trend",
+        "date": "2026-03-09",
+        "why": "Back at #1 on Beatport's global chart for the week of Dec 24, nine months after release. A safe peak-time Latin-tinged house tune.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "Eran Hersh & Tekkman & DJ Freespirit",
+        "title": "House Music",
+        "type": "trend",
+        "date": "2026-12-11",
+        "why": "Released Dec 11 and already #2 on Beatport's global chart for the week of Dec 24. Eran Hersh also holds #3 and #4 on the same chart.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "Eran Hersh & Aycond & NOTHANKYOU",
+        "title": "Sambei",
+        "type": "trend",
+        "date": "",
+        "why": "#3 on Beatport's global chart for the week of Dec 24, part of an Eran Hersh run at the top.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "Eran Hersh & ROYO & Vox (IL)",
+        "title": "Stay With Energy (Extended Mix)",
+        "type": "trend",
+        "date": "",
+        "why": "#4 on Beatport's global chart for the week of Dec 24.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "Oxia",
+        "title": "Domino",
+        "type": "trend",
+        "date": "",
+        "why": "#5 on Beatport's global chart for the week of Dec 24, a melodic and driving option for a build.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "JUNO (DE) & jasper.wav",
+        "title": "Motel Room (feat. jasper.wav)",
+        "type": "trend",
+        "date": "",
+        "why": "Chart mover at #7 on Beatport's global chart for the week of Dec 24.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "&ME & Rampa & Adam Port & Keinemusik & chuala",
+        "title": "Say What",
+        "type": "trend",
+        "date": "",
+        "why": "Keinemusik-family collaboration sitting at #11 on Beatport's global chart for the week of Dec 24.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "Caiiro & Salif Keita",
+        "title": "Madan",
+        "type": "trend",
+        "date": "2026-10-09",
+        "why": "Afro house with Salif Keita's vocal, #12 on Beatport's global chart for the week of Dec 24. Fits warm-up and sunset sets.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "HEIFEZ & Annie Sollange",
+        "title": "Pura Felicidad (Extended Mix)",
+        "type": "trend",
+        "date": "",
+        "why": "#13 on Beatport's global chart for the week of Dec 24.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "Jerry Ropero & HUGEL & Mijangos & Jesús Fernández",
+        "title": "CORAÇAO",
+        "type": "trend",
+        "date": "",
+        "why": "#15 on Beatport's global chart for the week of Dec 24, a latin house crossover.",
+        "source": "https://soundcharts.com/fr/charts/beatport/worldwide"
+      },
+      {
+        "artist": "X CLUB. & Kettama",
+        "title": "Heaven Knows",
+        "type": "trend",
+        "date": "2026-12-10",
+        "why": "Released Dec 10 and picked as one of Clash's top new tunes of December. A UK club-leaning track for breaks and techno-adjacent sets.",
+        "source": "https://www.clashmusic.com/features/tara-kumars-top-new-tunes-december-2026/"
+      },
+      {
+        "artist": "Goom Gum",
+        "title": "Just Be Good To Me",
+        "type": "trend",
+        "date": "",
+        "why": "Now the most-heard track on 1001Tracklists over the last 5 days, ahead of last week's #1.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Dom Dolla & Solomun & Skepta",
+        "title": "DANGER DANGER",
+        "type": "trend",
+        "date": "2026-10-02",
+        "why": "#2 most-heard track on 1001Tracklists over the last 5 days, so it is still getting dropped in big sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Dimitri Vegas & Bountyhunter & BRANDON",
+        "title": "Woops",
+        "type": "trend",
+        "date": "",
+        "why": "#3 most-heard on 1001Tracklists over the last 5 days.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "G-POL & MORTEN",
+        "title": "We Don't Need",
+        "type": "trend",
+        "date": "",
+        "why": "#4 most-heard on 1001Tracklists over the last 5 days.",
+        "source": "https://www.1001tracklists.com/"
+      }
+    ],
+    "remixes": [
+      {
+        "artist": "AFRODIC (Sade)",
+        "title": "Smooth Operator (Jay Dizzle & Howard Hill Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-24",
+        "why": "Afro house flip of a Sade classic, uploaded Dec 24. Easy crowd-recognition for a warm-up or lounge set.",
+        "source": "https://www.youtube.com/watch?v=6LCM_XhtU-w"
+      },
+      {
+        "artist": "AFRODIC (Tyla)",
+        "title": "Water (Sider (GR) Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-22",
+        "why": "Afro house remix of Tyla's 'Water' with 3.4K views in its first days.",
+        "source": "https://www.youtube.com/watch?v=Em3KVFnvDzo"
+      },
+      {
+        "artist": "ALSA (2Pac)",
+        "title": "Pain (ALSA Remix)",
+        "type": "remix",
+        "date": "2026-12-20",
+        "why": "Deep house remix of 2Pac's 'Pain' that has passed 70K views in five days, the biggest of this week's uploads I checked.",
+        "source": "https://www.youtube.com/watch?v=2xuRok2kiA0"
+      },
+      {
+        "artist": "Illumi Music (SIDEPIECE ft. 95 South)",
+        "title": "Can I Ride (BRANDON Extended Remix)",
+        "type": "remix",
+        "date": "2026-12-19",
+        "why": "Tech house extended remix at 33K views. The channel's upload that is getting the most traction.",
+        "source": "https://www.youtube.com/watch?v=5CM0Vv1z72I"
+      },
+      {
+        "artist": "Illumi Music (SIDEPIECE ft. 95 South)",
+        "title": "Can I Ride (HNTR Remix)",
+        "type": "remix",
+        "date": "2026-12-24",
+        "why": "Bass house take on the same track, uploaded Dec 24.",
+        "source": "https://www.youtube.com/watch?v=0_btrbBvsAE"
+      },
+      {
+        "artist": "Bounce United (The Chainsmokers ft. Halsey)",
+        "title": "Closer (Harry J Bootleg)",
+        "type": "remix",
+        "date": "2026-12-20",
+        "why": "Melbourne bounce bootleg of a 2016 singalong, 6K views.",
+        "source": "https://www.youtube.com/watch?v=sG5Kz4cQL3c"
+      },
+      {
+        "artist": "J'ΛIMΞ TRΛNCΞ (M83 feat. Susanne Sundfør)",
+        "title": "Oblivion (Nikolauss #140 Bootleg Remix)",
+        "type": "remix",
+        "date": "2026-12-24",
+        "why": "Trance bootleg of M83's 'Oblivion', uploaded Dec 24.",
+        "source": "https://www.youtube.com/watch?v=q7CmmizLbb4"
+      },
+      {
+        "artist": "HJRS Inst Mashups (Hearts2Hearts x Nmixx)",
+        "title": "Lemon Tang x Heavy Serenade (Mashup)",
+        "type": "mashup",
+        "date": "2026-12-20",
+        "why": "K-pop mashup of Hearts2Hearts' 'Lemon Tang' with Nmixx's 'Heavy Serenade'. Lemon Tang is the song behind the BESTie 'Love Options' revival.",
+        "source": "https://www.youtube.com/watch?v=mj3-q_3SXdU"
+      },
+      {
+        "artist": "CAMBOY (Lady Gaga & Michael Jackson)",
+        "title": "Zombieboy x Thriller (CAMBOY Mashup)",
+        "type": "mashup",
+        "date": "2026-12-21",
+        "why": "Halloween-style pop mashup from the channel that has been mashing Lady Gaga all week.",
+        "source": "https://www.youtube.com/watch?v=VsPCF-sPg88"
+      }
+    ],
+    "edits": [],
+    "asian": [
+      {
+        "artist": "BESTie",
+        "title": "Love Options",
+        "type": "trend",
+        "date": "2013-10-17",
+        "why": "A 2013 flop that went viral after a fan clip paired it with Hearts2Hearts' 'Lemon Tang' choreography, then won KBS Music Bank on Dec 18 and hit #1 on Circle's Global K-pop chart and #2 on Melon. A bright, hooky dance-pop track that could take a house or Jersey club edit well.",
+        "source": "https://www.koreaherald.com/article/10975245"
+      },
+      {
+        "artist": "BOYNEXTDOOR",
+        "title": "123-78",
+        "type": "trend",
+        "date": "2025-05-13",
+        "why": "Resurging on TikTok with a simple two-person dance, it topped TikTok's Viral 50 in Japan (chart dated Dec 17) and was #6 in South Korea, with 570K+ videos. Its short, steady groove suits tech house or UK garage edits.",
+        "source": "https://sports.khan.co.kr/en/article/202612201042007"
+      },
+      {
+        "artist": "CODE KUNST feat. Jung Kook",
+        "title": "Love Is Blind",
+        "type": "trend",
+        "date": "2026-12-03",
+        "why": "Released Dec 3, it reached #22 on Billboard's Global Excl. US chart and #53 on the Global 200 in the Dec 22 release. Mainstream pop-R&B with a big name, so expect remix demand.",
+        "source": "https://sports.khan.co.kr/en/article/202612230725007"
+      },
+      {
+        "artist": "Hearts2Hearts",
+        "title": "Lemon Tang",
+        "type": "single",
+        "date": "2026-06-22",
+        "why": "The song whose choreography sparked the BESTie revival. It also now has a mashup with Nmixx's 'Heavy Serenade' on YouTube.",
+        "source": "https://biz.heraldcorp.com/article/10972813"
+      },
+      {
+        "artist": "BTS",
+        "title": "SWIM",
+        "type": "trend",
+        "date": "",
+        "why": "Still #32 on Billboard's Global Excl. US chart after 31 weeks in its top 10, while ARIRANG is on its 39th week on the Billboard 200. A proven crossover that stays requestable.",
+        "source": "https://sports.khan.co.kr/en/article/202612230725007"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "BICEP",
+        "title": "SLUG",
+        "type": "album",
+        "date": "2027-01-29",
+        "why": "Dance duo's new album, listed in Official Charts' 2027 album calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "George FitzGerald",
+        "title": "Lima Romeo",
+        "type": "album",
+        "date": "2027-02-12",
+        "why": "House/electronic album, listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Everything But The Girl",
+        "title": "Blue Reservoir",
+        "type": "album",
+        "date": "2027-02-19",
+        "why": "New album from the duo behind the dance-floor favourite 'Missing'; listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Martin Garrix",
+        "title": "MARTY",
+        "type": "album",
+        "date": "2027-03-05",
+        "why": "Debut pop album on STMPD/Darkroom with U2, Ed Sheeran, Madonna and Aitana.",
+        "source": "https://www.bandwagon.asia/articles/martin-garrix-announces-debut-pop-album-marty-featuring-u2-ed-sheeran-madonna-aitana"
+      },
+      {
+        "artist": "Orbital",
+        "title": "Other",
+        "type": "album",
+        "date": "2027-03-19",
+        "why": "New Orbital album, listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Kruder & Dorfmeister",
+        "title": "INSIDE",
+        "type": "album",
+        "date": "2027-04-16",
+        "why": "K&D's new album, listed in Official Charts' 2027 calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Purple Disco Machine",
+        "title": "COSMOTROPIA",
+        "type": "album",
+        "date": "2027-04-30",
+        "why": "Fourth album, announced Oct 2 with lead single 'Test My Luck' (with Meek); a European tour follows.",
+        "source": "https://www.volksstimme.de/panorama/purple-disco-machine-kundigt-neues-album-an-4330477"
+      },
+      {
+        "artist": "DJ Slugo",
+        "title": "CHICAGO",
+        "type": "album",
+        "date": "2027-01-29",
+        "why": "Vinyl-only album on Subterranean Playhouse Records, in numbered colour and black vinyl; pre-orders are open.",
+        "source": "https://mixmag.net/read/new-music-on-our-radar-this-week-fred-again-clara-dj-slugo-news"
+      },
+      {
+        "artist": "The Juan MacLean feat. Nancy Whang",
+        "title": "I Will Remember You",
+        "type": "single",
+        "date": "2027-01-15",
+        "why": "Mid-tempo disco single on DFA with a dub on the vinyl B-side. Vinyl ships around Jan 11 and streaming starts Jan 29.",
+        "source": "https://karlobag.eu/en/music/the-juan-maclean-return-after-eight-years-with-a-new-single-featuring-nancy-whan-5ixsu/"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "Vevo will shut down by March 30, 2027",
+        "type": "news",
+        "date": "2026-12-08",
+        "why": "Vevo announced it will close its sales and video operations by March 30, 2027. Its 20M+ subscriber channel runs on YouTube, so check where your music-video links point.",
+        "source": "https://mixmag.net/read/music-video-vevo-to-shut-down-2027-after-17-years-news"
+      },
+      {
+        "artist": "",
+        "title": "Kappa FuturFestival 2027 phase one: Chris Lake B2B Solomun, Dom Dolla B2B KI/KI, Skrillex",
+        "type": "news",
+        "date": "2026-12-19",
+        "why": "Turin, July 2 to 4, with Sasha B2B Young Marco, DJ Tennis B2B Tiga and Charlotte de Witte also on the bill.",
+        "source": "https://mixmag.net/read/festival-line-ups-you-might-have-missed-horst-kappa-futurfestival-phillgood-news"
+      },
+      {
+        "artist": "",
+        "title": "Ultra Miami 2027 phase two adds ARTBAT B2B R3HAB and James Hype B2B Oliver Heldens",
+        "type": "news",
+        "date": "2026-12-19",
+        "why": "Bayfront Park, March 26 to 28, 2027, with Galantis, Kaskade and Sub Zero Project B2B Timmy Trumpet.",
+        "source": "https://mixmag.net/read/festival-line-ups-you-might-have-missed-horst-kappa-futurfestival-phillgood-news"
+      },
+      {
+        "artist": "",
+        "title": "Beatport's 'Best of Curation 2026' picks favourites across all 38 genres",
+        "type": "news",
+        "date": "2026-12-17",
+        "why": "Curators picked by genre, with sales and chart positions ignored. Useful for finding tracks the charts missed.",
+        "source": "https://www.beatportal.com/articles/1759588-beatport-curation-best-of-2026-our-favorite-tracks-across-every-genre"
+      }
+    ]
+  }
+}
