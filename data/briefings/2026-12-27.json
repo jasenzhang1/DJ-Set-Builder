@@ -1,0 +1,334 @@
+{
+  "day": "2026-12-27",
+  "at": "2026-12-27T06:07:45-08:00",
+  "data": {
+    "headline": "Holiday lull: week-52 DJ-set data shows Argy, MORTEN and Cassian leading while BESTie's 2013 'Love Options' turns into a global dance trend",
+    "summary": "Christmas week is thin for new releases, so the clearest signal is what DJs are actually playing: 1001tracklists' week-52 chart is topped by Argy, Goom Gum & Josh Wink with big jumps for G-POL & MORTEN and Galoski & Crasca. On the viral side, K-pop tracks like BESTie, BOYNEXTDOOR and ILLIT are climbing global charts and are ripe for dance flips, while afro house remix channels keep uploading.",
+    "new_drops": [
+      {
+        "artist": "Armin van Buuren",
+        "title": "ASOT 1309 - A State of Trance Episode 1309 (Top 50 of 2026)",
+        "type": "album",
+        "date": "2026-12-24",
+        "why": "The annual fan-voted Top 50 countdown episode went out Dec 24 and doubles as a trance year-end tracklist for crate digging.",
+        "source": "https://www.deezer.com/album/1177043131"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "Argy & Goom Gum & Josh Wink",
+        "title": "Don't Laugh",
+        "type": "trend",
+        "date": "",
+        "why": "No. 1 on the 1001tracklists week-52 chart, the most-played track in DJ sets right now.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "MORTEN & David Guetta feat. Tinie Tempah",
+        "title": "London",
+        "type": "trend",
+        "date": "",
+        "why": "Up one to No. 2 on the week-52 most-played chart; a big-room tech-house crossover with Guetta.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Cassian",
+        "title": "Lost (In All The Lights)",
+        "type": "trend",
+        "date": "",
+        "why": "Jumped two places to No. 3 on the 1001tracklists weekly chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "R3HAB & Vion Konger & Skytech",
+        "title": "Ultimate",
+        "type": "trend",
+        "date": "",
+        "why": "Up four to No. 4 in most-played DJ sets this week.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "ALOK & Massano",
+        "title": "Time",
+        "type": "trend",
+        "date": "",
+        "why": "Biggest top-5 mover: up ten places to No. 5 on the weekly chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "ALOK & Volkoder & Run DMC",
+        "title": "It's Like That",
+        "type": "trend",
+        "date": "",
+        "why": "Sampled hip-hop classic reworked for the floor; holding at No. 7 in weekly plays.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Don Diablo & Wax Motif X Natural Born Chillers",
+        "title": "Rock The Funky Beat",
+        "type": "trend",
+        "date": "",
+        "why": "Still a top-10 play (No. 8) on the week-52 chart, though down five places.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "JOA",
+        "title": "Tell A Lie",
+        "type": "trend",
+        "date": "",
+        "why": "Up 13 to No. 10 on the weekly most-played chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "G-POL & MORTEN",
+        "title": "We Don't Need",
+        "type": "trend",
+        "date": "",
+        "why": "Biggest mover in the top 20: up 38 places to No. 11.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Weska & Ekko",
+        "title": "Dimma (Rush)",
+        "type": "trend",
+        "date": "",
+        "why": "Climbed 12 places to No. 12 in tracklisted plays.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Galoski & Crasca",
+        "title": "Pressure",
+        "type": "trend",
+        "date": "",
+        "why": "Up 27 places to No. 13 on the 1001tracklists weekly chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Wh0 & Sam Frandisco feat. Crystal Waters",
+        "title": "Ready For It",
+        "type": "trend",
+        "date": "",
+        "why": "House track with a Crystal Waters vocal; up eight to No. 14.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Matt Sassari & Blake Light",
+        "title": "Grime",
+        "type": "trend",
+        "date": "",
+        "why": "Steady No. 16 in weekly plays, down one place.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "Dom Dolla & Solomun & Skepta",
+        "title": "DANGER DANGER",
+        "type": "trend",
+        "date": "",
+        "why": "Also a Tomorrowland Thailand top-5 track; sits at No. 19 on the weekly chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      },
+      {
+        "artist": "19:26 & SOLANCE feat. Darla Jade",
+        "title": "No Angels Here",
+        "type": "trend",
+        "date": "",
+        "why": "Up eight to No. 20 on the week-52 chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      }
+    ],
+    "remixes": [
+      {
+        "artist": "AFRODIC (Tyla)",
+        "title": "Water (Sider (GR) Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-23",
+        "why": "Afro house rework of Tyla's Amapiano-pop hit uploaded to the AFRODIC channel.",
+        "source": "https://www.youtube.com/watch?v=Em3KVFnvDzo"
+      },
+      {
+        "artist": "AFRODIC (Shaggy)",
+        "title": "Hey Sexy Lady (Matteo Vitale, Stefano Vennettilli Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-26",
+        "why": "Newest upload on AFRODIC: a 2000s reggae-pop classic turned into an afro house tool.",
+        "source": "https://www.youtube.com/watch?v=uahVEqHMfQI"
+      },
+      {
+        "artist": "AFRODIC (Sade)",
+        "title": "Smooth Operator (Jay Dizzle & Howard Hill Afro House Remix)",
+        "type": "remix",
+        "date": "2026-12-25",
+        "why": "Afro house take on a universally recognised vocal, easy to blend in a warm-up or sunset set.",
+        "source": "https://www.youtube.com/watch?v=6LCM_XhtU-w"
+      },
+      {
+        "artist": "KEAN DYSSO & KristaFoxx",
+        "title": "Phenomenal Babe (Remix 2027)",
+        "type": "remix",
+        "date": "2026-12-26",
+        "why": "Uploaded a day ago and already past 138K views, the fastest-moving remix in this week's search.",
+        "source": "https://www.youtube.com/watch?v=Js0Xminhmzs"
+      },
+      {
+        "artist": "CAMBOY (Lady Gaga & Michael Jackson)",
+        "title": "Zombieboy x Thriller (CAMBOY Mashup)",
+        "type": "mashup",
+        "date": "2026-12-21",
+        "why": "Lady Gaga vs. Michael Jackson mashup in CAMBOY's ongoing Gaga series; a Halloween-style crowd pleaser.",
+        "source": "https://www.youtube.com/watch?v=RrYdY48MiR8"
+      },
+      {
+        "artist": "The Trap Sphere (HUNTR/X)",
+        "title": "K-Pop Demon Hunters - Golden (SKAN Remix)",
+        "type": "remix",
+        "date": "2026-12-24",
+        "why": "SKAN remix of the Golden hit, re-uploaded this week; the song is a year-end chart staple, so a club flip is useful.",
+        "source": "https://www.youtube.com/watch?v=HJ2IlgPej30"
+      },
+      {
+        "artist": "deejay Phenix (Lady Gaga & Bradley Cooper)",
+        "title": "Shallow (Afroclub Remix)",
+        "type": "remix",
+        "date": "2026-12-25",
+        "why": "Afroclub rework of Shallow; small channel, early upload.",
+        "source": "https://www.youtube.com/watch?v=H-9SkCPisOw"
+      }
+    ],
+    "edits": [
+      {
+        "artist": "BRANDON",
+        "title": "Pull Up & Bounce (Don Diablo Edit)",
+        "type": "edit",
+        "date": "",
+        "why": "Don Diablo edit climbing 14 places to No. 18 on 1001tracklists' week-52 most-played chart.",
+        "source": "https://www.1001tracklists.com/charts/weekly/2026/52/index.html"
+      }
+    ],
+    "asian": [
+      {
+        "artist": "BOYNEXTDOOR",
+        "title": "123-78",
+        "type": "trend",
+        "date": "2026-12-17",
+        "why": "Topped TikTok's Viral 50 in Japan on Dec 17 (No. 6 in Korea) with an easy two-person dance; 570K+ TikTok videos and challenge posts from NiziU and =LOVE. Warm pop-soul that could take a light dance edit.",
+        "source": "https://sports.khan.co.kr/en/article/202612201042007"
+      },
+      {
+        "artist": "BESTie",
+        "title": "Love Options",
+        "type": "trend",
+        "date": "2026-12-23",
+        "why": "Jumped 48 spots to No. 84 on Billboard's Global 200 and hit No. 1 on Music Bank; a dance challenge has passed 5.1M short-form posts and the track has 310M Bilibili views. A 2013 K-pop track turned global trend, so a house flip is likely.",
+        "source": "https://sports.khan.co.kr/en/article/202612231053007"
+      },
+      {
+        "artist": "ILLIT",
+        "title": "You're Under Arrest",
+        "type": "trend",
+        "date": "2026-12-15",
+        "why": "Up 17 to No. 61 on the Global 200 and No. 11 on Hot Dance/Pop Songs (chart dated Dec 19), six straight weeks on the charts; pop-dance tempo suits club edits.",
+        "source": "https://sports.khan.co.kr/en/article/202612160938007"
+      },
+      {
+        "artist": "KATSEYE",
+        "title": "Animal",
+        "type": "trend",
+        "date": "2026-12-22",
+        "why": "Rebounded 12 spots to No. 60 on the Hot 100 (dated Dec 26) in a week when Christmas songs held the top 29; 21st week on the chart and No. 3 on Pop Airplay.",
+        "source": "https://sports.khan.co.kr/en/article/202612231010007"
+      },
+      {
+        "artist": "CODE KUNST feat. Jung Kook",
+        "title": "Love Is Blind",
+        "type": "trend",
+        "date": "2026-12-24",
+        "why": "Up 13 places to No. 8 on Soompi's K-pop chart for December week 4, the biggest mover in the top 15.",
+        "source": "https://www.soompi.com/article/1899040wpp/soompis-k-pop-music-chart-2026-december-week-4"
+      },
+      {
+        "artist": "A2O LITE",
+        "title": "NEON",
+        "type": "trend",
+        "date": "2026-12-24",
+        "why": "Sits at No. 3 on Soompi's December week 4 K-pop chart behind ILLIT and RESCENE; a pop-dance cut to watch.",
+        "source": "https://www.soompi.com/article/1899040wpp/soompis-k-pop-music-chart-2026-december-week-4"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "Elderbrook",
+        "title": "Heart On A Wire",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Fourth studio album on Counter Records; singles so far include Lost In The View and Staring At The Sun.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "LUXE",
+        "title": "In Tales Between: Dance Æterna",
+        "type": "ep",
+        "date": "2027-01-22",
+        "why": "Four-track club reworking of her 2025 EP on Mercury KX; first preview Witching (In The Club) is out.",
+        "source": "https://thelineofbestfit.com/news/luxe-announces-reimagined-version-of-in-tales-between-ep"
+      },
+      {
+        "artist": "nimino",
+        "title": "Keep Me Awake",
+        "type": "ep",
+        "date": "2027-01-15",
+        "why": "Electronic EP on Counter Records.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "Mau P",
+        "title": "Generation Rebrand",
+        "type": "album",
+        "date": "",
+        "why": "Debut album due spring 2027, previewed at the Jan 30 BMO Stadium show and a March 6 Madison Square Garden headline date.",
+        "source": "https://edmhousenetwork.com/mau-p-announces-madison-square-garden-show-for-2027/"
+      },
+      {
+        "artist": "Anna Meredith",
+        "title": "Darling",
+        "type": "album",
+        "date": "2027-02-12",
+        "why": "Electronic album listed on the UK February 2027 release calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Sienna Spiro",
+        "title": "Visitor (Deluxe Unplugged)",
+        "type": "album",
+        "date": "2027-01-08",
+        "why": "Pop deluxe edition on the UK January 2027 release calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "Ultra Miami 2027 set for Mar 26-28 with Calvin Harris, Dom Dolla, Mau P, Adam Beyer in phase 1",
+        "type": "news",
+        "date": "",
+        "why": "Phase 1 also has Armin van Buuren, Marshmello B2B Subtronics and Boris Brejcha B2B Eric Prydz as Cirez D (announced Oct 14).",
+        "source": "https://routenote.com/radar/ultra-miami-2027-lineup-calvin-harris-martin-garrix-marshmello-and-more/"
+      },
+      {
+        "artist": "",
+        "title": "Mau P plays BMO Stadium Jan 30 and Madison Square Garden Mar 6",
+        "type": "news",
+        "date": "",
+        "why": "Open-to-close shows tied to his Generation Rebrand debut album; his single Just A Little Bit More is No. 1 on Billboard's WARM Global Dance Radio chart.",
+        "source": "https://edmhousenetwork.com/mau-p-announces-madison-square-garden-show-for-2027/"
+      },
+      {
+        "artist": "",
+        "title": "Tomorrowland Thailand most-played list: Justice, MORTEN, Larry Latenight lead",
+        "type": "news",
+        "date": "2026-12-21",
+        "why": "Beatportal's top 10 shows what worked on big dancefloors: DANGER DANGER at No. 4, Woops at No. 5, Anyma tracks at Nos. 6 and 7.",
+        "source": "https://www.beatportal.com/articles/1770894-see-the-10-most-played-tracks-from-tomorrowland-thailand"
+      }
+    ]
+  }
+}
