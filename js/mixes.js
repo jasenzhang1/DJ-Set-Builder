@@ -55,6 +55,18 @@ const Mixes = (() => {
     return pages.map(toItem).sort(newestFirst);
   }
 
+  // Just the newest sets in a category (sets sort by the date their title starts with).
+  async function newestIn(name, n = 25) {
+    const j = await api({ action: 'query', generator: 'categorymembers', gcmtitle: `Category:${name}`, gcmnamespace: 0, gcmsort: 'sortkey', gcmdir: 'desc', gcmlimit: n, prop: 'info' });
+    return (j.query?.pages || []).map(toItem).sort(newestFirst);
+  }
+
+  // Sets that name an artist in their title or tracklist, newest pages first.
+  async function mentioning(name, n = 40) {
+    const j = await api({ action: 'query', list: 'search', srsearch: `"${name.replace(/"/g, '')}"`, srnamespace: 0, srsort: 'create_timestamp_desc', srlimit: n, srprop: 'size' });
+    return (j.query?.search || []).map(toItem);
+  }
+
   // Sets whose page mentions the words anywhere, tracklists included (to find who played a track).
   async function fullText(q) {
     const j = await api({ action: 'query', list: 'search', srsearch: q, srlimit: 50, srprop: 'size' });
@@ -233,6 +245,14 @@ const Mixes = (() => {
     set.pageid = j.parse.pageid;
     pageCache.set(title, set);
     return set;
+  }
+
+  // Several sets at once, tracklists included (up to 50 titles).
+  async function pages(titles) {
+    if (!titles.length) return [];
+    const j = await api({ action: 'query', titles: titles.join('|'), redirects: 1, prop: 'revisions|categories', rvprop: 'content', rvslots: 'main', cllimit: 'max', clshow: '!hidden' });
+    return (j.query?.pages || []).filter((p) => !p.missing && p.revisions)
+      .map((p) => parsePage(p.title, p.revisions[0].slots?.main?.content || '', (p.categories || []).map((c) => c.title.replace(/^Category:/, ''))));
   }
 
   // ---- a tracklist you copied from a page (1001tracklists or anywhere) ----
@@ -461,6 +481,6 @@ const Mixes = (() => {
     };
   }
 
-  return { parsePasted, mashupParts, fillCensored, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, latest, page, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
+  return { parsePasted, mashupParts, fillCensored, fromTracklistUrl, players, resolve, asEvent, placeOf, ytEdition, ytSet, parseDescription, ytAct, ALIASES, findCategories, category, fullText, newestIn, mentioning, latest, page, pages, parsePage, parseTitle, parseTrackLine, pageUrl, tracklistsSearch, MIN_SIZE };
 })();
 if (typeof module !== 'undefined') module.exports = Mixes;

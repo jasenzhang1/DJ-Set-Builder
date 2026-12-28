@@ -315,6 +315,26 @@ const Store = (() => {
     save();
   }
 
+  // Star ratings for DJ sets, saved or not: link -> { stars, at, and enough to list the set and learn from it }.
+  // A cleared rating stays as 0 stars, so another device's older copy doesn't bring it back.
+  const mixRatings = () => (state.mixRatings = state.mixRatings || {});
+  const mixStars = (url) => mixRatings()[url]?.stars || 0;
+  function rateMix(url, set, stars) {
+    const at = new Date().toISOString();
+    mixRatings()[url] = stars ? { ...set, stars, at } : { stars: 0, at };
+    save();
+  }
+  // Best first, then the most recently rated.
+  const ratedMixes = () => Object.entries(mixRatings()).filter(([, r]) => r.stars)
+    .map(([url, r]) => ({ ...r, url })).sort((a, b) => b.stars - a.stars || b.at.localeCompare(a.at));
+
+  // Followed artists you marked as a DJ (true) or not (false) yourself.
+  const djMark = (id) => state.djMarks?.[id];
+  function markDj(id, on) {
+    state.djMarks = { ...state.djMarks, [id]: on };
+    save();
+  }
+
   // Mashup ideas jotted down from the 💡 bubble: two or more songs that might work together.
   // Deleted ids are remembered so a merge with another device doesn't bring them back.
   const mashups = () => (state.mashups = state.mashups || []);
@@ -460,6 +480,8 @@ const Store = (() => {
       radar().skips = { ...data.radar.skips, ...radar().skips };
       for (const [k, x] of Object.entries(data.radar.shown || {})) if ((radar().shown[k]?.n || 0) < x.n) radar().shown[k] = x;
     }
+    for (const [url, r] of Object.entries(data.mixRatings || {})) if (!mixRatings()[url] || r.at > mixRatings()[url].at) mixRatings()[url] = r;
+    state.djMarks = { ...data.djMarks, ...state.djMarks };
     state.notDupes = [...new Set([...(state.notDupes || []), ...(data.notDupes || [])])];
     state.crates = state.crates || [];
     for (const c of data.crates || []) {
@@ -480,7 +502,7 @@ const Store = (() => {
     get state() { return state; },
     onChange, addTrack, updateTrack, removeTrack, findByFingerprint, sameSong, exactSame, duplicateGroups, mergeTracks, markNotDuplicates, titleKey, remixersIn, creditRemixers,
     groups, addTag, renameTag, removeTag, addGroup, renameGroup, removeGroup, setTag,
-    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, mashups, saveMashup, removeMashup, replaceAll, merge, reload, uid,
+    saveSet, removeSet, saveCrate, removeCrate, follow, unfollow, isFollowing, savedMixes, isMixSaved, saveMix, updateMix, removeMix, mixStars, rateMix, ratedMixes, djMark, markDj, mashups, saveMashup, removeMashup, replaceAll, merge, reload, uid,
     radarSkip, radarShown,
     taste, addTaste, removeTaste, removeTasteFor, clearTaste,
   };

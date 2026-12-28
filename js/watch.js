@@ -469,6 +469,7 @@ const Watch = (() => {
           ${links ? `<span class="watch-links">${links}</span>` : ''}
         </div>
         <div class="watch-acts">
+          <span class="watch-rate">${deps.starsHtml(set.url)}</span>
           <button class="btn ghost" data-watch-edit title="Edit the DJ, event, date, links and tracklist">✎ Edit</button>
           <button class="btn ${saved ? '' : 'primary'}" data-watch-saveset>${saved ? '★ Saved' : '☆ Save set'}</button>
         </div>`;
@@ -733,6 +734,12 @@ const Watch = (() => {
       const el = (sel) => e.target.closest(sel);
       if (el('[data-watch-back]')) { deps.back(); return; }
       if (el('[data-watch-edit]')) { openEditor(); return; }
+      const star = el('.watch-rate [data-rate]');
+      if (star) {
+        deps.rateSet(set, Number(star.dataset.rate));
+        el('.watch-rate').innerHTML = deps.starsHtml(set.url);
+        return;
+      }
       const ss = el('[data-watch-saveset]');
       if (ss) {
         deps.saveSet(set);

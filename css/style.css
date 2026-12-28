@@ -582,6 +582,10 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
   .mix-date { grid-column: 1 / -1; margin-bottom: -8px; }
 }
 
+.mix-card .stars button, .watch-rate .stars button { font-size: 18px; padding: 4px 2px; }
+.mix-why { color: var(--accent-2); font-size: 12px; font-style: normal; }
+@media (max-width: 640px) { .mix-card .drop-act { grid-column: 1 / -1; justify-content: flex-start; } .watch-acts { flex-wrap: wrap; } }
+
 /* festival lineups */
 .fest-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .fest-head h2 { margin: 0; font-size: 20px; }

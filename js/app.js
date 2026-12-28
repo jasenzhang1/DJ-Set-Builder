@@ -1010,7 +1010,7 @@
   });
 
   // ---------- DJ sets: browse sets and tracklists (MixesDB), hear transitions, save favorites ----------
-  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, open: null, loading: false, req: 0, openReq: 0, fest: null, ytCache: new Map() };
+  const mix = { mode: 'saved', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, onlyLists: true, latestAll: false, editDjs: false, recBusy: false, open: null, loading: false, req: 0, openReq: 0, fest: null, ytCache: new Map() };
   const FESTIVALS = ['EDC Las Vegas', 'Ultra', 'Tomorrowland', 'Coachella', 'Creamfields', 'Electric Zoo', 'CRSSD', 'Beyond Wonderland', 'Awakenings', 'Boiler Room'];
   const hms = (s) => {
     if (s == null) return '';
@@ -1025,36 +1025,122 @@
 
   function renderMixQuick() {
     const saved = Store.savedMixes().length;
-    const djs = (Store.state.follows || []).slice(0, 12);
+    const rated = ratedSets().length;
     $('#mix-quick').innerHTML = `
       <button class="chip ${mix.mode === 'saved' ? 'active' : ''}" data-mix-mode="saved">★ Saved (${saved})</button>
+      <button class="chip ${mix.mode === 'rated' ? 'active' : ''}" data-mix-mode="rated">Rated (${rated})</button>
+      <button class="chip ${mix.mode === 'foryou' ? 'active' : ''}" data-mix-mode="foryou" title="Sets picked from the ones you rated">✨ For you</button>
       <button class="chip ${mix.mode === 'latest' ? 'active' : ''}" data-mix-mode="latest">🆕 Latest</button>
       <button class="chip" data-mix-paste title="Add a set from a tracklist you copied, e.g. from 1001tracklists">＋ Paste a tracklist</button>
       <label class="check" title="Hide sets that don't have a tracklist yet"><input type="checkbox" id="mix-only" ${mix.onlyLists ? 'checked' : ''}> Only with tracklists</label>`;
     const on = (name) => (mix.mode === 'search' || mix.mode === 'festival') && mix.q.toLowerCase() === name.toLowerCase();
     $('#mix-fests').innerHTML = `<span class="muted small">Festivals:</span>` + FESTIVALS.map((f) => `<button class="chip ${on(f) ? 'active' : ''}" data-mix-q="${esc(f)}">${esc(f)}</button>`).join('');
-    $('#mix-djs').hidden = !djs.length;
-    $('#mix-djs').innerHTML = `<span class="muted small">DJs you follow:</span>` + djs.map((a) => `<button class="chip ${on(a.name) ? 'active' : ''}" data-mix-q="${esc(a.name)}">${esc(a.name)}</button>`).join('');
+    renderMixDjs(on);
     const cats = $('#mix-cats');
     cats.hidden = !((mix.mode === 'search' || mix.mode === 'festival') && mix.cats.length > 1);
     cats.innerHTML = `<span class="muted small">Matches:</span>` + mix.cats.map((c) =>
       `<button class="chip ${c === mix.cat ? 'active' : ''}" data-mix-cat="${esc(c)}">${esc(c)}</button>`).join('');
   }
 
+  // Followed artists who DJ. Those not looked up yet are checked on MixesDB in the background.
+  function renderMixDjs(on) {
+    const follows = Store.state.follows || [];
+    const box = $('#mix-djs');
+    box.hidden = !follows.length;
+    if (!follows.length) return;
+    const pending = SetRecs.needsCheck(follows);
+    if (mix.editDjs) {
+      box.innerHTML = `<span class="muted small">Tap to show or hide artists you follow:</span>${follows.map((a) => {
+        const yes = SetRecs.isDj(a);
+        return `<button class="chip ${yes ? 'active' : ''}" data-dj-mark="${esc(String(a.id))}" aria-pressed="${yes}">${yes ? '✓ ' : ''}${esc(a.name)}</button>`;
+      }).join('')}<button class="btn small" data-dj-edit>Done</button>`;
+    } else {
+      const djs = follows.filter(SetRecs.isDj);
+      const note = pending ? (mix.djFailed ? 'Some couldn’t be checked; trying again later.' : 'Checking who DJs…') : djs.length ? '' : 'none found.';
+      box.innerHTML = `<span class="muted small">DJs you follow:</span>${djs.map((a) => `<button class="chip ${on(a.name) ? 'active' : ''}" data-mix-q="${esc(a.name)}">${esc(a.name)}</button>`).join('')}${note ? `<span class="muted small">${note}</span>` : ''}<button class="btn ghost small" data-dj-edit title="Choose which followed artists show here">✎ Edit</button>`;
+    }
+    if (pending && !mix.djChecking) {
+      mix.djChecking = true;
+      SetRecs.check(follows).then((learned) => {
+        mix.djChecking = false;
+        const left = SetRecs.needsCheck(Store.state.follows || []);
+        const changed = learned || mix.djFailed !== left;
+        mix.djFailed = left;
+        if (changed) renderMixQuick();
+      });
+    }
+  }
+
+  // ---- star ratings ----
+  const starsHtml = (url) => `<span class="stars" title="Rate this set">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-rate="${i}" class="${i <= Store.mixStars(url) ? 'on' : ''}" aria-label="${i} star${i > 1 ? 's' : ''}">★</button>`).join('')}</span>`;
+  // Tap the same star again to clear the rating.
+  function rateSet(s, n) {
+    const stars = Store.mixStars(s.url) === n ? 0 : n;
+    Store.rateMix(s.url, {
+      title: s.title, date: s.date || '', dj: s.dj || '', event: s.event || '', source: s.source || 'mixesdb', genres: s.genres || [],
+      ...(s.tracks?.length ? { artists: [...SetRecs.artistsOf(s.tracks).values()].slice(0, 60) } : {}),
+    }, stars);
+  }
+  // Rated sets, with the saved copy's details where there is one. A pasted set you've since removed can't be opened.
+  function ratedSets() {
+    const saved = new Map(Store.savedMixes().map((m) => [m.url, m]));
+    return Store.ratedMixes().map((r) => ({ ...r, ...saved.get(r.url) })).filter((r) => saved.has(r.url) || r.source === 'mixesdb' || r.source === 'youtube');
+  }
+  const mixByUrl = (url) => [...Store.savedMixes(), ...mix.items, ...mix.mentions, ...(SetRecs.cached()?.picks || []), ...ratedSets()].find((x) => x.url === url);
+
+  function renderForYou() {
+    const list = $('#mix-list');
+    const rated = Store.ratedMixes();
+    if (!rated.some((r) => r.stars >= 3)) {
+      mixStatus('');
+      list.innerHTML = '<p class="empty">Give a few sets 3 stars or more and this page fills with sets like them. Tap the stars on any set in a list, or at the top of its page.</p>';
+      return;
+    }
+    const c = SetRecs.cached();
+    if (mix.recBusy) return;
+    mixStatus(`Picked from the ${rated.length} set${rated.length === 1 ? '' : 's'} you rated: the same DJs and events, and tracklists that share artists with your favorites. Low ratings push similar sets down.`);
+    const again = `<p><button class="btn small" data-rec-refresh>${SetRecs.stale(rated) ? 'Update with your new ratings' : 'Look again'}</button></p>`;
+    list.innerHTML = again + (c?.picks.length ? c.picks.map(mixCard).join('') : '<p class="empty">Nothing close enough found yet. Rate a few more sets and look again.</p>');
+  }
+  async function loadForYou() {
+    if (mix.recBusy) return;
+    mix.recBusy = true;
+    const show = (m) => { if (mix.mode === 'foryou') mixStatus(m); };
+    let error = '';
+    if (mix.mode === 'foryou') $('#mix-list').innerHTML = '<p class="empty">Finding sets for you…</p>';
+    try { await SetRecs.recommend(Store.ratedMixes(), Store.savedMixes(), show); } catch (err) { error = err.message; }
+    mix.recBusy = false;
+    if (mix.mode !== 'foryou') return;
+    renderMixList();
+    if (error) mixStatus(error);
+  }
+  function forYou() {
+    Object.assign(mix, { mode: 'foryou', q: '', cats: [], cat: '', items: [], mentions: [], fest: null, loading: false });
+    mix.req++;
+    renderMixList();
+    const rated = Store.ratedMixes();
+    if (mix.recBusy) $('#mix-list').innerHTML = '<p class="empty">Finding sets for you…</p>';
+    else if (rated.some((r) => r.stars >= 3) && SetRecs.stale(rated)) loadForYou();
+  }
+
   function mixCard(x) {
     const saved = Store.isMixSaved(x.url);
     const noList = x.size != null && x.size < Mixes.MIN_SIZE && !x.tracks;
-    const count = x.tracks ? `${x.tracks.filter((t) => !t.layered && !t.unknown).length} tracks` : '';
+    const n = x.tracks ? x.tracks.filter((t) => !t.layered && !t.unknown).length : x.count;
+    const count = n ? `${n} tracks` : '';
+    const yt = x.source === 'youtube' && !saved ? x.url.match(/v=([\w-]{11})/)?.[1] : '';
     return `
-      <article class="drop mix-card" data-mix-title="${esc(x.title)}">
+      <article class="drop mix-card" data-mix-url="${esc(x.url)}" ${yt ? `data-yt-id="${esc(yt)}" data-yt-act="${esc(x.dj)}"` : `data-mix-title="${esc(x.title)}"`}>
         <div class="mix-date">${esc(prettyDate(x.date))}</div>
         <div class="drop-meta">
           <b>${esc(x.dj || x.title)}</b>
           <span class="muted">${esc(x.event)}${count ? ` · ${count}` : ''}</span>
+          ${x.why ? `<em class="mix-why">${esc(x.why)}</em>` : ''}
         </div>
         <div class="drop-act">
           ${noList ? '<span class="badge">no tracklist yet</span>' : ''}
-          ${saved ? '<span class="mix-star" title="Saved">★</span>' : ''}
+          ${saved ? '<span class="badge">Saved</span>' : ''}
+          ${starsHtml(x.url)}
           <span class="muted">›</span>
         </div>
       </article>`;
@@ -1072,6 +1158,13 @@
         : `<p class="empty">No saved sets yet. Search for a DJ, festival or radio show above, open a set and press <b>☆ Save</b>.<br>Try <a href="#" data-mix-q="Tomorrowland">Tomorrowland</a>, <a href="#" data-mix-q="Boiler Room">Boiler Room</a> or <a href="#" data-mix-mode="latest">the latest sets</a>.</p>`;
       return;
     }
+    if (mix.mode === 'rated') {
+      const rated = ratedSets();
+      mixStatus(rated.length ? 'Your rated sets, best first. Tap the same star again to clear a rating.' : '');
+      list.innerHTML = rated.length ? rated.map(mixCard).join('') : '<p class="empty">No rated sets yet. Tap the stars on any set in a list, or at the top of its page.</p>';
+      return;
+    }
+    if (mix.mode === 'foryou') { renderForYou(); return; }
     const keep = (x) => !mix.onlyLists || x.size >= Mixes.MIN_SIZE;
     const items = mix.items.filter(keep);
     const hidden = mix.items.length - items.length;
@@ -1080,11 +1173,14 @@
     const ext = mix.q ? `<p class="muted small">Not here? <a href="${esc(Mixes.tracklistsSearch(mix.q))}" target="_blank" rel="noopener">Search “${esc(mix.q)}” on 1001tracklists ↗</a></p>` : '';
     if (mix.loading) return;
     if (mix.mode === 'festival' && mix.fest) { renderFestival(); return; }
-    list.innerHTML = (items.length ? items.slice(0, mix.shown).map(mixCard).join('') + more
+    const whose = mix.mode === 'latest' && latestPeople().length ? `<div class="filters">
+      <button class="chip ${mix.latestAll ? '' : 'active'}" data-latest-all="">DJs you like</button>
+      <button class="chip ${mix.latestAll ? 'active' : ''}" data-latest-all="1">Everyone</button></div>` : '';
+    list.innerHTML = whose + (items.length ? items.slice(0, mix.shown).map(mixCard).join('') + more
       : `<p class="empty">${mix.items.length ? 'None of these sets has a tracklist yet. Untick “Only with tracklists” to see them anyway.' : 'No sets found.'}</p>`)
       + (mentions.length ? `<h2 class="section-gap">Sets that mention “${esc(mix.q)}” in their tracklist</h2>${mentions.slice(0, 20).map(mixCard).join('')}` : '')
       + ext;
-    if (mix.mode === 'latest') mixStatus(`The newest sets on MixesDB${hidden ? `; ${hidden} without a tracklist yet hidden` : ''}.`);
+    if (mix.mode === 'latest') mixStatus(`${whose && !mix.latestAll ? 'The past year’s sets by DJs you follow or rated 4 stars and up' : 'The newest sets on MixesDB'}${hidden ? `; ${hidden} without a tracklist yet hidden` : ''}.`);
     else mixStatus(mix.cat ? `${items.length} set${items.length === 1 ? '' : 's'} filed under “${mix.cat}”${hidden ? ` (${hidden} more without a tracklist yet)` : ''}, newest first.` : '');
   }
 
@@ -1230,10 +1326,23 @@
     mixStatus('');
   }
 
+  // Whose sets Latest shows: followed DJs, and the DJs of sets you rated 4 or 5.
+  function latestPeople() {
+    const out = new Map();
+    for (const a of (Store.state.follows || []).filter(SetRecs.isDj)) out.set(Catalog.nameKey(a.name), a);
+    for (const r of Store.ratedMixes().filter((x) => x.stars >= 4)) for (const name of SetRecs.names(r.dj)) if (!out.has(Catalog.nameKey(name))) out.set(Catalog.nameKey(name), { name });
+    return [...out.values()].slice(0, 60);
+  }
   function latestMixes() {
     Object.assign(mix, { mode: 'latest', q: '', cats: [], cat: '', items: [], mentions: [], shown: 40, fest: null });
     renderMixQuick();
-    mixLoad('Loading the newest sets…', async () => { mix.items = await Mixes.latest(); });
+    mixLoad('Loading the newest sets…', async () => {
+      const id = mix.req;
+      if (!mix.latestAll) await SetRecs.check(Store.state.follows || []);
+      const people = mix.latestAll ? [] : latestPeople();
+      const items = people.length ? await SetRecs.latestBy(people) : await Mixes.latest();
+      if (id === mix.req) mix.items = items;
+    });
   }
 
   // What we keep of a set when it's saved: enough to show it offline.
@@ -1366,7 +1475,7 @@
 
   Watch.init({
     esc, artistLinks, toast, hms, prettyDate, toggleLibrary, transitionInfo, back: leaveWatch,
-    isSetSaved: (s) => Store.isMixSaved(s.url),
+    isSetSaved: (s) => Store.isMixSaved(s.url), starsHtml, rateSet,
     saveSet: (s) => {
       if (Store.isMixSaved(s.url)) { Store.removeMix(s.url); toast('Removed from saved sets'); }
       else { Store.saveMix(mixRecord(s)); toast('Saved. It syncs to your other devices.'); }
@@ -1471,13 +1580,30 @@
     if (e.target.id === 'mix-only') { mix.onlyLists = e.target.checked; renderMixList(); }
   });
   $('#view-mixes').addEventListener('click', (e) => {
+    const star = e.target.closest('[data-rate]');
+    if (star) {
+      const card = star.closest('[data-mix-url]');
+      const s = mixByUrl(card.dataset.mixUrl);
+      if (s) rateSet(s, Number(star.dataset.rate));
+      // The Rated list has just been redrawn in its new order; elsewhere only this card changes.
+      if (card.isConnected) card.querySelector('.stars').outerHTML = starsHtml(card.dataset.mixUrl);
+      return;
+    }
+    if (e.target.closest('.mix-card .stars')) return; // a near miss between stars shouldn't open the set
+    const mark = e.target.closest('[data-dj-mark]');
+    if (mark) { Store.markDj(mark.dataset.djMark, mark.getAttribute('aria-pressed') !== 'true'); return; }
+    if (e.target.closest('[data-dj-edit]')) { mix.editDjs = !mix.editDjs; renderMixQuick(); return; }
+    if (e.target.closest('[data-rec-refresh]')) { loadForYou(); return; }
+    const all = e.target.closest('[data-latest-all]');
+    if (all) { mix.latestAll = !!all.dataset.latestAll; latestMixes(); return; }
     const q = e.target.closest('[data-mix-q]');
     if (q) { e.preventDefault(); searchMixes(q.dataset.mixQ); return; }
     const mode = e.target.closest('[data-mix-mode]');
     if (mode) {
       e.preventDefault();
       if (mode.dataset.mixMode === 'latest') latestMixes();
-      else { mix.mode = 'saved'; mix.req++; mix.loading = false; renderMixList(); }
+      else if (mode.dataset.mixMode === 'foryou') forYou();
+      else { mix.mode = mode.dataset.mixMode; mix.req++; mix.loading = false; renderMixList(); }
       return;
     }
     const cat = e.target.closest('[data-mix-cat]');
@@ -1504,7 +1630,7 @@
   // Saved sets can change from another device: keep the counts and the saved list current.
   Store.onChange(() => {
     if (!mixStarted) return;
-    if (mix.mode === 'saved' && $('#mix-detail').hidden && !mix.loading) renderMixList(); else renderMixQuick();
+    if (['saved', 'rated'].includes(mix.mode) && $('#mix-detail').hidden && !mix.loading) renderMixList(); else renderMixQuick();
   });
 
   // ---------- library (Rekordbox-style spreadsheet) ----------
@@ -2581,7 +2707,7 @@
     const data = JSON.parse(remote);
     const s = Store.state;
     // A device with nothing saved yet just takes the synced library, as it is.
-    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length && !(s.savedMixes || []).length && !(s.mashups || []).length) return remote;
+    if (!s.tracks.length && !s.sets.length && !(s.crates || []).length && !(s.follows || []).length && !(s.savedMixes || []).length && !Object.keys(s.mixRatings || {}).length && !(s.mashups || []).length) return remote;
     // Both sides changed: keep this device's edits and add what only the other device has.
     Store.merge(data);
     return localStorage.getItem('crate.v1');
