@@ -74,8 +74,69 @@ const Briefing = (() => {
     return (Store.state.follows || []).some((a) => { const n = plain(a.name).trim(); return n && hay.includes(` ${n} `); });
   }
 
+  // ---------- artwork ----------
+  // A YouTube item shows its video thumbnail; anything else, the cover Deezer has for it. Covers are looked up
+  // once per song (spaced out: Deezer answers 'quota exceeded' past about 50 requests in 5 seconds) and kept
+  // between visits; '' means Deezer had none. An error isn't kept, so that song is tried again next time.
+  const ytIdOf = (x) => (String(x.source || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/) || [])[1] || '';
+  const ART_KEY = 'crate.briefArt.v2';
+  try { localStorage.removeItem('crate.briefArt.v1'); } catch { /* ignore */ } // held quota errors as 'no cover'
+  let arts;
+  try { arts = JSON.parse(localStorage.getItem(ART_KEY) || '{}'); } catch { arts = {}; }
+  const artKey = (x) => `${plain(x.artist).trim()}|${plain(x.title).trim()}`;
+  function artNow(x) {
+    const yt = ytIdOf(x);
+    if (yt) return `https://i.ytimg.com/vi/${yt}/mqdefault.jpg`;
+    return arts[artKey(x)];
+  }
+  let active = 0;
+  const waiting = [];
+  const slot = () => new Promise((r) => { if (active < 3) { active++; r(); } else waiting.push(r); });
+  let last = 0;
+  const pace = async () => { const wait = last + 150 - Date.now(); last = Math.max(Date.now(), last + 150); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); };
+  const release = () => { const next = waiting.shift(); if (next) next(); else active--; };
+  const inflight = new Map();
+  const words = (s) => new Set(plain(s).trim().split(' ').filter((w) => w.length > 1));
+  function artFor(x) {
+    const now = artNow(x);
+    if (now !== undefined) return Promise.resolve(now);
+    const k = artKey(x);
+    if (!inflight.has(k)) {
+      inflight.set(k, (async () => {
+        await slot();
+        try {
+          // The song without its version tag, then the release or title alone if that finds nothing.
+          const bare = (s) => String(s || '').replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s+[-–—]\s+.*$/, '').trim();
+          const mainArtist = String(x.artist || '').split(/\s*(?:,|&|\bx\b|\bfeat\.?|\bft\.?|\bwith\b)\s*/i)[0];
+          const ours = words(x.artist);
+          let url = '';
+          for (const q of [`${mainArtist} ${bare(x.title)}`, bare(x.title)]) {
+            if (!q.trim()) continue;
+            let res;
+            // Over Deezer's quota: wait a few seconds and ask again, then give up until the next visit.
+            for (let tries = 0; ; tries++) {
+              await pace();
+              res = await Player.jsonp(`https://api.deezer.com/search?limit=8&q=${encodeURIComponent(q)}&output=jsonp`);
+              if (!res?.error) break;
+              if (tries >= 3) throw new Error(res.error.message || 'Deezer error');
+              await new Promise((r) => setTimeout(r, 3000 + tries * 2000));
+            }
+            const list = res?.data || [];
+            const hit = list.find((r) => [...words(r.artist?.name)].some((w) => ours.has(w)));
+            url = hit?.album?.cover_medium || '';
+            if (url) break;
+          }
+          arts[k] = url;
+          try { localStorage.setItem(ART_KEY, JSON.stringify(arts)); } catch { /* full: keep in memory */ }
+          return url;
+        } catch { return ''; } finally { release(); inflight.delete(k); }
+      })());
+    }
+    return inflight.get(k);
+  }
+
   return {
-    SECTIONS, refresh, followed,
+    SECTIONS, refresh, followed, artNow, artFor, ytIdOf,
     get all() { return list; },
     get loaded() { return loaded; },
     get today() { return list.find((b) => b.day === today()) || null; },

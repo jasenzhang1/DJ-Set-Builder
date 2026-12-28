@@ -811,6 +811,7 @@
   let feedTab = localStorage.getItem('crate.feedTab') || 'brief';
   let briefDay = null;     // an earlier briefing being looked at, or null for the latest
   let briefSongs = [];     // songs on screen, for play and save
+  let briefArt = [];       // items whose artwork is on screen, by data-art
   function showFeedTab(tab) {
     feedTab = tab;
     localStorage.setItem('crate.feedTab', tab);
@@ -854,35 +855,108 @@
       if (!x.date) return key === 'upcoming' ? 'Date TBA' : '';
       return key === 'upcoming' ? `Out ${soonDate(x.date, day)}` : ago(x.date);
     };
+    // ---- the pieces of the page ----
+    briefArt = [];
+    const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+    // Artwork: the cover or video thumbnail once known, over a colored tile with the title's first letter.
+    const art = (x, cls = '') => {
+      const src = Briefing.artNow(x);
+      const n = briefArt.push(x) - 1;
+      return `<span class="b-art ${cls}" style="--h:${hue(x.title)}" data-art="${n}"><i aria-hidden="true">${esc((x.title.match(/[\p{L}\p{N}]/u) || ['♪'])[0].toUpperCase())}</i>${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</span>`;
+    };
+    // Everything a song needs to play and save, kept by index for the click handler.
+    const songOf = (x) => {
+      if (x.type === 'news' || !x.artist || !x.title) return null;
+      const yt = Briefing.ytIdOf(x); // a YouTube remix plays that exact video
+      const t = { artist: x.artist, title: x.title, why: x.why, ...(yt ? { ytId: yt, source: `https://www.youtube.com/watch?v=${yt}` } : {}) };
+      return { t, i: briefSongs.push(t) - 1, saved: !!Store.findByFingerprint(x), fol: Briefing.followed(x) };
+    };
+    const play = (s) => `<button class="play" data-key="${esc(Player.keyOf(s.t))}" aria-label="Play preview"></button>`;
+    const saveBtn = (s) => `<button class="tsave ${s.saved ? 'saved' : ''}" data-brief-save title="${s.saved ? 'In your library' : 'Save to library'}" aria-label="${s.saved ? 'In your library' : 'Save to library'}">${s.saved ? '♥' : '♡'}</button>`;
+    const meta = (x, key, s) => `<div class="b-meta">
+        <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>${when(x, key) ? `<span>${when(x, key)}</span>` : ''}
+        <span class="spacer"></span>
+        ${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener" title="Where this came from">src</a>` : ''}${s ? saveBtn(s) : ''}
+      </div>`;
+    const who = (x, s) => (x.artist ? `<span class="b-artist">${artistLinks(x.artist)}${s?.fol ? ' <span class="badge follow">following</span>' : ''}</span>` : '');
+    // A cover card: big artwork with play on it, then title, artist, why.
+    const card = (x, key, wide) => {
+      const s = songOf(x);
+      return `<article class="b-item b-card ${s?.fol ? 'followed' : ''}" ${s ? `data-bi="${s.i}"` : ''}>
+        <div class="b-cover">${art(x, wide ? 'wide' : '')}${s ? play(s) : ''}</div>
+        <b class="b-title" title="${esc(x.title)}">${esc(x.title)}</b>${who(x, s)}
+        ${x.why ? `<p class="b-why" title="${esc(x.why)}">${esc(x.why)}</p>` : ''}
+        ${meta(x, key, s)}
+      </article>`;
+    };
+    // A chart row: rank, small artwork you can play from, title and artist, why on one line.
+    const row = (x, key, n) => {
+      const s = songOf(x);
+      return `<div class="b-item b-row ${s?.fol ? 'followed' : ''}" ${s ? `data-bi="${s.i}"` : ''}>
+        <span class="b-rank">${n}</span>
+        <div class="b-cover small">${art(x)}${s ? play(s) : ''}</div>
+        <div class="b-text"><b class="b-title" title="${esc(x.title)}">${esc(x.title)}</b>${who(x, s)}${x.why ? `<span class="b-why" title="${esc(x.why)}">${esc(x.why)}</span>` : ''}</div>
+        <div class="b-side">${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener" title="Where this came from">src</a>` : ''}${s ? saveBtn(s) : ''}</div>
+      </div>`;
+    };
+    const site = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+    const news = (x) => `<a class="b-news" ${x.source ? `href="${esc(x.source)}" target="_blank" rel="noopener"` : ''}>
+        <span class="b-kicker">${esc([site(x.source), when(x, 'news')].filter(Boolean).join(' · '))}</span>
+        <b>${esc(x.title)}${x.source ? ' <span aria-hidden="true">↗</span>' : ''}</b>
+        ${x.why ? `<p>${esc(x.why)}</p>` : ''}
+      </a>`;
+    const head2 = (sec, n) => `<header class="b-head"><h2>${sec.title}</h2>${sec.note ? `<span>${sec.note}</span>` : ''}${n ? `<span class="b-count">${n}</span>` : ''}</header>`;
+    const secOf = (key) => Briefing.SECTIONS.find((x) => x.key === key);
+    const items = (key) => shown.data[key] || [];
+    const block = (key) => {
+      const sec = secOf(key), list = items(key);
+      if (!sec || !list.length) return '';
+      if (key === 'news') return `<section class="b-sec news">${head2(sec)}<div class="b-news-grid">${list.map(news).join('')}</div></section>`;
+      if (key === 'trending' || key === 'trending_pop') return `<section class="b-sec chart ${key}">${head2(sec, list.length)}<div class="b-chart">${list.map((x, n) => row(x, key, n + 1)).join('')}</div></section>`;
+      const wide = list.some((x) => Briefing.ytIdOf(x)); // video thumbnails: every card in the row the same shape
+      return `<section class="b-sec ${key}">${head2(sec)}<div class="b-grid ${wide ? 'videos' : 'covers'}">${list.map((x) => card(x, key, wide)).join('')}</div></section>`;
+    };
+    // The front page: a few covers from across the briefing beside the headline.
+    const mosaic = ['new_drops', 'trending', 'trending_pop', 'asian', 'remixes', 'edits']
+      .flatMap((k) => items(k).slice(0, 2)).filter((x) => x.artist).slice(0, 6);
     // Announced releases live on Following (Coming soon), filtered to artists you follow, not here.
-    const sections = Briefing.SECTIONS.filter((sec) => sec.key !== 'upcoming').map((sec) => {
-      const list = shown.data[sec.key] || [];
-      if (!list.length) return '';
-      return `<section class="brief-sec ${sec.key}"><h2>${sec.title} ${sec.note ? `<span class="muted small">${sec.note}</span>` : ''}</h2><div class="tlist">${list.map((x) => {
-        const song = x.type !== 'news' && x.artist && x.title;
-        // A YouTube remix plays that exact video; anything else is looked up by artist and title.
-        const yt = song && (String(x.source).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
-        const t = song ? { artist: x.artist, title: x.title, why: x.why, ...(yt ? { ytId: yt, source: `https://www.youtube.com/watch?v=${yt}` } : {}) } : null;
-        const i = song ? briefSongs.push(t) - 1 : -1;
-        const saved = song && !!Store.findByFingerprint(x);
-        const fol = Briefing.followed(x);
-        return `
-          <div class="trow ask-track brief-item ${fol ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
-            ${song ? `<button class="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
-            <div class="tmeta">${!song && x.source ? `<a class="brief-link" href="${esc(x.source)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b> <span aria-hidden="true">↗</span></a>` : `<b>${esc(x.title)}</b>`}${x.artist ? `<span>${artistLinks(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
-            <span class="tact">
-              <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>
-              ${when(x, sec.key) ? `<span class="muted small">${when(x, sec.key)}</span>` : ''}
-              ${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener" title="${song ? 'Source' : 'Read the article'}">${song ? 'src' : 'Read'}</a>` : ''}
-              ${song ? `<button class="tsave ${saved ? 'saved' : ''}" data-brief-save title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>` : ''}
-            </span>
-          </div>`;
-      }).join('')}</div></section>`;
-    }).join('');
+    const known = new Set(['new_drops', 'trending', 'trending_pop', 'remixes', 'edits', 'asian', 'upcoming', 'news']);
+    const charts = [block('trending'), block('trending_pop')].filter(Boolean);
+    const body = [
+      block('new_drops'),
+      charts.length ? `<div class="b-pair ${charts.length === 1 ? 'one' : ''}">${charts.join('')}</div>` : '',
+      block('remixes'), block('edits'), block('asian'),
+      ...Briefing.SECTIONS.filter((x) => !known.has(x.key)).map((x) => block(x.key)),
+      block('news'),
+    ].join('');
     box.innerHTML = `${head}${old}
-      <div class="brief-top"><p class="brief-headline">${esc(shown.data.headline)}</p><p class="muted">${esc(shown.data.summary)}</p></div>
-      ${sections || '<p class="empty">A quiet day: nothing new to report.</p>'}`;
+      <div class="b-hero">
+        <div class="b-hero-text">
+          <span class="b-kicker">${esc(new Date(`${shown.day}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}</span>
+          <p class="b-headline">${esc(shown.data.headline)}</p>
+          <p class="b-summary">${esc(shown.data.summary)}</p>
+        </div>
+        ${mosaic.length >= 4 ? `<div class="b-mosaic n${mosaic.length}" aria-hidden="true">${mosaic.map((x) => art(x)).join('')}</div>` : ''}
+      </div>
+      ${body || '<p class="empty">A quiet day: nothing new to report.</p>'}`;
     syncPlayButtons();
+    fillBriefArt();
+  }
+  // Covers not looked up yet arrive one by one, without redrawing the page.
+  function fillBriefArt() {
+    const mine = briefArt;
+    $$('#feed-brief .b-art[data-art]').forEach((el) => {
+      if (el.querySelector('img')) return;
+      const x = mine[Number(el.dataset.art)];
+      if (!x) return;
+      Briefing.artFor(x).then((src) => {
+        if (!src || mine !== briefArt || !el.isConnected) return;
+        const img = new Image();
+        img.alt = '';
+        img.src = src;
+        el.append(img);
+      });
+    });
   }
 
   $('#feed-brief').addEventListener('click', (e) => {
@@ -2555,7 +2629,7 @@
       const s = mine ? st.status : 'stopped';
       b.dataset.state = s;
       b.setAttribute('aria-label', s === 'playing' ? 'Pause' : 'Play preview');
-      b.closest(".card, .trow, .sheet tr")?.classList.toggle('is-playing', mine && s !== 'stopped');
+      b.closest(".card, .trow, .b-item, .sheet tr")?.classList.toggle('is-playing', mine && s !== 'stopped');
     });
   }
 
