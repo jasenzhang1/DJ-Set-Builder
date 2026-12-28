@@ -867,6 +867,10 @@ body.has-player .toast { bottom: calc(var(--tabs-h, 0px) + 90px); }
 .brief-sec { margin-bottom: 20px; }
 .brief-sec h2 { margin-bottom: 6px; }
 .brief-item.followed { border-left: 2px solid var(--accent); }
+.brief-link { color: inherit; text-decoration: none; display: block; }
+.brief-link b { white-space: normal; }
+.brief-link:hover b, .brief-link:focus-visible b { text-decoration: underline; color: var(--accent); }
+.brief-link span { color: var(--muted); font-size: 11px; }
 .radar-row { align-items: start; }
 .radar-row .tmeta span { white-space: normal; }
 .radar-mix { color: var(--groover); }

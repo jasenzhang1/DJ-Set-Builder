@@ -869,11 +869,11 @@
         return `
           <div class="trow ask-track brief-item ${fol ? 'followed' : ''}" ${song ? `data-bi="${i}"` : ''}>
             ${song ? `<button class="play" data-key="${esc(Player.keyOf(t))}" aria-label="Play preview"></button>` : '<span class="brief-dot" aria-hidden="true">•</span>'}
-            <div class="tmeta"><b>${esc(x.title)}</b>${x.artist ? `<span>${artistLinks(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
+            <div class="tmeta">${!song && x.source ? `<a class="brief-link" href="${esc(x.source)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b> <span aria-hidden="true">↗</span></a>` : `<b>${esc(x.title)}</b>`}${x.artist ? `<span>${artistLinks(x.artist)}${fol ? ' <span class="badge follow">following</span>' : ''}</span>` : ''}<em class="ask-why">${esc(x.why)}</em></div>
             <span class="tact">
               <span class="badge">${BRIEF_TYPE[x.type] || x.type}</span>
               ${when(x, sec.key) ? `<span class="muted small">${when(x, sec.key)}</span>` : ''}
-              ${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener" title="Source">src</a>` : ''}
+              ${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener" title="${song ? 'Source' : 'Read the article'}">${song ? 'src' : 'Read'}</a>` : ''}
               ${song ? `<button class="tsave ${saved ? 'saved' : ''}" data-brief-save title="${saved ? 'In your library' : 'Save to library'}">${saved ? '♥' : '♡'}</button>` : ''}
             </span>
           </div>`;
