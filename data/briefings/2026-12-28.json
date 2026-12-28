@@ -1,0 +1,212 @@
+{
+  "day": "2026-12-28",
+  "at": "2026-12-28T06:06:54-08:00",
+  "data": {
+    "headline": "Quiet holiday week: Woops, Danger Danger and Free Your Mind lead the most-heard lists as BESTie and Jung Kook climb the Global 200",
+    "summary": "Few new releases landed over Christmas, so today's picks lean on what DJs are playing now (1001Tracklists) and on K-pop chart movement. YouTube remixes, SoundCloud edits and new drops could not be verified today.",
+    "new_drops": [],
+    "trending": [
+      {
+        "artist": "Dimitri Vegas & Bountyhunter & BRANDON",
+        "title": "Woops",
+        "type": "trend",
+        "date": "",
+        "why": "No. 1 most-heard track on 1001Tracklists over the last 5 days; a reworked 1993 Bountyhunter cut that has been circulating all year and is still peaking in sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Argy & Volkoder",
+        "title": "Night Groove",
+        "type": "trend",
+        "date": "",
+        "why": "Third most-heard track on 1001Tracklists this week; driving, peak-time groove that fits tech house to melodic crossover sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Goom Gum",
+        "title": "Just Be Good To Me",
+        "type": "trend",
+        "date": "",
+        "why": "Fourth most-heard track on 1001Tracklists in the last 5 days; a vocal-led house tune being dropped across recent sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "IDEMI",
+        "title": "Feel The Power",
+        "type": "trend",
+        "date": "2026-11-20",
+        "why": "Fifth most-heard on 1001Tracklists this week; IDs circulated well before its November release and an extended mix is out.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Larry Latenight",
+        "title": "Addicted",
+        "type": "trend",
+        "date": "",
+        "why": "Sixth most-heard on 1001Tracklists this week; Latenight also leads the Tomorrowland Thailand most-played list.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Prospa & Cloonee & Sybil",
+        "title": "Free Your Mind",
+        "type": "trend",
+        "date": "",
+        "why": "Seventh most-heard on 1001Tracklists this week; built on a 1993 house vocal sample, topped Beatport and reached #6 on the UK Official Singles Chart per Beatportal's 2026 list.",
+        "source": "https://www.beatportal.com/playlists/1699204-the-50-best-tracks-of-2026"
+      },
+      {
+        "artist": "The Killers",
+        "title": "Somebody Told Me (Solomun Remix)",
+        "type": "remix",
+        "date": "2026-12-18",
+        "why": "Eighth most-heard on 1001Tracklists this week; Solomun's official remix on Island Records is crossing from indie to deep/melodic house sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Kalwi & Remi",
+        "title": "Explosion (19:26 & Bittermind Remix)",
+        "type": "remix",
+        "date": "",
+        "why": "Ninth most-heard on 1001Tracklists this week; a tech house remix of the Kalwi & Remi favourite.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "CamelPhat & Volkoder",
+        "title": "Unique Moment",
+        "type": "trend",
+        "date": "",
+        "why": "Tenth most-heard on 1001Tracklists this week; a CamelPhat tune that works as a warm-up or closing track.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "BESTie",
+        "title": "Love Options",
+        "type": "trend",
+        "date": "2013-10-15",
+        "why": "A 2013 K-pop track up 48 spots to No. 84 on the Billboard Global 200 dated Dec 26, its first top-100 entry; 5M+ short-form posts and 310M Bilibili views fuel it.",
+        "source": "https://sports.khan.co.kr/en/article/202612231053007"
+      },
+      {
+        "artist": "CODE KUNST feat. Jung Kook",
+        "title": "Love Is Blind",
+        "type": "trend",
+        "date": "2026-12-03",
+        "why": "Released Dec 3 and now No. 53 on the Billboard Global 200, ahead of BTS's SWIM at No. 65; a melodic pop-R&B vocal that suits remix work.",
+        "source": "https://sports.khan.co.kr/en/article/202612230725007"
+      }
+    ],
+    "remixes": [],
+    "edits": [
+      {
+        "artist": "The Killers",
+        "title": "Somebody Told Me (Solomun Remix)",
+        "type": "remix",
+        "date": "2026-12-18",
+        "why": "Official Solomun remix released via Island Records; one of the most-played tracks on 1001Tracklists right now.",
+        "source": "https://mixmag.net/read/new-music-on-our-radar-this-week-fred-again-clara-dj-slugo-news"
+      },
+      {
+        "artist": "Madonna",
+        "title": "School (Kaytranada Remix)",
+        "type": "remix",
+        "date": "",
+        "why": "Kaytranada remix of a track from CONFESSIONS II, picked in Mixmag's weekly new-music roundup; a groovy house-leaning option.",
+        "source": "https://mixmag.net/read/new-music-on-our-radar-this-week-fred-again-clara-dj-slugo-news"
+      }
+    ],
+    "asian": [
+      {
+        "artist": "CODE KUNST feat. Jung Kook",
+        "title": "Love Is Blind",
+        "type": "single",
+        "date": "2026-12-03",
+        "why": "Charting at No. 53 on the Global 200 and No. 22 on Global Excl. US, ahead of SWIM. Mid-tempo vocal with room for a house or afro house flip.",
+        "source": "https://sports.khan.co.kr/en/article/202612230725007"
+      },
+      {
+        "artist": "BESTie",
+        "title": "Love Options",
+        "type": "trend",
+        "date": "2013-10-15",
+        "why": "Short-form dance challenge plus Chinese interest (310M Bilibili views) took a 13-year-old song to the Global 200 top 100 and No. 1 on KBS Music Bank's K-Chart. Its 2014 track Thank U Very Much is also gaining. Bright tempo suitable for dance edits.",
+        "source": "https://sports.khan.co.kr/en/article/202612231053007"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "Elderbrook",
+        "title": "Heart On A Wire",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Fourth studio album on Counter Records; singles so far include Lost In The View and Staring At The Sun.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "LUXE",
+        "title": "In Tales Between: Dance Æterna",
+        "type": "ep",
+        "date": "2027-01-22",
+        "why": "Four-track club reworking of her 2025 EP on Mercury KX; first preview Witching (In The Club) is out.",
+        "source": "https://thelineofbestfit.com/news/luxe-announces-reimagined-version-of-in-tales-between-ep"
+      },
+      {
+        "artist": "nimino",
+        "title": "Keep Me Awake",
+        "type": "ep",
+        "date": "2027-01-15",
+        "why": "Electronic EP on Counter Records.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "Anna Meredith",
+        "title": "Darling",
+        "type": "album",
+        "date": "2027-02-12",
+        "why": "Electronic album listed on the UK February 2027 release calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      },
+      {
+        "artist": "Sienna Spiro",
+        "title": "Visitor (Deluxe Unplugged)",
+        "type": "album",
+        "date": "2027-01-08",
+        "why": "Pop deluxe edition on the UK January 2027 release calendar.",
+        "source": "https://www.officialcharts.com/chart-news/new-album-releases-2027/"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "Chainsmokers hit by drone mid-set at Indian festival; investigation opened",
+        "type": "news",
+        "date": "2026-12-19",
+        "why": "A drone struck Drew Taggart during the Dec 19 set at Sneaker Festival; the festival says it was unauthorised and is investigating.",
+        "source": "https://mixmag.net/read/investigation-launched-after-chainsmokers-hit-by-drone-during-festival-set-india-news"
+      },
+      {
+        "artist": "",
+        "title": "London mayor introduces city-wide nightlife licensing policy",
+        "type": "news",
+        "date": "2026-12-22",
+        "why": "A first Strategic Licensing Policy requires all councils to follow shared nightlife guidance, which could mean later hours and more venues.",
+        "source": "https://mixmag.net/read/sadiq-khan-introduces-new-london-wide-nightlife-licensing-policy-news"
+      },
+      {
+        "artist": "",
+        "title": "Manchester's White Hotel delays closure to end of February 2027",
+        "type": "news",
+        "date": "2026-12-18",
+        "why": "Farewell bookings confirmed include Optimo, Daniel Avery and Loraine James.",
+        "source": "https://mixmag.net/read/manchesters-white-hotel-pushes-back-closure-will-remain-open-until-end-of-february-2027-news"
+      },
+      {
+        "artist": "",
+        "title": "Vevo to shut down by March 30, 2027",
+        "type": "news",
+        "date": "2026-12-11",
+        "why": "The label-owned video platform will wind down; labels and YouTube will handle the transition, which affects official video channels.",
+        "source": "https://mixmag.net/read/music-video-vevo-to-shut-down-2027-after-17-years-news"
+      }
+    ]
+  }
+}
