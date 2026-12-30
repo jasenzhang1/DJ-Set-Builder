@@ -1,0 +1,584 @@
+{
+  "day": "2026-12-30",
+  "at": "2026-12-30T06:09:56-08:00",
+  "data": {
+    "headline": "Quiet release week, loud charts: Ashe's 'Stop The Wedding!' is No. 1 on Spotify Global while Jamie Miller's 'Babydoll' surges in the US",
+    "summary": "Holiday week means few new dance drops, but Beatport and 1001tracklists are rich in Afro/Latin-flavoured house (Keinemusik, HUGEL, Eran Hersh) and Argy & Volkoder, IDEMI and Mau P in sets. Pop is dominated by Ashe, Sienna Spiro, Jamie Miller and ADÉLA, and all of them are drawing house, afro house and trap remixes on YouTube. This briefing is not personalized yet: the library fetch was blocked, so it is a general house/tech house/EDM/pop-crossover read.",
+    "new_drops": [
+      {
+        "artist": "Alan Walker & Kreatell",
+        "title": "Alone - in Unity",
+        "type": "ep",
+        "date": "2026-12-27",
+        "why": "Four-track, roughly 11-minute reinterpretation of 'Alone' marking its 1 billion Spotify streams; net proceeds go to United for Global Mental Health. Release date taken from Deezer; track names not confirmed.",
+        "source": "https://www.deezer.com/album/1171220362"
+      },
+      {
+        "artist": "Dimitri Vegas & Like Mike",
+        "title": "Stay A While",
+        "type": "single",
+        "date": "2026-12-28",
+        "why": "Radio Edit and Extended Mix of the big-room hit appeared on Smash The House on Deezer dated Dec 28. It may be a re-release of the 2016 track, so check which version before buying.",
+        "source": "https://www.deezer.com/album/1181011941"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "Argy & Volkoder",
+        "title": "Night Groove",
+        "type": "trend",
+        "date": "",
+        "why": "No. 3 on 1001tracklists' most-heard list over the last 5 days (NEWORLD); a peak-time tech house cut turning up across sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "IDEMI",
+        "title": "Feel The Power",
+        "type": "trend",
+        "date": "",
+        "why": "No. 4 most-heard on 1001tracklists in the last 5 days (RENDEZVOUS SOUND).",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Goom Gum",
+        "title": "Just Be Good To Me",
+        "type": "trend",
+        "date": "",
+        "why": "No. 9 most-heard on 1001tracklists in the last 5 days; Goom Gum's tunes are mostly instrumental club tools.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Mau P",
+        "title": "Just A Little Bit More",
+        "type": "trend",
+        "date": "",
+        "why": "No. 10 most-heard on 1001tracklists, listed on Interscope / Generation Rebrand: Mau P's tech house has crossed over to a major label.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "HUGEL & Kurd Maverick",
+        "title": "PYHU (Put Your Hands Up) (Extended Mix)",
+        "type": "trend",
+        "date": "",
+        "why": "No. 12 on the Beatport global chart (week of Dec 29). Cr2 Records calls it an instantly recognisable anthem teased in HUGEL's summer sets.",
+        "source": "https://cr2records.com/?p=5111"
+      },
+      {
+        "artist": "Eran Hersh & Tekkman & DJ Freespirit",
+        "title": "House Music",
+        "type": "trend",
+        "date": "",
+        "why": "No. 2 on the Beatport global chart this week, part of an Eran Hersh run at Nos. 2-4.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "Eran Hersh & Aycond & NOTHANKYOU",
+        "title": "Sambei",
+        "type": "trend",
+        "date": "",
+        "why": "No. 3 on the Beatport global chart this week.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "Oxia",
+        "title": "Domino",
+        "type": "trend",
+        "date": "",
+        "why": "No. 5 on the Beatport global chart this week.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "Caiiro & Salif Keita",
+        "title": "Madan",
+        "type": "trend",
+        "date": "",
+        "why": "No. 10 on the Beatport global chart; afro house built around Salif Keita's vocal.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "&ME & Rampa & Adam Port & Keinemusik & chuala",
+        "title": "Say What",
+        "type": "trend",
+        "date": "",
+        "why": "No. 11 on the Beatport global chart this week, a Keinemusik group effort.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "Jerry Ropero & HUGEL & Mijangos & Jesús Fernández",
+        "title": "CORAÇAO",
+        "type": "trend",
+        "date": "",
+        "why": "No. 13 on the Beatport global chart this week; Latin-flavoured tech house.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "HEIFEZ & Annie Sollange",
+        "title": "Pura Felicidad (Extended Mix)",
+        "type": "trend",
+        "date": "",
+        "why": "No. 14 on the Beatport global chart this week.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "JUNO (DE) & jasper.wav",
+        "title": "Motel Room (feat. jasper.wav)",
+        "type": "trend",
+        "date": "",
+        "why": "No. 9 on the Beatport global chart this week; a vocal house option.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "Loudr & Neil Amarey",
+        "title": "Find Me (Extended Mix)",
+        "type": "trend",
+        "date": "",
+        "why": "No. 8 on the Beatport global chart this week.",
+        "source": "https://soundcharts.com/en/charts/beatport"
+      },
+      {
+        "artist": "Marlon Hoffstadt & FISHER",
+        "title": "It's That Time (FISHER Remix)",
+        "type": "trend",
+        "date": "",
+        "why": "No. 6 on Shazam's world Dance chart, ahead of the usual holiday-week club sets.",
+        "source": "https://www.shazam.com/charts/genre/world/dance"
+      }
+    ],
+    "trending_pop": [
+      {
+        "artist": "Jamie Miller",
+        "title": "Babydoll",
+        "type": "single",
+        "date": "",
+        "why": "Up 16 to No. 19 on Spotify US, No. 5 globally and No. 2 on iTunes US. Dozens of afro house, melodic house and bounce remixes are on YouTube, so it's an easy open-format flip.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "ADÉLA",
+        "title": "Ain't In LA",
+        "type": "single",
+        "date": "",
+        "why": "No. 9 on Spotify Global and No. 18 US. Several club and trap remixes and mashups were posted in the last week, so there's plenty to pick from.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "ADÉLA",
+        "title": "Nicole Kidman",
+        "type": "single",
+        "date": "",
+        "why": "No. 14 on Spotify Global and No. 15 US, and No. 14 on Deezer's chart; afro house and club mashups (e.g. against 'Pump It!') are circulating.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "KAROL G, Judeline & rusowsky",
+        "title": "BbY WOW",
+        "type": "single",
+        "date": "",
+        "why": "No. 3 on Spotify Global and No. 10 on Deezer's chart. Latin pop with a TikTok meme edit around it; a Mikes Revenge remix already exists on YouTube.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Olivia Rodrigo",
+        "title": "the cure",
+        "type": "single",
+        "date": "",
+        "why": "No. 4 on Spotify Global and No. 3 US; DJ-style remixes of it are circulating as TikTok sounds.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Ashe",
+        "title": "Stop The Wedding!",
+        "type": "single",
+        "date": "",
+        "why": "No. 1 on Spotify Global and No. 2 US, No. 4 on iTunes US. CHIEF and other dance remixes exist; the theatrical build suits an EDM drop swap.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "SIENNA SPIRO",
+        "title": "The End Of The World (From \"Avengers: Doomsday\")",
+        "type": "single",
+        "date": "",
+        "why": "No. 2 on Spotify Global, No. 8 on iTunes US. Orchestral cover from the Avengers: Doomsday soundtrack; afro house and melodic house remixes are already on YouTube.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Tame Impala & JENNIE",
+        "title": "Dracula (with JENNIE)",
+        "type": "single",
+        "date": "",
+        "why": "No. 1 on Deezer's global chart. The JENNIE version was released in February, so it's a re-surge: a slow-burn disco-house flip candidate.",
+        "source": "https://api.deezer.com/chart/0/tracks?limit=50"
+      },
+      {
+        "artist": "Dave & Tems",
+        "title": "Raindance",
+        "type": "single",
+        "date": "",
+        "why": "Up 9 to No. 58 on Spotify Global. One outlet reported it as TikTok's second-biggest song globally; an Afrobeats/UK-rap crossover to check for a remix.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Dua Lipa",
+        "title": "Training Season",
+        "type": "single",
+        "date": "",
+        "why": "Up 29 to No. 69 on Spotify Global, the biggest climber in this top 80; a disco-pop remix target.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "sombr",
+        "title": "My Body Isn't Ready",
+        "type": "single",
+        "date": "",
+        "why": "Up 17 to No. 75 globally and up 10 to No. 30 on Spotify US; alt-pop with a clean, remixable vocal.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Malcolm Todd",
+        "title": "Earrings",
+        "type": "single",
+        "date": "",
+        "why": "No. 8 on Spotify US and No. 21 Global, No. 8 on Deezer; indie bedroom-pop vocal with a loop-friendly hook.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Ella Langley",
+        "title": "Choosin' Texas",
+        "type": "single",
+        "date": "",
+        "why": "No. 1 on Spotify US and iTunes US, No. 3 on Deezer's global chart; country-pop crowd-pleaser.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "STELLA LEFTY",
+        "title": "Boston",
+        "type": "single",
+        "date": "",
+        "why": "No. 27 on Spotify US, No. 13 iTunes US and No. 2 on Deezer's global chart.",
+        "source": "https://api.deezer.com/chart/0/tracks?limit=50"
+      },
+      {
+        "artist": "Bad Bunny",
+        "title": "BAILE INoLVIDABLE",
+        "type": "single",
+        "date": "",
+        "why": "Up 18 to No. 62 on Spotify Global; Latin crossover worth checking for tech house or Latin house edits.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      }
+    ],
+    "remixes": [
+      {
+        "artist": "xKito Music (Justice, Tame Impala, SZA & King Gizzard)",
+        "title": "Flower In A Hurricane (BVRNOUT Remix)",
+        "type": "remix",
+        "date": "2026-12-29",
+        "why": "Fresh bass-leaning remix of the GTA VI-linked Justice track; already past 14,000 views in under two days.",
+        "source": "https://www.youtube.com/watch?v=eK0-oFnzMz4"
+      },
+      {
+        "artist": "DONT BLINK (The Chemical Brothers)",
+        "title": "Go (DONT BLINK Remix)",
+        "type": "remix",
+        "date": "2026-12-24",
+        "why": "Remix of The Chemical Brothers' 'Go' with nearly 60,000 views in six days; a big-room crossover option.",
+        "source": "https://www.youtube.com/watch?v=JKfZ-clTnP8"
+      },
+      {
+        "artist": "Lihtz (Olivia Dean)",
+        "title": "A Couple Minutes (Lihtz ReMix)",
+        "type": "remix",
+        "date": "2026-12-25",
+        "why": "Indie remix of an Olivia Dean cut, premiered on Christmas Day and at about 23,000 views.",
+        "source": "https://www.youtube.com/watch?v=YCfAkzLr9nU"
+      },
+      {
+        "artist": "Rudeejay & Da Brozz (ADÉLA x LISTORIO)",
+        "title": "Nicole Kidman x Pump It! (2027 Club Mashup)",
+        "type": "mashup",
+        "date": "2026-12-26",
+        "why": "Club mashup of ADÉLA's viral 'Nicole Kidman' with 'Pump It!'; a peak-time open-format idea.",
+        "source": "https://www.youtube.com/watch?v=t_RsvvgeZ-k"
+      },
+      {
+        "artist": "BARTA & VEIVE (Olivia Dean x PNAU)",
+        "title": "Man I Need x Cold Hearth (Mashup)",
+        "type": "mashup",
+        "date": "2026-12-24",
+        "why": "House mashup of Olivia Dean's 'Man I Need' with PNAU's 'Cold Hearth'; very early, under 100 views, so a find before it spreads.",
+        "source": "https://www.youtube.com/watch?v=4vHYQwjhgdA"
+      }
+    ],
+    "edits": [
+      {
+        "artist": "Flip Nation (KAROL G, Judeline & rusowsky)",
+        "title": "BbY WOW (Mikes Revenge Remix)",
+        "type": "edit",
+        "date": "2026-12-24",
+        "why": "Remix of the Spotify Global No. 3 'BbY WOW' on Flip Nation's channel, which posts new remixes daily.",
+        "source": "https://www.youtube.com/watch?v=66ZKaE6Chns"
+      },
+      {
+        "artist": "LUNØ (Justice)",
+        "title": "Flower In A Hurricane (GTA 6 Tech House Remix)",
+        "type": "edit",
+        "date": "2026-12-25",
+        "why": "Tech house flip of 'Flower In A Hurricane': a ready-made club version for a track that's everywhere.",
+        "source": "https://www.youtube.com/watch?v=HD1t-fSuJ1w"
+      },
+      {
+        "artist": "AFRODIC (EWERSEEN)",
+        "title": "Espresso (EWERSEEN Afro House Remix)",
+        "type": "edit",
+        "date": "2026-12-29",
+        "why": "Afro house remix of Sabrina Carpenter's 'Espresso', posted yesterday; a ready-made pop-to-afro house transition.",
+        "source": "https://www.youtube.com/watch?v=HdPTjga8Ags"
+      },
+      {
+        "artist": "NYDEN (Olivia Dean)",
+        "title": "No Man (NYDEN Edit)",
+        "type": "edit",
+        "date": "2026-12-23",
+        "why": "Club edit of an Olivia Dean track, useful as a warm-up groove tool.",
+        "source": "https://www.youtube.com/watch?v=y0dVUtp6j3Y"
+      },
+      {
+        "artist": "Beat Bangs TV (Mauro Picotto)",
+        "title": "Komodo (Granty UK Bounce Bootleg) [Free Download]",
+        "type": "bootleg",
+        "date": "2026-12-23",
+        "why": "UK bounce bootleg of Picotto's 'Komodo' tagged FREE DOWNLOAD in the title; a throwback for hard/bounce sets.",
+        "source": "https://www.youtube.com/watch?v=1kdYfG87C48"
+      }
+    ],
+    "asian": [
+      {
+        "artist": "ILLIT",
+        "title": "You're Under Arrest",
+        "type": "trend",
+        "date": "2026-12-16",
+        "why": "Whistle-driven dance challenge spreading worldwide: No. 30 on Billboard Global Excl. US (+23), No. 61 on Global 200 and No. 11 on Hot Dance/Pop Songs. A tight, remix-friendly pop-dance hook for a club edit.",
+        "source": "https://sports.khan.co.kr/en/article/202612160938007"
+      },
+      {
+        "artist": "KATSEYE",
+        "title": "Animal",
+        "type": "trend",
+        "date": "2026-12-23",
+        "why": "Up 12 to No. 60 on the Hot 100 in its 21st straight week while Christmas songs held the top 29, and No. 3 on Pop Airplay. KATSEYE's WILDWORLD tour starts in January.",
+        "source": "https://sports.khan.co.kr/en/article/202612231010007"
+      },
+      {
+        "artist": "Hamza Malik & Zain Zohaib",
+        "title": "Alfaaz",
+        "type": "trend",
+        "date": "2026-11-30",
+        "why": "Pakistani pop/qawwali song with about 123 million combined Spotify streams across versions, around No. 40 on the global chart; Alan Walker made an 'Alfaaz (Alan Walker Relight)' remix feat. James Arthur (Nov 12). Spotify Global shows it at No. 47 today.",
+        "source": "https://thenationalnews.com/arts-culture/music-stage/2026/11/30/how-pakistani-hit-song-alfaaz-went-global-and-inspired-dj-alan-walker/"
+      },
+      {
+        "artist": "KiiiKiii",
+        "title": "404 (New Era)",
+        "type": "trend",
+        "date": "2026-12-16",
+        "why": "Billboard put the UK house/garage-rooted K-pop single on its 25 Best K-Pop Songs of 2026 list; No. 1 on Melon Top 100, 100M+ Spotify streams. Its beat already sits close to a dance set.",
+        "source": "https://sports.khan.co.kr/en/article/202612160531007"
+      },
+      {
+        "artist": "BTS",
+        "title": "SWIM",
+        "type": "trend",
+        "date": "2026-10-25",
+        "why": "First 2026 release to pass 1 billion Spotify streams and the year's most-streamed K-pop song; up 8 to No. 42 on Spotify Global today, so edits still get requests.",
+        "source": "https://sports.khan.co.kr/en/article/202610251019007/"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "Bicep",
+        "title": "SLUG",
+        "type": "album",
+        "date": "2027-01-29",
+        "why": "Third studio album on Ninja Tune, 18 tracks with Eartheater, Lauren Duffus and others.",
+        "source": "https://www.clashmusic.com/news/bicep-confirm-new-album-slug/"
+      },
+      {
+        "artist": "Elderbrook",
+        "title": "Heart on a Wire",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Elderbrook's next album, listed for Jan 22.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "Sultan + Shepard",
+        "title": "Life Will Break Your Heart",
+        "type": "album",
+        "date": "2027-02-18",
+        "why": "New album on Lane 8's This Never Happened label.",
+        "source": "https://edm.com/news/sultan-shepard-announce-new-album-life-will-break-your-heart/"
+      },
+      {
+        "artist": "Armin van Buuren",
+        "title": "AWAKE",
+        "type": "album",
+        "date": "2027-02-26",
+        "why": "36-track album that anchors the Armin Only: AWAKE show in Rotterdam.",
+        "source": "https://edm.com/news/armin-van-buuren-reveals-new-album-first-world-tour-decade/"
+      },
+      {
+        "artist": "Martin Garrix",
+        "title": "MARTY",
+        "type": "album",
+        "date": "2027-03-05",
+        "why": "Second album on STMPD and Darkroom, announced as a pop-leaning project.",
+        "source": "https://edm.com/news/martin-garrix-release-date-new-album-marty/"
+      },
+      {
+        "artist": "Purple Disco Machine",
+        "title": "COSMOTROPIA",
+        "type": "album",
+        "date": "2027-04-30",
+        "why": "Fourth album; lead single is 'Test My Luck' feat. MEEK.",
+        "source": "https://edm.com/news/purple-disco-machine-announces-new-album-cosmotropia/"
+      },
+      {
+        "artist": "JISOO",
+        "title": "blur",
+        "type": "album",
+        "date": "2027-04-02",
+        "why": "BLACKPINK member's first studio album, announced Dec 24.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "Alicia Keys x Swizz Beatz",
+        "title": "Lovers Rose",
+        "type": "album",
+        "date": "2027-02-05",
+        "why": "Joint album due for Valentine's weekend.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "CHVRCHES",
+        "title": "All the King's Men",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Synth-pop album due Jan 22 (Futures Music Group).",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "Delerium",
+        "title": "Exaudire",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Electronic album due Jan 22 on Metropolis Records.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "Teddy Swims",
+        "title": "Ugly",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Pop/soul album due Jan 22 on Warner.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "Everything But the Girl",
+        "title": "Blue Reservoir",
+        "type": "album",
+        "date": "2027-02-19",
+        "why": "Album due Feb 19 on Buzzin' Fly, the label run by dance veteran Ben Watt.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "Coi Leray",
+        "title": "Multi",
+        "type": "album",
+        "date": "2027-02-26",
+        "why": "Album due Feb 26 on Epic.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "Erasure",
+        "title": "Radio!! Radio!!",
+        "type": "album",
+        "date": "2027-03-12",
+        "why": "Synth-pop album due Mar 12 on Mute.",
+        "source": "https://www.billboard.com/lists/new-albums-2027-calendar-new-music-releases-this-year/"
+      },
+      {
+        "artist": "ZEROBASEONE",
+        "title": "(New album, title TBA)",
+        "type": "album",
+        "date": "2027-01-18",
+        "why": "Announced at the 2026 MAMA Awards; title and tracklist not yet revealed.",
+        "source": "https://www.pinkvilla.com/entertainment/zerobaseone-announces-new-album-release-date-at-2026-mama-awards-to-return-in-january-2027-1406568"
+      },
+      {
+        "artist": "LUXE",
+        "title": "In Tales Between: Dance Æterna",
+        "type": "ep",
+        "date": "2027-01-22",
+        "why": "Four-track club reworking of her earlier EP on Mercury KX; first preview is 'Witching (In The Club)'.",
+        "source": "https://thelineofbestfit.com/news/luxe-announces-reimagined-version-of-in-tales-between-ep"
+      },
+      {
+        "artist": "TDJ",
+        "title": "TheDJ",
+        "type": "album",
+        "date": "2027-03-26",
+        "why": "Album with Purity Ring, Sega Bodega, Jacques Greene, Zeds Dead and others.",
+        "source": "https://www.thelineofbestfit.com/news/tdj-announces-new-album-thedj-featuring-purity-ring-sega-bodega-lauren-auder-and-more"
+      },
+      {
+        "artist": "Charlotte Adigéry & Bolis Pupul",
+        "title": "Mainland Madinina",
+        "type": "album",
+        "date": "2027-02-05",
+        "why": "12-track follow-up to Topical Dancer on DEEWEE and Because; European tour from Feb 21.",
+        "source": "https://www.musictimes.com/articles/113200/20261106/charlotte-adigery-bolis-pupul-set-mainland-madinina-february-announce-2027-tour.htm"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "The Chainsmokers' Drew Taggart hit by a drone mid-set at India's Sneaker Festival",
+        "type": "news",
+        "date": "2026-12-21",
+        "why": "The drone struck Taggart during 'Sick Boy' on Dec 19 in Gurugram; he finished the set and the festival says it confiscated the drone and opened an investigation.",
+        "source": "https://edmidentity.com/2026/12/21/the-chainsmokers-andrew-taggart-drone/"
+      },
+      {
+        "artist": "",
+        "title": "KATSEYE announce WILDWORLD tour and first solo Seoul show",
+        "type": "news",
+        "date": "2026-12-23",
+        "why": "Tour dates run across Asia and Oceania January to March 2027, with a Feb 4 show at KSPO DOME; Sophia is due back in January.",
+        "source": "https://sports.khan.co.kr/en/article/202612231010007"
+      },
+      {
+        "artist": "",
+        "title": "TikTok's 'My 2026 exit song' trend takes off",
+        "type": "news",
+        "date": "",
+        "why": "Users type the phrase into TikTok search and the algorithm picks a track for their year, so expect requests for whatever shows up.",
+        "source": "https://fastcompany.com/91663078/tiktok-users-are-discovering-their-2026-exit-song-heres-how-to-find-yours"
+      },
+      {
+        "artist": "",
+        "title": "MPH named Dancing Astronaut's Breakout Artist of 2026",
+        "type": "news",
+        "date": "2026-12-16",
+        "why": "Dancing Astronaut's year-end pick for a rising dance artist.",
+        "source": "https://dancingastronaut.com/2026/12/mph-is-dancing-astronauts-breakout-artist-of-2026/"
+      },
+      {
+        "artist": "",
+        "title": "Beatportal's 50 Best Tracks of 2026 playlist is out",
+        "type": "news",
+        "date": "",
+        "why": "Year-end list including Franky Rizardo's 'Shinjuku', a good crate-dig for end-of-year sets.",
+        "source": "https://www.beatportal.com/playlists/1699204-the-50-best-tracks-of-2026"
+      }
+    ]
+  }
+}
