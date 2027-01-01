@@ -1,0 +1,464 @@
+{
+  "day": "2027-01-01",
+  "at": "2027-01-01T06:08:09-08:00",
+  "data": {
+    "headline": "Justice's GTA VI songs dominate the dance chart while Ashe, Sienna Spiro and Olivia Rodrigo drive pop remixes",
+    "summary": "Billboard's dance chart is led by Justice's GTA VI tracks, with Latin house and tech house staples holding below them. On the pop side, Sienna Spiro debuts on the Hot 100 and Ashe's Stop The Wedding! keeps climbing, with YouTube remixers already flipping them. New releases are thin over the holiday, and several sections are shorter than usual.",
+    "new_drops": [
+      {
+        "artist": "ADÉLA",
+        "title": "Nasty Dirty Gross",
+        "type": "single",
+        "date": "2026-12-31",
+        "why": "New single out on New Year's Eve; a club-leaning pop track worth auditioning for pop/EDM crossover sets.",
+        "source": "https://www.deezer.com/album/1177257231"
+      },
+      {
+        "artist": "KETTAMA & Prospa",
+        "title": "Think of You (Instrumental)",
+        "type": "single",
+        "date": "2027-01-01",
+        "why": "Instrumental cut of the October single landed today, handy as a clean DJ-tool version of the house track.",
+        "source": "https://www.deezer.com/album/1165276052"
+      },
+      {
+        "artist": "Swedish House Mafia & Lykke Li",
+        "title": "Happiness Is So Sad (Acoustic Version)",
+        "type": "single",
+        "date": "2027-01-01",
+        "why": "Acoustic take released today; useful for intros, outros or as a vocal source for edits.",
+        "source": "https://www.deezer.com/album/1175603751"
+      },
+      {
+        "artist": "Marshall Jefferson",
+        "title": "Move Your Body (Jengi Remix)",
+        "type": "remix",
+        "date": "2027-01-01",
+        "why": "Jengi's house remix of the Chicago classic came out today, a ready-made peak-hour house option.",
+        "source": "https://www.deezer.com/album/1161258581"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "Justice & The Weeknd",
+        "title": "My Only Vice",
+        "type": "trend",
+        "date": "",
+        "why": "Sits near the top of Billboard's Hot Dance/Electronic Songs chart (week of Jan 2, 2027), now in its second week; released Dec 11 from the GTA VI project.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "Justice & Djo",
+        "title": "The Night's Coming",
+        "type": "trend",
+        "date": "",
+        "why": "Also on the Billboard dance chart this week (around #13); a second Justice GTA VI cut crossing into dance sets.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "DJ Goja, Jason Derulo & Melody",
+        "title": "Mi Chico",
+        "type": "trend",
+        "date": "",
+        "why": "Around #4 on Billboard's dance chart, a multi-month climber that peaked at #3 in December; Latin-flavoured crowd-pleaser.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "LATIN MAFIA & Fred again..",
+        "title": "Te Estoy Correteando",
+        "type": "trend",
+        "date": "",
+        "why": "Holding around #5 on Billboard's dance chart after peaking at #3 in September; a Latin club record with crossover reach.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "Prospa & Cloonee feat. Sybil",
+        "title": "Free Your Mind",
+        "type": "trend",
+        "date": "",
+        "why": "Around #7 on Billboard's dance chart and #2 on Beatport's best-selling tracks of 2026; a staple tech house/house peak-time track.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "D A N N Y",
+        "title": "Take Me",
+        "type": "trend",
+        "date": "",
+        "why": "Around #8 on Billboard's dance chart, a steady house/tech house track still charting after months.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "SIDEPIECE feat. 95 South",
+        "title": "Can I Ride",
+        "type": "trend",
+        "date": "",
+        "why": "Around #9 on Billboard's dance chart; bass-forward house tool that has held on since October.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "GENER8ION & Yung Lean",
+        "title": "Storm II",
+        "type": "trend",
+        "date": "",
+        "why": "Around #10 on Billboard's dance chart; a darker, festival-leaning pick for bigger rooms.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "LONOWN & Asenssia",
+        "title": "addiction",
+        "type": "trend",
+        "date": "",
+        "why": "Rose to #12 this week (from #17) on Billboard's dance chart, reaching a new peak; melodic/club cut still gaining.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "CA7RIEL & Paco Amoroso, PinkPantheress, Fred again.. & Etienne de Crécy",
+        "title": "Sexy Magic",
+        "type": "trend",
+        "date": "",
+        "why": "Around #14 on Billboard's dance chart; a genre-blurring collaboration useful for open-format sets.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "Chris Lorenzo & Chromeo",
+        "title": "Fancy Footwork",
+        "type": "trend",
+        "date": "",
+        "why": "Around #16 on Billboard's dance chart; funky bass house that mixes easily with disco-leaning tracks.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "jigitz & Charlotte Plank",
+        "title": "Car Crash",
+        "type": "trend",
+        "date": "",
+        "why": "Around #18 on Billboard's dance chart; a melodic house/techno option still charting since May.",
+        "source": "https://www.billboard.com/charts/dance-electronic-songs/"
+      },
+      {
+        "artist": "Disco Lines",
+        "title": "No Broke Boys",
+        "type": "trend",
+        "date": "",
+        "why": "Sits at #2 on Deezer's worldwide Dance chart today, a tech house anthem still pulling big streaming numbers.",
+        "source": "https://www.deezer.com/album/771059371"
+      },
+      {
+        "artist": "ANOTR",
+        "title": "Talk To You (ft. 54 Ultra)",
+        "type": "trend",
+        "date": "",
+        "why": "#5 on Deezer's Dance chart today and Beatport's #1 best-selling track of 2026, so it's safe for almost any house set.",
+        "source": "https://www.deezer.com/album/901075412"
+      },
+      {
+        "artist": "Jamback",
+        "title": "Positive",
+        "type": "trend",
+        "date": "",
+        "why": "Listed at #5 on Beatport's best-selling tracks of 2026 (CircoLoco Records); a proven tech house dancefloor track.",
+        "source": "https://www.beatportal.com/articles/1739708-chart-toppers-beatports-best-selling-tracks-artists-and-labels-of-2026"
+      }
+    ],
+    "trending_pop": [
+      {
+        "artist": "Sienna Spiro",
+        "title": "The End Of The World",
+        "type": "trend",
+        "date": "",
+        "why": "Debuts at #69 on the Billboard Hot 100 and sits in Spotify's global top 3; it's the Avengers: Doomsday song, and deep/techno versions are already on YouTube, so look for a dance edit.",
+        "source": "https://www.billboard.com/charts/hot-100/"
+      },
+      {
+        "artist": "Ella Langley",
+        "title": "Choosin' Texas",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify US #1 today; country crossover with country-house remixes popping up on YouTube, a good open-format mashup vocal.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Malcolm Todd",
+        "title": "Earrings",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify US #8 and global #21, a fast-growing indie-pop song with a steady vocal for edits.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Steve Lacy",
+        "title": "the feeling",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify US #20, moving up on the chart; laid-back R&B that suits slowed or downtempo blends.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Steve Lacy",
+        "title": "oh yeah?",
+        "type": "trend",
+        "date": "",
+        "why": "Up 9 spots to #39 on Spotify US today, part of a run of Steve Lacy songs on the chart.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "STELLA LEFTY",
+        "title": "Boston",
+        "type": "trend",
+        "date": "",
+        "why": "Jumps from #30 to #50 on the Billboard Hot 100 and is #25 on Spotify US; a rising breakout.",
+        "source": "https://www.billboard.com/charts/hot-100/"
+      },
+      {
+        "artist": "Ashe",
+        "title": "Stop The Wedding!",
+        "type": "trend",
+        "date": "",
+        "why": "Jumps from #37 to #54 on the Hot 100 and is Spotify's global #1; a flurry of house, deep house and slowed remixes is already on YouTube.",
+        "source": "https://www.billboard.com/charts/hot-100/"
+      },
+      {
+        "artist": "Mac Miller feat. Ty Dolla $ign",
+        "title": "Cinderella",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify US #36; breakbeat and Ghana-style remixes are circulating on YouTube, a strong pick for a laid-back groove flip.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Sam Fender & Olivia Dean",
+        "title": "Rein Me In",
+        "type": "trend",
+        "date": "",
+        "why": "Up 6 spots to #41 on Spotify US; a guitar-pop duet with a strong chorus to mash into house.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Olivia Rodrigo",
+        "title": "the cure",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify global #4; TikTok-style DJ remixes are spreading on YouTube, and it mashes well with pop-punk and 2000s pop a cappellas.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Dominic Fike",
+        "title": "Babydoll",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify US #40, with electronic remixes popping up on YouTube; a different song from Jamie Miller's Babydoll.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Alex Warren",
+        "title": "Ordinary",
+        "type": "trend",
+        "date": "",
+        "why": "Up 12 spots to #41 on Spotify global; a ballad with a big chorus that works for slowed-down transitions.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Michael Jackson",
+        "title": "Billie Jean",
+        "type": "trend",
+        "date": "",
+        "why": "Up 16 spots to #39 on Spotify global, with house and afro house remixes arriving on YouTube.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Olivia Dean",
+        "title": "Man I Need",
+        "type": "trend",
+        "date": "",
+        "why": "Spotify US #7 and global #15; UKG and afro house remixes are already going up on YouTube.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Fleetwood Mac",
+        "title": "Dreams (2001 Remaster)",
+        "type": "trend",
+        "date": "",
+        "why": "Up 13 spots to #32 on Spotify US today, a well-known vocal to flip into a house edit.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      }
+    ],
+    "remixes": [
+      {
+        "artist": "Orryy. (Jamie Miller)",
+        "title": "Babydoll (Jordan Irwin Remix)",
+        "type": "remix",
+        "date": "2026-12-30",
+        "why": "A club remix of Jamie Miller's Babydoll, about 3,000 views two days after upload.",
+        "source": "https://www.youtube.com/watch?v=BBxpPlnbXF0"
+      },
+      {
+        "artist": "JXRDEN (Tate McRae)",
+        "title": "Housewife (JXRDEN Remix)",
+        "type": "remix",
+        "date": "2026-12-31",
+        "why": "Fresh remix of Tate McRae's Housewife, about 2,000 views in one day.",
+        "source": "https://www.youtube.com/watch?v=Wgl8fo7tKA8"
+      },
+      {
+        "artist": "xKito Music (Justice, Tame Impala, SZA & King Gizzard)",
+        "title": "Flower In A Hurricane (BVRNOUT Remix)",
+        "type": "remix",
+        "date": "2026-12-30",
+        "why": "BVRNOUT's remix of the GTA VI track, about 19,700 views in two days, the most traction of this week's remixes.",
+        "source": "https://www.youtube.com/watch?v=eK0-oFnzMz4"
+      },
+      {
+        "artist": "MACHAKI (Don Toliver, Tame Impala & FKA twigs)",
+        "title": "VOGUE (MACHAKI Remix)",
+        "type": "remix",
+        "date": "2026-12-30",
+        "why": "Bass-music remix of Don Toliver's VOGUE; a re-upload of it has about 7,000 views.",
+        "source": "https://www.youtube.com/watch?v=OaFlv9sAsZw"
+      },
+      {
+        "artist": "maySAM (ADÉLA x The Weeknd x Ariana Grande)",
+        "title": "Ain't in LA x Die For You (Mashup)",
+        "type": "mashup",
+        "date": "2026-12-27",
+        "why": "Three-way pop mashup with about 3,900 views; pairs two current pop tracks.",
+        "source": "https://www.youtube.com/watch?v=c583m8Bs7Io"
+      }
+    ],
+    "edits": [
+      {
+        "artist": "FUNKHOUSIR (Justice x Tame Impala)",
+        "title": "All Night (Funkhousir Edit)",
+        "type": "edit",
+        "date": "2026-12-31",
+        "why": "Funky house edit of the Justice x Tame Impala track, uploaded yesterday.",
+        "source": "https://www.youtube.com/watch?v=VEPczf5HT58"
+      },
+      {
+        "artist": "taveve (ADÉLA)",
+        "title": "Nicole Kidman (taveve bootleg)",
+        "type": "bootleg",
+        "date": "2026-12-27",
+        "why": "Club bootleg of ADÉLA's Nicole Kidman, about 350 views.",
+        "source": "https://www.youtube.com/watch?v=ub-YS_FTJDY"
+      },
+      {
+        "artist": "Soko Flow (sombr)",
+        "title": "back to friends (Electronic Remix)",
+        "type": "edit",
+        "date": "2026-12-30",
+        "why": "Electronic rework of sombr's chart song, a fresh upload in a fast-growing catalog.",
+        "source": "https://www.youtube.com/watch?v=8yGOytu7vZo"
+      },
+      {
+        "artist": "NYDEN (Ginuwine)",
+        "title": "Pony (NYDEN House Remix)",
+        "type": "remix",
+        "date": "2026-12-31",
+        "why": "House remix of Ginuwine's Pony, uploaded yesterday; a familiar vocal for the floor.",
+        "source": "https://www.youtube.com/watch?v=B7-JFa7qVMM"
+      },
+      {
+        "artist": "NebulaMusic (Skepta)",
+        "title": "Magic (MYTHM Bootleg)",
+        "type": "bootleg",
+        "date": "2026-12-28",
+        "why": "Bootleg of Skepta's Magic, about 500 views.",
+        "source": "https://www.youtube.com/watch?v=lJ66l1pI2wE"
+      }
+    ],
+    "asian": [
+      {
+        "artist": "ILLIT",
+        "title": "You're Under Arrest",
+        "type": "trend",
+        "date": "",
+        "why": "A whistle-sound dance challenge pushed it to #61 on the Billboard Global 200 and #11 on Hot Dance/Pop Songs; it charted on YouTube Shorts in 11 countries.",
+        "source": "https://sports.khan.co.kr/en/article/202612160938007"
+      },
+      {
+        "artist": "KATSEYE",
+        "title": "Animal",
+        "type": "trend",
+        "date": "",
+        "why": "Rose 12 spots to #60 on the Billboard Hot 100 (chart dated Dec 26) and held at #3 on Pop Airplay; an easy pop pick for crossover sets.",
+        "source": "https://sports.khan.co.kr/en/article/202612231010007"
+      },
+      {
+        "artist": "CORTIS",
+        "title": "RedRed",
+        "type": "trend",
+        "date": "",
+        "why": "Topped TikTok's 2026 year-end songs chart in Korea and ranked #9 globally; the group was named TikTok's top global artist of 2026.",
+        "source": "https://www.koreaherald.com/article/10961339"
+      },
+      {
+        "artist": "TWS",
+        "title": "Overdrive",
+        "type": "trend",
+        "date": "",
+        "why": "Ranked #6 on TikTok's 2026 year-end songs chart in Korea; high-energy K-pop that fits dance edits.",
+        "source": "https://www.koreaherald.com/article/10961339"
+      },
+      {
+        "artist": "KiiiKiii",
+        "title": "404 (New Era)",
+        "type": "trend",
+        "date": "",
+        "why": "Named to Billboard's 25 Best K-Pop Songs of 2026; a bright, danceable pop pick for K-pop crossover sets.",
+        "source": "https://sports.khan.co.kr/en/article/202612160531007"
+      }
+    ],
+    "upcoming": [
+      {
+        "artist": "nimino",
+        "title": "Keep Me Awake",
+        "type": "album",
+        "date": "2027-01-15",
+        "why": "Listed for Jan 15, 2027 on Stereofox's upcoming albums calendar (an EP version is listed too).",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "Elderbrook",
+        "title": "Heart On A Wire",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Album due Jan 22, 2027 on Counter Records.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "CHVRCHES",
+        "title": "All the King's Men",
+        "type": "album",
+        "date": "2027-01-22",
+        "why": "Synth-pop album due Jan 22, 2027.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      },
+      {
+        "artist": "BICEP",
+        "title": "Slug",
+        "type": "album",
+        "date": "2027-01-28",
+        "why": "New BICEP album due Jan 28, 2027 on Ninja Tune.",
+        "source": "https://www.stereofox.com/articles/new-upcoming-albums-2027/"
+      }
+    ],
+    "news": [
+      {
+        "artist": "",
+        "title": "Awakenings Festival unveils first 24 acts for 2027: Charlotte de Witte, Adam Beyer b2b Joris Voorn, Cloonee and more",
+        "type": "news",
+        "date": "2026-12-16",
+        "why": "The 30th-anniversary edition runs July 9-11, 2027 in Hilvarenbeek, Netherlands.",
+        "source": "https://www.beatportal.com/articles/1758629-awakenings-festival-unveils-first-24-acts-for-2027"
+      },
+      {
+        "artist": "",
+        "title": "Beatport's best-selling tracks of 2026: ANOTR & 54 Ultra's Talk To You is No. 1",
+        "type": "news",
+        "date": "2026-12-10",
+        "why": "Free Your Mind, Movin' To The Sun and Jamaican (Bam Bam) follow in the top four.",
+        "source": "https://www.beatportal.com/articles/1739708-chart-toppers-beatports-best-selling-tracks-artists-and-labels-of-2026"
+      }
+    ]
+  }
+}
