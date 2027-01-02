@@ -1,10 +1,6 @@
 {
   "briefings": [
     {
-      "day": "2026-12-19",
-      "file": "data/briefings/2026-12-19.json"
-    },
-    {
       "day": "2026-12-20",
       "file": "data/briefings/2026-12-20.json"
     },
@@ -55,6 +51,10 @@
     {
       "day": "2027-01-01",
       "file": "data/briefings/2027-01-01.json"
+    },
+    {
+      "day": "2027-01-02",
+      "file": "data/briefings/2027-01-02.json"
     }
   ]
 }

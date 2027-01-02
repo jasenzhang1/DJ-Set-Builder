@@ -1,0 +1,276 @@
+{
+  "day": "2027-01-02",
+  "at": "2027-01-02T06:06:01-08:00",
+  "data": {
+    "headline": "Peggy Gou flips Tate McRae's Housewife as holiday pop chart reshuffles",
+    "summary": "A thin-data day: most dance press and store pages refused automated access, so this briefing rests on chart pages and Deezer release data. Tate McRae's Housewife gets a Peggy Gou remix, and New Year's pushed old party songs up the charts. Not personalized: the library fetch was blocked. Remixes, edits, upcoming and news are empty because nothing could be confirmed.",
+    "new_drops": [
+      {
+        "artist": "Tate McRae",
+        "title": "Housewife (Peggy Gou Remix)",
+        "type": "remix",
+        "date": "2026-12-30",
+        "why": "Peggy Gou's remix of the song that sits at #3 on Spotify Global and is being flipped all over YouTube; a ready-made house version for pop-crossover sets.",
+        "source": "https://www.deezer.com/album/1181231691"
+      },
+      {
+        "artist": "KAYTRANADA",
+        "title": "My Muse (Remix)",
+        "type": "remix",
+        "date": "2027-01-01",
+        "why": "New Kaytranada remix listed on Deezer with a Jan 1 release date; the original artist isn't shown on the page, so check credits before slotting it.",
+        "source": "https://www.deezer.com/album/1177424141"
+      }
+    ],
+    "trending": [
+      {
+        "artist": "Marlon Hoffstadt & FISHER",
+        "title": "It's That Time (FISHER Remix)",
+        "type": "remix",
+        "date": "",
+        "why": "FISHER's remix is sitting in the top 5 of Shazam's worldwide Dance chart.",
+        "source": "https://www.shazam.com/charts/genre/world/dance"
+      },
+      {
+        "artist": "Dimitri Vegas & Bountyhunter & BRANDON",
+        "title": "Woops",
+        "type": "trend",
+        "date": "",
+        "why": "#2 on 1001tracklists' Most Heard Tracks (SMASH THE HOUSE), drawn from the last two weeks of DJ and radio sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Argy & Volkoder",
+        "title": "Night Groove",
+        "type": "trend",
+        "date": "",
+        "why": "#3 most-played on 1001tracklists' two-week chart (NEWORLD); a peak-hour tech/melodic option.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Franky Rizardo",
+        "title": "Shinjuku",
+        "type": "trend",
+        "date": "",
+        "why": "#4 on 1001tracklists' Most Heard Tracks (LTF).",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "CamelPhat & Volkoder",
+        "title": "Unique Moment",
+        "type": "trend",
+        "date": "",
+        "why": "#5 on 1001tracklists' Most Heard Tracks (WHEN STARS ALIGN).",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "The Killers",
+        "title": "Somebody Told Me (Solomun Remix)",
+        "type": "remix",
+        "date": "",
+        "why": "Solomun's remix is #9 on 1001tracklists' Most Heard Tracks; an indie-dance crossover for pop-leaning sets.",
+        "source": "https://www.1001tracklists.com/"
+      },
+      {
+        "artist": "Fcukers",
+        "title": "I Like It Like That",
+        "type": "trend",
+        "date": "",
+        "why": "Charting in Deezer's global Dance top 10 right now.",
+        "source": "https://www.deezer.com/track/3553901851"
+      },
+      {
+        "artist": "Bebe Rexha",
+        "title": "New Religion",
+        "type": "trend",
+        "date": "",
+        "why": "In Deezer's global Dance top 10; a pop-dance vocal that mixes easily into house.",
+        "source": "https://www.deezer.com/track/3850680281"
+      },
+      {
+        "artist": "Martin Garrix",
+        "title": "Not Giving Up On Us",
+        "type": "trend",
+        "date": "",
+        "why": "Charting in Deezer's global Dance top 15 ahead of his album news.",
+        "source": "https://www.deezer.com/track/4429314011"
+      },
+      {
+        "artist": "Goom Gum",
+        "title": "Just Be Good To Me",
+        "type": "trend",
+        "date": "",
+        "why": "#7 on 1001tracklists' Most Heard Tracks.",
+        "source": "https://www.1001tracklists.com/"
+      }
+    ],
+    "trending_pop": [
+      {
+        "artist": "KAROL G, Judeline & rusowsky",
+        "title": "BbY WOW",
+        "type": "single",
+        "date": "",
+        "why": "#2 on Spotify Global and #3 on Apple Music US (Dec 31 charts); a reggaeton/Latin-pop peak for crossover sets.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Justin Bieber & Nicki Minaj",
+        "title": "Beauty And A Beat",
+        "type": "trend",
+        "date": "",
+        "why": "Jumped +6 on Spotify Global and +22 on Spotify US; a 2012 EDM-pop classic that fits a throwback drop.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Jamie Miller",
+        "title": "Babydoll",
+        "type": "trend",
+        "date": "",
+        "why": "Top 5 on Spotify Global; a mashup and house-flip favorite.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "ADÉLA",
+        "title": "Nicole Kidman",
+        "type": "single",
+        "date": "",
+        "why": "Up 6 spots to #5 on Spotify US; dance-pop that sits well with house edits.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Don Toliver, Tame Impala & FKA twigs",
+        "title": "VOGUE",
+        "type": "trend",
+        "date": "",
+        "why": "#10 on Spotify US and top 10 on Apple Music US; a moody tempo-friendly track for bass-house flips.",
+        "source": "https://kworb.net/charts/apple_s/us.html"
+      },
+      {
+        "artist": "Olivia Rodrigo",
+        "title": "stupid song",
+        "type": "trend",
+        "date": "",
+        "why": "#7 on Spotify US and climbing +4 on Apple Music US.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Slayyyter",
+        "title": "brand new chanel$",
+        "type": "trend",
+        "date": "",
+        "why": "Up 17 to #20 on Spotify US; hyperpop that suits electro and club edits.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Jeezy & Ne-Yo",
+        "title": "Leave You Alone",
+        "type": "trend",
+        "date": "",
+        "why": "Up 9 to #19 on Spotify US; a chart mover with hip-hop/R&B mashup potential.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      },
+      {
+        "artist": "Shakira & Burna Boy",
+        "title": "Dai Dai",
+        "type": "trend",
+        "date": "",
+        "why": "Up 53 spots on Spotify Global; Afro-Latin groove that bridges into afro house.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Black Eyed Peas",
+        "title": "I Gotta Feeling",
+        "type": "trend",
+        "date": "",
+        "why": "Up 116 spots on Spotify Global after New Year's Eve; a party-starter to drop or mash up.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Drake",
+        "title": "Janice STFU",
+        "type": "trend",
+        "date": "",
+        "why": "#2 on Apple Music US and top 40 on Spotify US.",
+        "source": "https://kworb.net/charts/apple_s/us.html"
+      },
+      {
+        "artist": "Lil Baby",
+        "title": "In A Minute",
+        "type": "trend",
+        "date": "",
+        "why": "#4 on Apple Music US, up 2.",
+        "source": "https://kworb.net/charts/apple_s/us.html"
+      },
+      {
+        "artist": "Morgan Wallen",
+        "title": "Been By Now",
+        "type": "trend",
+        "date": "",
+        "why": "#7 on Apple Music US, up 1; country crossover with sing-along hooks.",
+        "source": "https://kworb.net/charts/apple_s/us.html"
+      },
+      {
+        "artist": "Ravyn Lenae",
+        "title": "Love Me Not",
+        "type": "trend",
+        "date": "",
+        "why": "Up 3 to #20 on Spotify Global; smooth R&B that works with house remixes.",
+        "source": "https://kworb.net/spotify/country/global_daily.html"
+      },
+      {
+        "artist": "Tory Lanez",
+        "title": "The Color Violet",
+        "type": "trend",
+        "date": "",
+        "why": "Up 13 to #35 on Spotify US; a steady R&B tempo for mashups.",
+        "source": "https://kworb.net/spotify/country/us_daily.html"
+      }
+    ],
+    "remixes": [],
+    "edits": [],
+    "asian": [
+      {
+        "artist": "ILLIT",
+        "title": "Lucky Girl Syndrome",
+        "type": "trend",
+        "date": "",
+        "why": "Jumped from outside the top 200 to #17 on Spotify South Korea, the biggest mover on that chart.",
+        "source": "https://kworb.net/spotify/country/kr_daily.html"
+      },
+      {
+        "artist": "Tame Impala & JENNIE",
+        "title": "Dracula (with JENNIE)",
+        "type": "single",
+        "date": "",
+        "why": "#1 on Deezer's global Dance chart and the global chart; a psych-dance track with JENNIE that's a natural fit for house edits.",
+        "source": "https://www.deezer.com/track/3818963601"
+      },
+      {
+        "artist": "Hearts2Hearts",
+        "title": "RUDE! (Silly Silky Remix)",
+        "type": "remix",
+        "date": "",
+        "why": "RUDE! is climbing (+3) on Spotify South Korea and a club-ready remix sits on Deezer's Asian chart.",
+        "source": "https://www.deezer.com/track/3912029541"
+      },
+      {
+        "artist": "CORTIS",
+        "title": "GO!",
+        "type": "single",
+        "date": "",
+        "why": "#1 on Deezer's Asian chart today; CORTIS was named TikTok's top global artist of 2026.",
+        "source": "https://www.deezer.com/track/3540344801"
+      },
+      {
+        "artist": "HANRORO",
+        "title": "Landing in Love",
+        "type": "trend",
+        "date": "",
+        "why": "Up 5 spots to #14 on Spotify South Korea.",
+        "source": "https://kworb.net/spotify/country/kr_daily.html"
+      }
+    ],
+    "upcoming": [],
+    "news": []
+  }
+}
